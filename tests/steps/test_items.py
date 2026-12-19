@@ -188,6 +188,11 @@ def check_as_program(pubtest_ctx):
     pubtest_ctx.attempt(checked)
 
 
+@given(phrase('the fixture "{name}" is on the import path'))
+def on_import_path(monkeypatch, name):
+    monkeypatch.syspath_prepend(str(FIXTURES / name))
+
+
 @given(phrase('the cargo on PATH has a public-api that says "{said}"'))
 def other_reader(pubtest_ctx, tmp_path, monkeypatch, said):
     shim = tmp_path / "bin"
