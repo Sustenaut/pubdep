@@ -1,4 +1,0 @@
-{
-  "category": "added",
-  "change": "pubdep 0.1: items as the unit of dependency: `pubdep items` writes and checks each package's items.json record (format 2, the ids pubbase's ids item follows), for Python and Rust packages"
-}
