@@ -1,0 +1,10 @@
+{
+  "kind": "utility",
+  "bin": "pubdep",
+  "ci": {
+    "language": "python"
+  },
+  "wheel": {
+    "pypi": true
+  }
+}

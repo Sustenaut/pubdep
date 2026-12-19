@@ -1,0 +1,10 @@
+[project]
+name = "sample"
+
+[tool.pubdep]
+tier = 2
+
+[tool.pubdep.items.core]
+tier = 0
+spec = "SPEC.md"
+tests = ["vectors/core.json"]

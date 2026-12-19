@@ -1,0 +1,47 @@
+{
+  "format": 2,
+  "items": {
+    "__init__": {
+      "behaviour": null,
+      "contract": null,
+      "implementation": "c5d2264df264e7a8a95078b71ef33bca0133465338bda81177d741e753409e7f",
+      "interface": "033cdcc3e7439a048bbeb59400ceabfee9aa34d47c51fa2e8ed91c872798c312",
+      "source": "e7255128749492a9f7a8595356f30a737f09051f9ba4bb11dda2e5b373e1c986",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": []
+    },
+    "__main__": {
+      "behaviour": null,
+      "contract": null,
+      "implementation": "4045b99635d2314402d870c9718dfae33a0122e957b1e8e406a5dfb076a21be2",
+      "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
+      "source": "6c9aad6ce30e9c4dc549fa9b53952f2d96e29523fb84c86de281787aac13bb50",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": [
+        "python"
+      ]
+    },
+    "python": {
+      "behaviour": null,
+      "contract": null,
+      "implementation": "1c68dbe6f71a870f88b1b2b96845d80860fa28de0b180d83ca3c30f392f57286",
+      "interface": "320225f98b91f3d91f3d9c56aab49d7c2f3f371bd7d5b6c24e6c02bf6a3ee6d3",
+      "source": "9d81b468dddf2a43196c8c8e363162294d0bd3dcfae1b52b28db7061e6b8c7be",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": [
+        "pubbase:ids"
+      ]
+    }
+  },
+  "package": {
+    "ecosystem": "pypi",
+    "name": "pubdep",
+    "tier0_primitives": []
+  }
+}
