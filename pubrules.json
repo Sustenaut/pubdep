@@ -3,9 +3,34 @@
   "bin": "pubdep",
   "ci": {
     "language": "python",
-    "release": false,
+    "release": {
+      "pubrel": "0.10.0"
+    },
     "with": {
       "setup": "make venv && cargo install --locked cargo-public-api@0.53.0"
     }
+  },
+  "protect": {
+    "checks": [
+      "ci / passed",
+      "release / release"
+    ],
+    "release_app": 5529889
+  },
+  "bitwarden": {
+    "version": 1,
+    "signing_keys": [
+      {
+        "path": "corpus/.publet/signing.key",
+        "project": {
+          "id": "377de170-5487-40f7-9a01-b4f50064e1c5",
+          "name": "Pub"
+        },
+        "name": "pub-signing-key-pubdep"
+      }
+    ]
+  },
+  "wheel": {
+    "pypi": true
   }
 }
