@@ -54,17 +54,17 @@ def main(argv: list[str] | None = None) -> int:
     except python.Cycle as cycle:
         print(f"pubdep: {cycle}", file=sys.stderr)
         return 1
-    return _show(record, args.json)
+    _show(record, args.json)
+    return 0
 
 
-def _show(record: dict, as_json: bool) -> int:
+def _show(record: dict, as_json: bool) -> None:
     if as_json:
         print(python.dump(record), end="")
-        return 0
+        return
     for name, item in sorted(record["items"].items()):
         contract = "" if item["contract"] else "  (no contract)"
         print(f"{name}  tier {item['tier']}  {item['implementation'][:16]}{contract}")
-    return 0
 
 
 def _rust(root: Path, args: argparse.Namespace) -> int:
@@ -83,7 +83,8 @@ def _rust(root: Path, args: argparse.Namespace) -> int:
             for path in rust.write(workspace):
                 print(f"wrote {path.relative_to(root).as_posix()}")
             return 0
-        return _show(rust.computed(workspace), args.json)
+        _show(rust.computed(workspace), args.json)
+        return 0
     except (python.Cycle, rust.CargoFailed) as failed:
         print(f"pubdep: {failed}", file=sys.stderr)
         return 1
