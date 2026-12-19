@@ -307,7 +307,7 @@ def problems(workspace: Workspace) -> list[str]:
         for used in entry["uses"]:
             if ":" in used:  # another workspace's crate: the tier its slice gives
                 tier = workspace.items[name].used_tiers.get(used)
-                if not isinstance(tier, int) or tier not in TIERS:
+                if isinstance(tier, bool) or tier not in TIERS:
                     found.append(f"item {name} uses {used}, whose slice gives no tier from 0 to 4")
                     continue
             else:

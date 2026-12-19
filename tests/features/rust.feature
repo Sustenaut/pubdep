@@ -119,3 +119,9 @@ Feature: A Rust workspace's items record
     And "crates/core/Cargo.toml" has "[dependencies]" replaced by "[target.'cfg(unix)'.dependencies]" in the copy
     When I compare the copy's ids with its record
     Then the result is "sample-core: source, implementation, sample-tool: implementation"
+
+  Scenario: A slice whose tier is not a number from 0 to 4 is named
+    Given a copy of the fixture "workspace"
+    And "fleet/items.json" has ": 0" replaced by ": true" in the copy
+    When I check the copy's items
+    Then the result includes "item sample-core uses fleet:fleet-crate, whose slice gives no tier from 0 to 4"
