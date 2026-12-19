@@ -1,0 +1,14 @@
+{
+  "format": 2,
+  "items": {
+    "fleet-crate": {
+      "implementation": "1111111111111111111111111111111111111111111111111111111111111111",
+      "tier": 0
+    }
+  },
+  "package": {
+    "ecosystem": "crates",
+    "name": "fleet",
+    "tier0_primitives": []
+  }
+}

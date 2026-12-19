@@ -1,0 +1,308 @@
+"""The items of a Rust workspace, and its items.json.
+
+An item is one crate of the workspace. Each crate declares itself in its
+manifest:
+
+    [package.metadata.item]
+    tier = 1                      # required, 0 to 4
+    spec = "SPEC.md"              # its contract, beside Cargo.toml; none: no contract
+    tests = ["tests/**"]          # its behaviour (default tests/**, testdata/**, vectors/**)
+
+and the workspace in the root manifest:
+
+    [workspace.metadata.pubdep]
+    name = "publet"               # the record's package name (default: the root directory's)
+    tier0_primitives = ["sha2"]   # third-party crates a tier-0 crate may use (design D1)
+
+The root record is `items.json` beside the root manifest. Each crate also
+ships its own slice, `items.json` beside its manifest, so a crate of another
+workspace that depends on it finds its ids in the crate as cargo fetched it
+(spec R3).
+
+pubdep reads the workspace through two programs, run by integrations
+(local.tools, cargo-local): `cargo metadata --locked` for the crates and their
+normal dependency edges, and `cargo public-api` for each library's public
+surface, on the toolchain the workspace pins, with RUSTC_BOOTSTRAP=1 so a
+stable toolchain writes rustdoc's JSON (spec R4).
+"""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from pubbase import ids
+
+from pubdep.python import FORMAT, TIERS, Cycle, dump
+
+ECOSYSTEM = "crates"
+TESTS = ["tests/**", "testdata/**", "vectors/**"]
+PUBLIC_API = ("cargo", "public-api", "-sss", "--all-features", "--color", "never")
+# The reader of rustdoc's JSON every interface id is read with (spec R4): another
+# release may render a signature differently, which would move ids that no
+# change of the crate moved. Moving it is its own change, with every record
+# rewritten.
+PUBLIC_API_VERSION = "0.53.0"
+
+
+class CargoFailed(RuntimeError):
+    """A cargo run that did not answer: what it was and what it said."""
+
+
+@dataclass
+class Crate:
+    """One crate of the workspace, as declared, before its ids are worked out."""
+
+    name: str
+    directory: Path
+    tier: Any
+    tests: list[str]
+    spec: str | None
+    library: bool
+    uses: dict[str, str] = field(default_factory=dict)
+    third_party: dict[str, str] = field(default_factory=dict)
+    unresolved: list[str] = field(default_factory=list)
+    surface: list[str] | None = None
+
+
+@dataclass
+class Workspace:
+    """A Rust workspace's crates, and what pubdep found wrong while reading them."""
+
+    root: Path
+    name: str
+    primitives: list[str]
+    items: dict[str, Crate]
+    problems: list[str] = field(default_factory=list)
+
+    @property
+    def record_path(self) -> Path:
+        return self.root / "items.json"
+
+
+class Cargo:
+    """cargo, run through integrations' Programs so tests replay what it said."""
+
+    def __init__(self, caller: Any = None):
+        if caller is None:
+            from integrations.calls import Caller
+            caller = Caller("", "pubdep")
+        self.caller = caller
+
+    def _run(self, argv: list[str], root: Path, env: dict[str, str] | None = None) -> str:
+        result = self.caller.run("local.tools", "cargo-local", argv, cwd=root, env=env or {})
+        if not result.ok:
+            said = result.error or result.error_text().strip().splitlines()[-1:] or ["no output"]
+            raise CargoFailed(f"{' '.join(argv)} failed: {said if isinstance(said, str) else said[0]}")
+        return result.text()
+
+    def metadata(self, root: Path) -> dict[str, Any]:
+        return json.loads(self._run(["cargo", "metadata", "--format-version", "1", "--locked"], root))
+
+    def reader(self, root: Path) -> None:
+        """Refuse a cargo-public-api other than the pinned one."""
+        said = self._run(["cargo", "public-api", "--version"], root).split()
+        if said[-1:] != [PUBLIC_API_VERSION]:
+            raise CargoFailed(f"pubdep reads interfaces with cargo-public-api {PUBLIC_API_VERSION}, not "
+                              f"{' '.join(said) or 'nothing'}: cargo install --locked "
+                              f"cargo-public-api@{PUBLIC_API_VERSION}")
+
+    def public_api(self, root: Path, crate: str) -> list[str]:
+        text = self._run([*PUBLIC_API, "--package", crate], root, {"RUSTC_BOOTSTRAP": "1"})
+        return sorted(line for line in text.splitlines() if line.strip())
+
+
+def is_workspace(root: Path) -> bool:
+    """Whether `root` is a Rust workspace (or crate) and not a Python package."""
+    return (root / "Cargo.toml").is_file() and not (root / "pyproject.toml").is_file()
+
+
+def _rel(root: Path, path: Path) -> str:
+    return path.relative_to(root).as_posix()
+
+
+def _record_beside(manifest: str) -> dict[str, Any] | None:
+    """The format 2 slice a crate of another workspace ships beside its manifest."""
+    path = Path(manifest).parent / "items.json"
+    if not path.is_file():
+        return None
+    record = json.loads(path.read_text(encoding="utf-8"))
+    return record if record.get("format") == FORMAT else None
+
+
+def read(root: Path, cargo: Cargo | None = None) -> Workspace:
+    """The workspace at `root`, its crates, and the edges between them."""
+    cargo = cargo or Cargo()
+    meta = cargo.metadata(root)
+    tool = ((meta.get("metadata") or {}).get("pubdep")) or {}
+    workspace = Workspace(root, tool.get("name") or root.name, list(tool.get("tier0_primitives", [])), {})
+    packages = {package["id"]: package for package in meta["packages"]}
+    members = set(meta["workspace_members"])
+    for member in sorted(members, key=lambda m: packages[m]["name"]):
+        package = packages[member]
+        item = ((package.get("metadata") or {}).get("item")) or {}
+        library = any(kind in ("lib", "rlib", "proc-macro") for target in package["targets"]
+                      for kind in target["kind"])
+        workspace.items[package["name"]] = Crate(
+            package["name"], Path(package["manifest_path"]).parent, item.get("tier"),
+            list(item.get("tests", TESTS)), item.get("spec"), library)
+    nodes = {node["id"]: node for node in (meta.get("resolve") or {}).get("nodes", [])}
+    for member in members:
+        crate = workspace.items[packages[member]["name"]]
+        for dep in nodes.get(member, {}).get("deps", []):
+            if not any(kind.get("kind") is None for kind in dep.get("dep_kinds", [])):
+                continue  # dev and build dependencies are not uses
+            used = packages[dep["pkg"]]
+            if dep["pkg"] in members:
+                crate.uses[used["name"]] = ""  # filled in by its own implementation id
+                continue
+            record = _record_beside(used["manifest_path"])
+            if record is not None and used["name"] in record.get("items", {}):
+                entry = record["items"][used["name"]]
+                crate.uses[f"{record['package']['name']}:{used['name']}"] = entry["implementation"]
+            elif (used.get("source") or "").startswith("registry+"):
+                crate.third_party[f"{ECOSYSTEM}:{used['name']}"] = used["version"]
+            else:
+                crate.unresolved.append(used["name"])  # a path or git crate with no slice
+    if any(crate.library for crate in workspace.items.values()):
+        cargo.reader(root)
+    for crate in workspace.items.values():
+        crate.surface = cargo.public_api(root, crate.name) if crate.library else []
+    return workspace
+
+
+def _tests(crate: Crate, root: Path) -> list[str]:
+    found = {path for pattern in crate.tests for path in crate.directory.glob(pattern) if path.is_file()}
+    return sorted(_rel(root, path) for path in found)
+
+
+def _source_files(crate: Crate, root: Path) -> dict[str, bytes]:
+    """The crate's code (src/**/*.rs and build.rs) and its [dependencies]
+    table without version keys: a version move is a uses or third-party
+    change, never a source change. The manifest's own version is left out."""
+    files = {_rel(root, path): path.read_bytes() for path in sorted(crate.directory.glob("src/**/*.rs"))}
+    build = crate.directory / "build.rs"
+    if build.is_file():
+        files[_rel(root, build)] = build.read_bytes()
+    manifest = tomllib.loads((crate.directory / "Cargo.toml").read_text(encoding="utf-8"))
+    dependencies = {}
+    for name, given in sorted(manifest.get("dependencies", {}).items()):
+        dependencies[name] = {k: v for k, v in given.items() if k != "version"} if isinstance(given, dict) else {}
+    files[f"{_rel(root, crate.directory / 'Cargo.toml')}#dependencies"] = \
+        json.dumps(dependencies, sort_keys=True, separators=(",", ":")).encode()
+    return files
+
+
+def computed(workspace: Workspace) -> dict[str, Any]:
+    """The root items.json's content for the workspace."""
+    root = workspace.root
+    done: dict[str, str] = {}
+
+    def implementation(name: str, seen: tuple[str, ...] = ()) -> str:
+        if name in seen:
+            raise Cycle(f"items use each other in a cycle: {' -> '.join([*seen, name])}")
+        if name not in done:
+            crate = workspace.items[name]
+            uses = {used: (implementation(used, (*seen, name)) if ":" not in used else used_id)
+                    for used, used_id in crate.uses.items()}
+            third = dict(crate.third_party)
+            for missing in crate.unresolved:
+                third[f"unresolved:{missing}"] = "unresolved"
+            done[name] = ids.implementation_id(ids.source_id(_source_files(crate, root)), uses, third)
+        return done[name]
+
+    out = {}
+    for name, crate in workspace.items.items():
+        tests = _tests(crate, root)
+        spec = crate.directory / crate.spec if crate.spec else None
+        entry = {
+            "tier": crate.tier,
+            "uses": sorted(crate.uses),
+            "third_party": sorted(crate.third_party),
+            "tests": tests,
+            "source": ids.source_id(_source_files(crate, root)),
+            "implementation": implementation(name),
+            "interface": ids.interface_id({"rust": crate.surface or []}),
+            "behaviour": ids.behaviour_id({path: (root / path).read_bytes() for path in tests}),
+            "contract": ids.contract_id(spec.read_bytes() if spec and spec.is_file() else None),
+        }
+        if crate.unresolved:
+            entry["unresolved"] = sorted(crate.unresolved)
+        out[name] = entry
+    block = {"name": workspace.name, "ecosystem": ECOSYSTEM, "tier0_primitives": workspace.primitives}
+    return {"format": FORMAT, "package": block, "items": out}
+
+
+def slices(workspace: Workspace, record: dict[str, Any]) -> dict[Path, dict[str, Any]]:
+    """Each crate's own slice of the record, by where it is written."""
+    return {workspace.items[name].directory / "items.json":
+            {"format": FORMAT, "package": record["package"], "items": {name: entry}}
+            for name, entry in record["items"].items()}
+
+
+def _written(workspace: Workspace, record: dict[str, Any]) -> dict[Path, str]:
+    """Every file pubdep writes: the root record and each crate's slice. A crate
+    at the root shares the root's file, whose text is then the union's."""
+    files = {path: dump(piece) for path, piece in slices(workspace, record).items()}
+    files[workspace.record_path] = dump(record)
+    return files
+
+
+def _includes_record(crate: Crate) -> bool:
+    """Whether `cargo package` ships the slice: no `include` list, or one naming it."""
+    manifest = tomllib.loads((crate.directory / "Cargo.toml").read_text(encoding="utf-8"))
+    include = manifest.get("package", {}).get("include")
+    return include is None or any(pattern in ("items.json", "/items.json") for pattern in include)
+
+
+def warnings(workspace: Workspace) -> list[str]:
+    """What the check names but does not fail on: crates with no contract yet (spec R1)."""
+    return [f"item {name} has no contract (spec in [package.metadata.item])"
+            for name, crate in workspace.items.items()
+            if not crate.spec or not (crate.directory / crate.spec).is_file()]
+
+
+def problems(workspace: Workspace) -> list[str]:
+    """What is wrong with the workspace's items: one line each. Empty when the
+    records are current and every rule holds."""
+    found = list(workspace.problems)
+    for name, crate in workspace.items.items():
+        if crate.tier not in TIERS or isinstance(crate.tier, bool):
+            found.append(f"item {name} has no tier from 0 to 4 ([package.metadata.item] tier)")
+        if not _includes_record(crate):
+            found.append(f"item {name}'s include list leaves out items.json, so its slice would not ship")
+    if found:
+        return found
+    try:
+        wanted = computed(workspace)
+    except Cycle as cycle:
+        return [str(cycle)]
+    for name, entry in wanted["items"].items():
+        for used in entry["uses"]:
+            if ":" in used:
+                continue  # another workspace's crate: its record's own check holds its tier
+            tier = wanted["items"][used]["tier"]
+            if tier > entry["tier"]:
+                found.append(f"item {name} (tier {entry['tier']}) uses {used}, which is tier {tier}")
+        if entry["tier"] == 0:
+            for third in entry["third_party"]:
+                if third.split(":", 1)[1] not in workspace.primitives:
+                    found.append(f"item {name} is tier 0 but uses {third}, which tier0_primitives does not allow")
+        for missing in entry.get("unresolved", []):
+            found.append(f"item {name} depends on {missing}, which pubdep cannot place: "
+                         "a path or git crate needs its items.json slice")
+    for path, text in sorted(_written(workspace, wanted).items()):
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            found.append(f"{_rel(workspace.root, path)} is out of date: run `pubdep items --write`")
+    return found
+
+
+def write(workspace: Workspace) -> list[Path]:
+    """Write the root record and each crate's slice, and say where."""
+    files = _written(workspace, computed(workspace))
+    for path, text in files.items():
+        path.write_text(text, encoding="utf-8")
+    return sorted(files)

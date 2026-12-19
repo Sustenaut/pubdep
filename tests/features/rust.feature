@@ -1,0 +1,94 @@
+Feature: A Rust workspace's items record
+  Each crate of a Rust workspace is an item, its tier in [package.metadata.item].
+  pubdep reads the crates and their normal dependency edges from `cargo
+  metadata`, and each library's public surface from `cargo public-api`, both
+  run through integrations (local.tools). The root items.json is the union of
+  each crate's slice, which the crate ships beside its manifest (spec R3).
+
+  Scenario: Crates use the workspace's crates and other workspaces' crates by their slices
+    Given a copy of the fixture "workspace"
+    When I work out the copy's record
+    Then the result's "items.sample-core.uses" is "['fleet:fleet-crate']"
+    And the result's "items.sample-core.tier" is "0"
+    And the result's "items.sample-tool.uses" is "['sample-core']"
+    And the result's "items.sample-tool.tier" is "2"
+    And the result's "package.ecosystem" is "crates"
+
+  Scenario: A library's interface is its public surface, sorted
+    Given a copy of the fixture "workspace"
+    When I compare the copy's "sample-core" interface with the surface "pub fn sample_core::double(u32) -> u32 | pub mod sample_core"
+    Then the result is "same"
+
+  Scenario: A binary's interface is the empty surface
+    Given a copy of the fixture "workspace"
+    When I compare the copy's "sample-tool" interface with the surface ""
+    Then the result is "same"
+
+  Scenario: A change inside a crate moves its source and the implementation of the crates above it
+    Given a copy of the fixture "workspace"
+    And the copy's record is written
+    And "crates/core/src/lib.rs" has "fleet_crate::add(x, x)" replaced by "x * 2" in the copy
+    When I compare the copy's ids with its record
+    Then the result is "sample-core: source, implementation, sample-tool: implementation"
+
+  Scenario: A dependency's version requirement is no change of source
+    Given a copy of the fixture "workspace"
+    And the copy's record is written
+    And "crates/core/Cargo.toml" has "version = '0.3.0' }" replaced by "version = '0.3' }" in the copy
+    When I compare the copy's ids with its record
+    Then the result is "sample-core: same, sample-tool: same"
+
+  Scenario: A copy with no records is out of date
+    Given a copy of the fixture "workspace"
+    When I check the copy's items
+    Then the result includes "items.json is out of date: run `pubdep items --write`"
+    And the result includes "crates/core/items.json is out of date: run `pubdep items --write`"
+
+  Scenario: Written, the root record and each crate's slice are current
+    Given a copy of the fixture "workspace"
+    And the copy's record is written
+    When I check the copy's items
+    Then the result is "[]"
+
+  Scenario: Each crate's slice holds that crate alone, under the workspace's name
+    Given a copy of the fixture "workspace"
+    And the copy's record is written
+    When I read the copy's slice "crates/core/items.json"
+    Then the result's "package" is "sample-ws"
+    And the result's "items" is "['sample-core']"
+
+  Scenario: A crate without a tier is named
+    Given a copy of the fixture "workspace"
+    And "crates/tool/Cargo.toml" has "tier = 2" replaced by "" in the copy
+    When I check the copy's items
+    Then the result includes "item sample-tool has no tier from 0 to 4 ([package.metadata.item] tier)"
+
+  Scenario: A crate that uses one of a higher tier is named
+    Given a copy of the fixture "workspace"
+    And "crates/core/Cargo.toml" has "tier = 0" replaced by "tier = 3" in the copy
+    When I check the copy's items
+    Then the result includes "item sample-tool (tier 2) uses sample-core, which is tier 3"
+
+  Scenario: A path crate with no slice is named, never hashed as nothing
+    Given a copy of the fixture "workspace"
+    And "fleet/items.json" is removed from the copy
+    When I check the copy's items
+    Then the result includes "item sample-core depends on fleet-crate, which pubdep cannot place: a path or git crate needs its items.json slice"
+
+  Scenario: A crate whose include list leaves out its slice is named
+    Given a copy of the fixture "workspace"
+    And "crates/tool/Cargo.toml" gains the line "include = ['src/**']" under "[package]" in the copy
+    When I check the copy's items
+    Then the result includes "item sample-tool's include list leaves out items.json, so its slice would not ship"
+
+  Scenario: A crate without a contract is a warning, not a failure
+    Given a copy of the fixture "workspace"
+    And the copy's record is written
+    When I check the copy's items as the program does
+    Then the result includes "0: pubdep: warning: item sample-tool has no contract (spec in [package.metadata.item])"
+
+  Scenario: Another cargo-public-api than the pinned one is refused, so no id moves with the reader
+    Given a copy of the fixture "workspace"
+    And the cargo on PATH has a public-api that says "cargo-public-api 0.52.0"
+    When I check the copy's items as the program does
+    Then the result includes "pubdep reads interfaces with cargo-public-api 0.53.0, not cargo-public-api 0.52.0"

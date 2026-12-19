@@ -1,0 +1,12 @@
+[package]
+name = "sample-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[package.metadata.item]
+tier = 0
+spec = "SPEC.md"
+
+[dependencies]
+fleet-crate = { path = "../../fleet", version = '0.3.0' }

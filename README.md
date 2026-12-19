@@ -48,6 +48,42 @@ A package laid out as pubbase is (`items/NAME/item.json` beside
 `items/NAME/SPEC.md`) is read that way instead, and only its declared modules
 are items.
 
+### A Rust workspace
+
+Every crate of the workspace is an item. A directory with a Cargo.toml and no
+pyproject.toml is read as one. Give each crate its tier, and its SPEC and
+tests where it has them, in its own manifest:
+
+```toml
+[package.metadata.item]
+tier = 0
+spec = "SPEC.md"                  # beside Cargo.toml; none: no contract, a warning
+tests = ["tests/**", "vectors/**"] # the default: tests/**, testdata/**, vectors/**
+```
+
+and the record's name and the tier-0 primitives in the root manifest:
+
+```toml
+[workspace.metadata.pubdep]
+name = "publet"
+tier0_primitives = ["sha2"]
+```
+
+pubdep writes the root `items.json` and each crate's own slice, `items.json`
+beside its manifest; a crate's `include` list, if it has one, must name it so
+the slice ships. A crate of another workspace that depends on it reads its ids
+from that slice. A path or git crate with no slice is named, never hashed as
+nothing; a registry crate is third-party (`crates:NAME`, at its locked
+version).
+
+A crate's source is its `src/**/*.rs`, `build.rs` and `[dependencies]` table
+without version keys. Its interface is the sorted lines of `cargo public-api
+-sss --all-features` (a binary's is empty), read on a stable toolchain with
+`RUSTC_BOOTSTRAP=1`, by cargo-public-api 0.53.0 and no other: pubdep refuses
+another release, whose rendering could move ids no change moved (`cargo
+install --locked cargo-public-api@0.53.0`). Both cargo runs go through
+integrations (local.tools, cargo-local).
+
 ## Commands
 
 ```sh
@@ -74,8 +110,8 @@ a bare `import pubbase` to the package's `__init__` item if its record has one,
 otherwise to every item its `__init__` re-exports, since `pubbase.name` may
 reach any of them.
 
-Rust workspaces, the used-items lock, change classes and the blast radius come
-in later releases.
+The used-items lock, change classes and the blast radius come in later
+releases.
 
 ## Development
 

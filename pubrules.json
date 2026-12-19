@@ -3,6 +3,9 @@
   "bin": "pubdep",
   "ci": {
     "language": "python",
-    "release": false
+    "release": false,
+    "with": {
+      "setup": "cargo install --locked cargo-public-api@0.53.0"
+    }
   }
 }
