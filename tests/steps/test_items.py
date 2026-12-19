@@ -12,10 +12,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from pubbase import items as pubbase_items
 from pubtest.steps import phrase
 from pytest_bdd import given, scenarios, when
 
-from pubbase import items as pubbase_items
 from pubdep import python
 from pubdep.__main__ import main
 

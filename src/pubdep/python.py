@@ -23,7 +23,7 @@ import json
 import sys
 import tomllib
 from dataclasses import dataclass, field
-from importlib import metadata
+from importlib import metadata, util
 from pathlib import Path
 from typing import Any
 
@@ -152,45 +152,66 @@ def _own(module: str, package: Package) -> str | None:
     return "__init__" if "__init__" in package.items else None
 
 
+def _installed(top: str, name: str) -> str | None:
+    """A file an installed package ships beside its `__init__`. Found by the
+    import system's finder, which locates a top-level package without running
+    it, so reading another package's record never runs its code."""
+    try:
+        spec = util.find_spec(top)
+    except (ImportError, ValueError):
+        return None
+    for directory in (spec and spec.submodule_search_locations) or []:
+        path = Path(directory) / name
+        if path.is_file():
+            return path.read_text(encoding="utf-8")
+    return None
+
+
 def _record_of(top: str) -> dict[str, Any] | None:
     """The format 2 record an installed fleet package ships, if any."""
-    try:
-        from importlib import resources
-        text = resources.files(top).joinpath("items.json").read_text(encoding="utf-8")
-    except (ModuleNotFoundError, FileNotFoundError, NotADirectoryError, TypeError):
+    text = _installed(top, "items.json")
+    if text is None:
         return None
     record = json.loads(text)
     return record if record.get("format") == FORMAT else None
 
 
-def _reexported(top: str, name: str) -> str | None:
-    """The module an installed package's `__init__` takes `name` from."""
-    try:
-        from importlib import resources
-        text = resources.files(top).joinpath("__init__.py").read_text(encoding="utf-8")
-    except (ModuleNotFoundError, FileNotFoundError, NotADirectoryError, TypeError):
-        return None
+def _exports(top: str) -> dict[str, str]:
+    """Each name an installed package's `__init__` takes from a module of its
+    own or another package, and the module path it comes from."""
+    text = _installed(top, "__init__.py")
+    if text is None:
+        return {}
+    found: dict[str, str] = {}
     for node in ast.parse(text).body:
-        if isinstance(node, ast.ImportFrom) and not node.level and node.module:
-            if any((alias.asname or alias.name) == name for alias in node.names):
-                return node.module
-            if node.module == top and any(alias.name == name for alias in node.names):
-                return f"{top}.{name}"
-    return None
+        if not isinstance(node, ast.ImportFrom) or node.level > 1 or (not node.level and not node.module):
+            continue
+        source = f"{top}.{node.module}" if node.level else node.module
+        source = source or top
+        for alias in node.names:
+            found[alias.asname or alias.name] = source if source != top else f"{top}.{alias.name}"
+    return found
 
 
-def _fleet_item(module: str, record: dict[str, Any]) -> str | None:
-    """The item of another package's record that a module path names."""
+def _fleet_items(module: str, record: dict[str, Any]) -> list[str]:
+    """The items of another package's record that an import names. A bare
+    `import top` uses top's `__init__` item if the record has one, else every
+    item top's `__init__` re-exports, since `top.name` may reach any of them."""
     top, *parts = module.split(".")
     while parts:
         if ".".join(parts) in record["items"]:
-            return ".".join(parts)
+            return [".".join(parts)]
         parts = parts[:-1]
+    exports = _exports(top)
+    if module == top:
+        if "__init__" in record["items"]:
+            return ["__init__"]
+        return sorted({u for source in set(exports.values()) if source != top for u in _fleet_items(source, record)})
     if len(module.split(".")) == 2:  # `from top import name`: a re-export from top's __init__
-        source = _reexported(top, module.split(".")[1])
+        source = exports.get(module.split(".")[1])
         if source and source != module:
-            return _fleet_item(source, record)
-    return None
+            return _fleet_items(source, record)
+    return []
 
 
 def _resolve(item: Item, package: Package, records: dict[str, Any]) -> None:
@@ -211,12 +232,11 @@ def _resolve(item: Item, package: Package, records: dict[str, Any]) -> None:
             records[top] = _record_of(top)
         record = records[top]
         if record is not None:
-            used = _fleet_item(module, record)
-            if used is None:
+            found = _fleet_items(module, record)
+            if not found:
                 item.unresolved.append(module)
-            else:
-                key = f"{record['package']['name']}:{used}"
-                item.uses[key] = record["items"][used]["implementation"]
+            for used in found:
+                item.uses[f"{record['package']['name']}:{used}"] = record["items"][used]["implementation"]
             continue
         names = distributions.get(top)
         if not names:

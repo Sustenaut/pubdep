@@ -91,3 +91,15 @@ Feature: A package's items record
     And a copy of the fixture "sample"
     When I run "pubdep items --write --root {copy}" then "pubdep items --check --root {copy}" in the copy
     Then the result is "0"
+
+  Scenario: A bare import of a fleet package with no __init__ item uses every item its __init__ re-exports
+    Given a copy of the fixture "sample"
+    And "src/sample/core.py" gains the line "import pubbase" in the copy
+    When I work out the copy's record
+    Then the result's "items.core.uses" is "['pubbase:blocks', 'pubbase:canonical', 'pubbase:env', 'pubbase:errors', 'pubbase:files', 'pubbase:ids', 'pubbase:paths']"
+
+  Scenario: A bare import of a fleet package with an __init__ item uses that item
+    Given a copy of the fixture "sample"
+    And "src/sample/tool.py" gains the line "import pubdep" in the copy
+    When I work out the copy's record
+    Then the result's "items.tool.uses" is "['core', 'pubdep:__init__']"
