@@ -5,7 +5,7 @@
     "language": "python",
     "release": false,
     "with": {
-      "setup": "cargo install --locked cargo-public-api@0.53.0"
+      "setup": "make venv && cargo install --locked cargo-public-api@0.53.0"
     }
   }
 }
