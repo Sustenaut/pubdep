@@ -1,0 +1,99 @@
+{
+  "claims": {
+    "identity": {
+      "class": "archival",
+      "content": "pubdep 0.1.0 is released as v0.1.0 from commit 1afea8f0677e8a7f39beac0477b6f462a4397328.",
+      "data": {
+        "columns": [
+          {
+            "name": "name"
+          },
+          {
+            "name": "version"
+          },
+          {
+            "name": "check"
+          },
+          {
+            "name": "expect"
+          },
+          {
+            "name": "tag"
+          },
+          {
+            "name": "commit"
+          }
+        ],
+        "rows": [
+          [
+            "pubdep",
+            "0.1.0",
+            "",
+            "",
+            "v0.1.0",
+            "1afea8f0677e8a7f39beac0477b6f462a4397328"
+          ]
+        ]
+      },
+      "scope": "the published release v0.1.0 of pubdep",
+      "sources": [
+        {
+          "ref": "pubdep",
+          "revision": "1afea8f0677e8a7f39beac0477b6f462a4397328"
+        }
+      ]
+    },
+    "release": {
+      "class": "archival",
+      "content": "pubdep 0.1.0 was released on 2026-12-19 from commit 1afea8f0677e8a7f39beac0477b6f462a4397328 with these changes.",
+      "data": {
+        "columns": [
+          {
+            "name": "category"
+          },
+          {
+            "name": "change"
+          }
+        ],
+        "rows": [
+          [
+            "added",
+            "pubdep 0.1: items as the unit of dependency: `pubdep items` writes and checks each package's items.json record (format 2, the ids pubbase's ids item follows), for Python and Rust packages"
+          ]
+        ]
+      },
+      "depends": [
+        "#identity"
+      ],
+      "scope": "the published release v0.1.0 of pubdep",
+      "sources": [
+        {
+          "ref": "pubdep",
+          "revision": "1afea8f0677e8a7f39beac0477b6f462a4397328"
+        }
+      ]
+    }
+  },
+  "created": "2026-12-19T00:00:00Z",
+  "sections": [
+    {
+      "heading": "Identity",
+      "items": [
+        {
+          "ref": "#identity"
+        }
+      ]
+    },
+    {
+      "heading": "Release",
+      "items": [
+        {
+          "ref": "#release"
+        }
+      ]
+    }
+  ],
+  "slug": "pkg.pubdep",
+  "tag": "PKG-PUBDEP-12-2026",
+  "title": "pubdep"
+}
