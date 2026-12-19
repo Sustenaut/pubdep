@@ -21,9 +21,11 @@ workspace that depends on it finds its ids in the crate as cargo fetched it
 
 pubdep reads the workspace through two programs, run by integrations
 (local.tools, cargo-local): `cargo metadata --locked` for the crates and their
-normal dependency edges, and `cargo public-api` for each library's public
-surface, on the toolchain the workspace pins, with RUSTC_BOOTSTRAP=1 so a
-stable toolchain writes rustdoc's JSON (spec R4).
+normal dependency edges, then for each library `cargo doc` with RUSTC_BOOTSTRAP=1
+and rustdoc's JSON output, so the toolchain the workspace pins writes the JSON
+even when it is a stable one, and `cargo public-api --rustdoc-json` to render
+that JSON as the public surface (spec R4). cargo-public-api is never asked to
+build: it would build with `cargo +nightly`, whichever nightly a machine has.
 """
 
 from __future__ import annotations
@@ -39,8 +41,10 @@ from pubbase import ids
 from pubdep.python import FORMAT, TIERS, Cycle, dump
 
 ECOSYSTEM = "crates"
-TESTS = ["tests/**", "testdata/**", "vectors/**"]
-PUBLIC_API = ("cargo", "public-api", "-sss", "--all-features", "--color", "never")
+TESTS = ["tests/**/*", "testdata/**/*", "vectors/**/*"]
+DOC = ("cargo", "doc", "--locked", "--no-deps", "--lib", "--all-features")
+DOC_ENV = {"RUSTC_BOOTSTRAP": "1", "RUSTDOCFLAGS": "-Zunstable-options --output-format json"}
+PUBLIC_API = ("cargo", "public-api", "-sss", "--color", "never")
 # The reader of rustdoc's JSON every interface id is read with (spec R4): another
 # release may render a signature differently, which would move ids that no
 # change of the crate moved. Moving it is its own change, with every record
@@ -62,9 +66,11 @@ class Crate:
     tests: list[str]
     spec: str | None
     library: bool
+    lib_name: str = ""
     uses: dict[str, str] = field(default_factory=dict)
     third_party: dict[str, str] = field(default_factory=dict)
     unresolved: list[str] = field(default_factory=list)
+    used_tiers: dict[str, Any] = field(default_factory=dict)  # another workspace's crates, from their slices
     surface: list[str] | None = None
 
 
@@ -110,8 +116,11 @@ class Cargo:
                               f"{' '.join(said) or 'nothing'}: cargo install --locked "
                               f"cargo-public-api@{PUBLIC_API_VERSION}")
 
-    def public_api(self, root: Path, crate: str) -> list[str]:
-        text = self._run([*PUBLIC_API, "--package", crate], root, {"RUSTC_BOOTSTRAP": "1"})
+    def public_api(self, root: Path, crate: str, lib_name: str, target: Path) -> list[str]:
+        """The library's public surface: rustdoc's JSON, written by the pinned
+        toolchain, then rendered by the pinned reader, one line per item."""
+        self._run([*DOC, "--package", crate], root, DOC_ENV)
+        text = self._run([*PUBLIC_API, "--rustdoc-json", str(target / "doc" / f"{lib_name}.json")], root)
         return sorted(line for line in text.splitlines() if line.strip())
 
 
@@ -144,11 +153,11 @@ def read(root: Path, cargo: Cargo | None = None) -> Workspace:
     for member in sorted(members, key=lambda m: packages[m]["name"]):
         package = packages[member]
         item = ((package.get("metadata") or {}).get("item")) or {}
-        library = any(kind in ("lib", "rlib", "proc-macro") for target in package["targets"]
-                      for kind in target["kind"])
+        libs = [target["name"] for target in package["targets"]
+                if any(kind in ("lib", "rlib", "proc-macro") for kind in target["kind"])]
         workspace.items[package["name"]] = Crate(
             package["name"], Path(package["manifest_path"]).parent, item.get("tier"),
-            list(item.get("tests", TESTS)), item.get("spec"), library)
+            list(item.get("tests", TESTS)), item.get("spec"), bool(libs), libs[0] if libs else "")
     nodes = {node["id"]: node for node in (meta.get("resolve") or {}).get("nodes", [])}
     for member in members:
         crate = workspace.items[packages[member]["name"]]
@@ -163,6 +172,7 @@ def read(root: Path, cargo: Cargo | None = None) -> Workspace:
             if record is not None and used["name"] in record.get("items", {}):
                 entry = record["items"][used["name"]]
                 crate.uses[f"{record['package']['name']}:{used['name']}"] = entry["implementation"]
+                crate.used_tiers[f"{record['package']['name']}:{used['name']}"] = entry.get("tier")
             elif (used.get("source") or "").startswith("registry+"):
                 crate.third_party[f"{ECOSYSTEM}:{used['name']}"] = used["version"]
             else:
@@ -170,12 +180,19 @@ def read(root: Path, cargo: Cargo | None = None) -> Workspace:
     if any(crate.library for crate in workspace.items.values()):
         cargo.reader(root)
     for crate in workspace.items.values():
-        crate.surface = cargo.public_api(root, crate.name) if crate.library else []
+        crate.surface = (cargo.public_api(root, crate.name, crate.lib_name, Path(meta["target_directory"]))
+                         if crate.library else [])
     return workspace
 
 
+def _pattern(pattern: str) -> str:
+    """A tests pattern as Path.glob reads it on every Python pubdep runs on:
+    before 3.13 a pattern ending in `**` matches directories only."""
+    return f"{pattern}/*" if pattern == "**" or pattern.endswith("/**") else pattern
+
+
 def _tests(crate: Crate, root: Path) -> list[str]:
-    found = {path for pattern in crate.tests for path in crate.directory.glob(pattern) if path.is_file()}
+    found = {path for pattern in crate.tests for path in crate.directory.glob(_pattern(pattern)) if path.is_file()}
     return sorted(_rel(root, path) for path in found)
 
 
@@ -188,12 +205,18 @@ def _source_files(crate: Crate, root: Path) -> dict[str, bytes]:
     if build.is_file():
         files[_rel(root, build)] = build.read_bytes()
     manifest = tomllib.loads((crate.directory / "Cargo.toml").read_text(encoding="utf-8"))
-    dependencies = {}
-    for name, given in sorted(manifest.get("dependencies", {}).items()):
-        dependencies[name] = {k: v for k, v in given.items() if k != "version"} if isinstance(given, dict) else {}
     files[f"{_rel(root, crate.directory / 'Cargo.toml')}#dependencies"] = \
-        json.dumps(dependencies, sort_keys=True, separators=(",", ":")).encode()
+        json.dumps(_unversioned(manifest.get("dependencies", {})), sort_keys=True, separators=(",", ":")).encode()
+    for cfg, table in sorted(manifest.get("target", {}).items()):
+        if "dependencies" in table:  # a target-specific table: its edges are uses too
+            files[f"{_rel(root, crate.directory / 'Cargo.toml')}#target.{cfg}.dependencies"] = \
+                json.dumps(_unversioned(table["dependencies"]), sort_keys=True, separators=(",", ":")).encode()
     return files
+
+
+def _unversioned(table: dict[str, Any]) -> dict[str, Any]:
+    return {name: ({k: v for k, v in given.items() if k != "version"} if isinstance(given, dict) else {})
+            for name, given in sorted(table.items())}
 
 
 def computed(workspace: Workspace) -> dict[str, Any]:
@@ -282,9 +305,13 @@ def problems(workspace: Workspace) -> list[str]:
         return [str(cycle)]
     for name, entry in wanted["items"].items():
         for used in entry["uses"]:
-            if ":" in used:
-                continue  # another workspace's crate: its record's own check holds its tier
-            tier = wanted["items"][used]["tier"]
+            if ":" in used:  # another workspace's crate: the tier its slice gives
+                tier = workspace.items[name].used_tiers.get(used)
+                if not isinstance(tier, int) or tier not in TIERS:
+                    found.append(f"item {name} uses {used}, whose slice gives no tier from 0 to 4")
+                    continue
+            else:
+                tier = wanted["items"][used]["tier"]
             if tier > entry["tier"]:
                 found.append(f"item {name} (tier {entry['tier']}) uses {used}, which is tier {tier}")
         if entry["tier"] == 0:

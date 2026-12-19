@@ -15,7 +15,7 @@ from pathlib import Path
 from pubbase import ids as pubbase_ids
 from pubbase import items as pubbase_items
 from pubtest.steps import phrase
-from pytest_bdd import given, scenarios, when
+from pytest_bdd import given, scenarios, then, when
 
 from pubdep import python, rust
 from pubdep.__main__ import main
@@ -204,3 +204,34 @@ def other_reader(pubtest_ctx, tmp_path, monkeypatch, said):
         f'exec "{real}" "$@"\n', encoding="utf-8")
     (shim / "cargo").chmod(0o755)
     monkeypatch.setenv("PATH", f"{shim}{os.pathsep}{os.environ['PATH']}")
+
+
+@given("the cargo on PATH writes down each call")
+def recording_cargo(pubtest_ctx, tmp_path, monkeypatch):
+    shim = tmp_path / "recording"
+    shim.mkdir()
+    pubtest_ctx.cargo_calls = tmp_path / "cargo-calls"
+    real = shutil.which("cargo")
+    (shim / "cargo").write_text(
+        "#!/bin/sh\n"
+        f'echo "$*" >> "{pubtest_ctx.cargo_calls}"\n'
+        f'exec "{real}" "$@"\n', encoding="utf-8")
+    (shim / "cargo").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{shim}{os.pathsep}{os.environ['PATH']}")
+
+
+@then(phrase('no cargo call named "{word}"'))
+def no_cargo_call_named(pubtest_ctx, word):
+    calls = pubtest_ctx.cargo_calls.read_text(encoding="utf-8").splitlines()
+    assert calls, "cargo was never called"
+    named = [call for call in calls if word in call.split()]
+    assert not named, f"cargo was called with {word}: {named}"
+
+
+@then("each cargo public-api call that reads a surface is handed rustdoc's JSON")
+def public_api_is_handed_json(pubtest_ctx):
+    calls = [call.split() for call in pubtest_ctx.cargo_calls.read_text(encoding="utf-8").splitlines()]
+    reads = [call for call in calls if call[:1] == ["public-api"] and "--version" not in call]
+    assert reads, "cargo public-api never read a surface"
+    building = [" ".join(call) for call in reads if "--rustdoc-json" not in call]
+    assert not building, f"cargo public-api was asked to build: {building}"

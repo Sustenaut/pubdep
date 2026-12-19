@@ -58,7 +58,7 @@ tests where it has them, in its own manifest:
 [package.metadata.item]
 tier = 0
 spec = "SPEC.md"                  # beside Cargo.toml; none: no contract, a warning
-tests = ["tests/**", "vectors/**"] # the default: tests/**, testdata/**, vectors/**
+tests = ["tests/**/*", "vectors/**/*"] # the default: tests/**/*, testdata/**/*, vectors/**/*
 ```
 
 and the record's name and the tier-0 primitives in the root manifest:
@@ -76,13 +76,20 @@ from that slice. A path or git crate with no slice is named, never hashed as
 nothing; a registry crate is third-party (`crates:NAME`, at its locked
 version).
 
-A crate's source is its `src/**/*.rs`, `build.rs` and `[dependencies]` table
-without version keys. Its interface is the sorted lines of `cargo public-api
--sss --all-features` (a binary's is empty), read on a stable toolchain with
-`RUSTC_BOOTSTRAP=1`, by cargo-public-api 0.53.0 and no other: pubdep refuses
-another release, whose rendering could move ids no change moved (`cargo
-install --locked cargo-public-api@0.53.0`). Both cargo runs go through
-integrations (local.tools, cargo-local).
+A crate's source is its `src/**/*.rs`, `build.rs`, and its `[dependencies]`
+and `[target.*.dependencies]` tables without version keys. Its interface is
+the sorted lines cargo-public-api renders from rustdoc's JSON (a binary's is
+empty). The workspace's own toolchain writes that JSON, `cargo doc --no-deps
+--lib --all-features` with `RUSTC_BOOTSTRAP=1` and `RUSTDOCFLAGS="-Zunstable-options
+--output-format json"`, and `cargo public-api -sss --rustdoc-json` renders it;
+cargo-public-api is never asked to build, since it would build with whichever
+nightly the machine has. The reader is cargo-public-api 0.53.0 and no other:
+pubdep refuses another release, whose rendering could move ids no change moved
+(`cargo install --locked cargo-public-api@0.53.0`). Every cargo run goes
+through integrations (local.tools, cargo-local).
+
+A crate of another workspace is checked against the tier its slice gives, as
+a crate of the same workspace is.
 
 ## Commands
 

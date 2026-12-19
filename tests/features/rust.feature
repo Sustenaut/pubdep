@@ -1,8 +1,9 @@
 Feature: A Rust workspace's items record
   Each crate of a Rust workspace is an item, its tier in [package.metadata.item].
   pubdep reads the crates and their normal dependency edges from `cargo
-  metadata`, and each library's public surface from `cargo public-api`, both
-  run through integrations (local.tools). The root items.json is the union of
+  metadata`, and each library's public surface from rustdoc's JSON, which the
+  workspace's own toolchain writes (`cargo doc`) and `cargo public-api`
+  renders, all run through integrations (local.tools). The root items.json is the union of
   each crate's slice, which the crate ships beside its manifest (spec R3).
 
   Scenario: Crates use the workspace's crates and other workspaces' crates by their slices
@@ -92,3 +93,29 @@ Feature: A Rust workspace's items record
     And the cargo on PATH has a public-api that says "cargo-public-api 0.52.0"
     When I check the copy's items as the program does
     Then the result includes "pubdep reads interfaces with cargo-public-api 0.53.0, not cargo-public-api 0.52.0"
+
+  Scenario: The surface is written by the workspace's toolchain, never by a nightly the reader picks
+    Given a copy of the fixture "workspace"
+    And the cargo on PATH writes down each call
+    When I work out the copy's record
+    Then no cargo call named "+nightly"
+    And each cargo public-api call that reads a surface is handed rustdoc's JSON
+
+  Scenario: A tests pattern ending in ** finds the files under it on every Python
+    Given a copy of the fixture "workspace"
+    And "crates/core/Cargo.toml" gains the line "tests = ['vectors/**']" under "[package.metadata.item]" in the copy
+    When I work out the copy's record
+    Then the result's "items.sample-core.tests" is "['crates/core/vectors/core.json']"
+
+  Scenario: A crate of another workspace is held to the tier its slice gives
+    Given a copy of the fixture "workspace"
+    And "fleet/items.json" has ": 0" replaced by ": 2" in the copy
+    When I check the copy's items
+    Then the result includes "item sample-core (tier 0) uses fleet:fleet-crate, which is tier 2"
+
+  Scenario: A target-specific dependency table is source
+    Given a copy of the fixture "workspace"
+    And the copy's record is written
+    And "crates/core/Cargo.toml" has "[dependencies]" replaced by "[target.'cfg(unix)'.dependencies]" in the copy
+    When I compare the copy's ids with its record
+    Then the result is "sample-core: source, implementation, sample-tool: implementation"

@@ -15,7 +15,7 @@
     "__main__": {
       "behaviour": null,
       "contract": null,
-      "implementation": "addd5fc6026306dd884fe9827c10b1996cc9bf7195f44c36ddd6eaa7c84ff51a",
+      "implementation": "7f78a2f2e9a3c4dbd9066e184c888cbf8b1d8ab3e27db522240bc4ad5635f89e",
       "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
       "source": "aeaad81651b73132b1b38e0ad359aa9b0717c42475e3a6252620309e5b76147a",
       "tests": [],
@@ -42,9 +42,9 @@
     "rust": {
       "behaviour": null,
       "contract": null,
-      "implementation": "6f15d096a0c3151750cd905961e67e572ee8363ccd857cb44ad9734be65a519f",
-      "interface": "fc91112f170f42cd7548715992e1194eb77e877c35337bcad3dd6f5b14894d28",
-      "source": "917bbf95a45bf2df081742bcc1b47a9c49d0a6ea7dc6c27a7a91d3d42fd6739f",
+      "implementation": "79795a562ad1f7ef61daf3e9617f5da932b90ec98c810cc3a3cc227f0be22aee",
+      "interface": "c65319de9cc00a4c5494706693a4d66fd93c2f83cece0f3b6e50c93a98e89009",
+      "source": "0f4a50a08aa4db314915624a9c6fb562660d05e500064582408e2d6cbdca0a68",
       "tests": [],
       "third_party": [
         "pypi:pubint"
