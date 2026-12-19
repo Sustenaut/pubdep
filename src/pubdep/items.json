@@ -15,27 +15,44 @@
     "__main__": {
       "behaviour": null,
       "contract": null,
-      "implementation": "c24bf0d0e9fc3bc9009c09a78d98d676e54f52d763f99d84fe0fb11b746c655c",
+      "implementation": "c33d62f332190cc34a40ea3455af45f695acd26bcca6bda1e7e63418214df274",
       "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
-      "source": "6c9aad6ce30e9c4dc549fa9b53952f2d96e29523fb84c86de281787aac13bb50",
+      "source": "6977a5e0c26ede5e3bcd8938b6070176eaffdc0c14c6902e5f3e506ff1b872b5",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
-        "python"
+        "python",
+        "rust"
       ]
     },
     "python": {
       "behaviour": null,
       "contract": null,
-      "implementation": "6f35bd4f4a356ba2e94c694cd89e445cfaf1a6cb2f96180019890bb72fe509bb",
+      "implementation": "df087ddad5dd558b332f40d2949ae0fe1f11c8ae03fe4bcb9a0080f4a98bcb1e",
       "interface": "320225f98b91f3d91f3d9c56aab49d7c2f3f371bd7d5b6c24e6c02bf6a3ee6d3",
-      "source": "7e1f08d446eef490685a12e10d77b3196c7f1eb79c297d47146f2a6d18fffa32",
+      "source": "21790b0af659c53218998a8bd2552220a3c916a7bf9dd263f5c86450849bf250",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
         "pubbase:ids"
+      ]
+    },
+    "rust": {
+      "behaviour": null,
+      "contract": null,
+      "implementation": "37795a8cec0d92928d7fa96ca75751ee8fbad00d3570b83a4b527fb1ee028c57",
+      "interface": "c65319de9cc00a4c5494706693a4d66fd93c2f83cece0f3b6e50c93a98e89009",
+      "source": "44c1cd939b46bb77bf3b6696275242ea9dcd1920d046c2fa65a5ddbca10f34f0",
+      "tests": [],
+      "third_party": [
+        "pypi:pubint"
+      ],
+      "tier": 2,
+      "uses": [
+        "pubbase:ids",
+        "python"
       ]
     }
   },

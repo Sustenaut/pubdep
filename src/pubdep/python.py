@@ -186,8 +186,8 @@ def _exports(top: str) -> dict[str, str]:
     for node in ast.parse(text).body:
         if not isinstance(node, ast.ImportFrom) or node.level > 1 or (not node.level and not node.module):
             continue
-        source = f"{top}.{node.module}" if node.level else node.module
-        source = source or top
+        # `from . import x` (level 1, no module) takes the submodule top.x
+        source = (f"{top}.{node.module}" if node.module else top) if node.level else node.module
         for alias in node.names:
             found[alias.asname or alias.name] = source if source != top else f"{top}.{alias.name}"
     return found

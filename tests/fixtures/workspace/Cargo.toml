@@ -1,0 +1,8 @@
+[workspace]
+members = ["crates/core", "crates/tool"]
+exclude = ["fleet"]
+resolver = "2"
+
+[workspace.metadata.pubdep]
+name = "sample-ws"
+tier0_primitives = []

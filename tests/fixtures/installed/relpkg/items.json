@@ -1,0 +1,36 @@
+{
+  "format": 2,
+  "items": {
+    "alpha": {
+      "behaviour": "b8fc01e4c8e1df8b9248bc252c4198456e071f2d97dd0788475ed622eacfe991",
+      "contract": "4e11db4236c92d37ef2d4eb7c2c77e14e8f1475be9e5ac6aad101647ff759a9d",
+      "implementation": "894554a31701e9b768c1aa1f2ca14314dd103217019fa2ac26ab8289fca46249",
+      "interface": "db3b51b8a6e51456117b308aba407ad46543f3174a34df257950c199d1cec1d4",
+      "source": "c9abf27114381769e92b20df7215efaa2c641b5584a229bfb6abbb43f02f74ce",
+      "tests": [
+        "tests/features/errors.feature"
+      ],
+      "third_party": [],
+      "tier": 0,
+      "uses": []
+    },
+    "beta": {
+      "behaviour": "e51e599cfdee7a50e2088ccf715a967775904cf516b4eb03cb59f001fa20d154",
+      "contract": "db22f2a9b5ac70d44e226cc2c0ecce9f90e2458b86646604cd16e5c4c81d18c7",
+      "implementation": "b28294e99def7094487bb6c08b43590de27fa9c0d2eef3155fd51826c068aefe",
+      "interface": "9c42e74f85ab93acec6c4ee7a1a2a9021edce3abd37315a8a24bf1a3af355e3d",
+      "source": "abfdeebc7c6e9dc02b008b0c3b903e5f929b09663154c0e05fcc89bbecf00fff",
+      "tests": [
+        "tests/features/paths.feature"
+      ],
+      "third_party": [],
+      "tier": 0,
+      "uses": []
+    }
+  },
+  "package": {
+    "ecosystem": "pypi",
+    "name": "relpkg",
+    "tier0_primitives": []
+  }
+}

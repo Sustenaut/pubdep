@@ -13,7 +13,7 @@ requires-python = ">=3.11"
 authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
 # pubdep is tier 2. The hash and surface rules are pubbase's item `ids`, so
 # pubdep and pubbase can never count an item differently.
-dependencies = ["pubbase>=0.2,<0.3"]
+dependencies = ["pubbase>=0.2,<0.3", "pubint>=0.27.11"]
 
 [project.urls]
 Repository = "https://github.com/Sustenaut/pubdep"
