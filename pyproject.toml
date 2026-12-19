@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pubdep"
+version = "0.1.0"
+description = "Items as the unit of dependency: each package's items.json (ids, tiers, uses), checked and compared."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
+# pubdep is tier 2. The hash and surface rules are pubbase's item `ids`, so
+# pubdep and pubbase can never count an item differently.
+dependencies = ["pubbase>=0.2,<0.3"]
+
+[project.urls]
+Repository = "https://github.com/Sustenaut/pubdep"
+
+[project.scripts]
+pubdep = "pubdep.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pubdep = ["items.json"]
+
+# pubdep's own items: every module, tier 2.
+[tool.pubdep]
+tier = 2
+
+[tool.coverage.run]
+source = ["pubdep"]
+patch = ["subprocess"]
+parallel = true
+
+[tool.coverage.xml]
+output = "coverage/coverage.xml"

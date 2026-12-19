@@ -1,0 +1,8 @@
+{
+  "kind": "utility",
+  "bin": "pubdep",
+  "ci": {
+    "language": "python",
+    "release": false
+  }
+}

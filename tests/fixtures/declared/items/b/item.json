@@ -1,0 +1,5 @@
+{
+  "tier": 0,
+  "uses": [],
+  "tests": ["items/b/vectors.json"]
+}
