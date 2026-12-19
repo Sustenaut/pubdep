@@ -62,15 +62,3 @@ jobs:
       actions: read
       contents: read
       pull-requests: read
-
-  # pubrel's release workflow: on a pull request, a code change records
-  # what it changes and a release is the bump its changes require; on
-  # main, a published version is tagged and released.
-  release:
-    needs: ci
-    if: ${{ !cancelled() && needs.ci.result == 'success' }}
-    uses: Sustenaut/pubrel/.github/workflows/release.yml@85341151758a4646133ee69a9b862831a3ae0088 # v0.10.0
-    with: {"pubrel-version": "v0.10.0"}
-    secrets: { RELEASE_APP_CLIENT_ID: '${{ secrets.RELEASE_APP_CLIENT_ID || vars.RELEASE_APP_CLIENT_ID }}', RELEASE_APP_KEY: '${{ secrets.RELEASE_APP_KEY }}' }
-    permissions:
-      contents: write

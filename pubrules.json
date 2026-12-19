@@ -2,9 +2,7 @@
   "kind": "utility",
   "bin": "pubdep",
   "ci": {
-    "language": "python"
-  },
-  "wheel": {
-    "pypi": true
+    "language": "python",
+    "release": false
   }
 }
