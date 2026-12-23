@@ -18,6 +18,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import os
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,7 +28,9 @@ from pubdep import python
 
 FORMAT = 1
 CACHES = {"cache", "lru_cache"}
-SKIPPED = {"__pycache__", ".pytest_cache", ".hypothesis", "target"}
+# What a run or a build leaves, and what is never the package's: not compared.
+SKIPPED = {".git", ".venv", ".env", ".publet", "__pycache__", ".pytest_cache", ".hypothesis", ".ruff_cache",
+           "coverage", "target", "build", "dist", "node_modules"}
 Function = ast.FunctionDef | ast.AsyncFunctionDef
 
 
@@ -101,14 +104,17 @@ def module(text: str) -> Module:
 
 
 def _others(package: python.Package) -> dict[str, str]:
-    """Every file a test may read that is not one of the package's modules."""
-    modules = {item.module for item in package.items.values()}
-    files = [package.root / "pyproject.toml"]
-    for directory in (package.directory, package.root / "tests", package.root / "items"):
-        files += [p for p in directory.rglob("*") if p.is_file()]
-    return {p.relative_to(package.root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(set(files) - modules - {package.record_path})
-            if p.is_file() and not SKIPPED & set(p.parts)}
+    """Every file of the source tree but the package's modules and its record,
+    since a test may read any of them."""
+    left = {item.module for item in package.items.values()} | {package.record_path}
+    out = {}
+    for directory, inner, names in os.walk(package.root):
+        inner[:] = sorted(name for name in inner if name not in SKIPPED and not name.endswith(".egg-info"))
+        for name in sorted(names):
+            path = Path(directory, name)
+            if name not in SKIPPED and path not in left and path.is_file():
+                out[_relative(package.root, str(path))] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return out
 
 
 def _relative(root: Path, path: str) -> str:

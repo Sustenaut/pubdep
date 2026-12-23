@@ -42,6 +42,10 @@ Feature: Which tests run which code
       When I run pubdep "explain rates:forgotten"
       Then the result includes "no test runs it"
 
+    Scenario: A rule's tags are kept with its tests, for the rule's id
+      When I read the tags the copy's links give the rule "Food is taxed at the lower rate"
+      Then the result is "['rule:rates.food']"
+
   Rule: An edit calls for the tests of what it changed
 
     Scenario: Nothing changed
@@ -118,7 +122,14 @@ Feature: Which tests run which code
       Examples:
         | what             | path                    | line        |
         | A new file       | tests/fixtures.txt      | 1           |
+        | A file at the root | README.md             | More.       |
+        | A workflow       | .github/ci.yml          | on: push    |
         | pyproject.toml   | pyproject.toml          | # a comment |
+
+    Scenario: What a run leaves is not compared
+      Given "coverage/notes.txt" gains the line "1" in the copy
+      When I run pubdep "tests"
+      Then the result includes "nothing changed since the links were made"
 
     Scenario: The listing names it
       Given "tests/fixtures.txt" gains the line "1" in the copy
@@ -178,6 +189,11 @@ Feature: Which tests run which code
         | what                                  | how                       | said                     |
         | a run nothing measures                | no coverage               | nothing measures this run |
         | a core that tells one test of a line  | the core sysmon           | set COVERAGE_CORE=ctrace |
+
+    Scenario: Programs coverage configures in a way the plugin cannot read are left out, with a warning
+      Given coverage hands its programs the configuration "not base64 of JSON"
+      When the plugin names a test to them
+      Then the result includes "is not linked to it"
 
     Scenario: A Rust workspace has no links yet
       Given a copy of the fixture "workspace"

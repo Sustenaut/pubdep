@@ -4,6 +4,7 @@ Feature: Prices
     When I label 10
     Then it is 10 euro
 
+  @rule:rates.food
   Rule: Food is taxed at the lower rate
 
     Scenario: A loaf of bread

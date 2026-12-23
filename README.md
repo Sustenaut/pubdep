@@ -160,11 +160,15 @@ one that ran. What it says depends on what changed:
 | a function | those that ran it |
 | a module's own statements, a function they call, or a cached one | those of the item and of every item that uses it |
 | a feature or a module of steps | the whole test module |
-| anything else (a fixture, a template, a lock, pyproject.toml) | the whole suite |
+| any other file of the source tree (a template, a lock, README.md) | the whole suite |
+
+What a run or a build leaves (`.venv`, `coverage`, `target`) is not compared,
+nor is items.json, which every edit rewrites.
 
 They choose what to run first. A test can depend on code it did not run when
-the links were made, through a fixture shared by a session, say, so CI still
-runs the whole suite. A Rust workspace has no links yet.
+the links were made: through a fixture shared by a session, or a module
+imported by name (importlib, `__getattr__`), which no `uses` shows. So CI
+still runs the whole suite. A Rust workspace has no links yet.
 
 The used-items lock, change classes and the blast radius come in later
 releases.

@@ -5,7 +5,8 @@
 Each test is a coverage context, in this process, in pytest-xdist's workers
 and in the Python programs a test starts (coverage's `patch = subprocess`).
 `pubdep links` reads the result. A scenario's context also names its feature,
-its line, and the Gherkin `Rule` it stands under.
+its line, and the Gherkin `Rule` it stands under, with
+the rule's tags.
 """
 
 from __future__ import annotations
@@ -13,12 +14,16 @@ from __future__ import annotations
 import base64
 import json
 import os
+import warnings
 from collections.abc import Iterator
 
-import coverage
 import pytest
 
-# Where coverage hands its configuration to the programs a test starts.
+import coverage
+
+# Where coverage hands its configuration to the programs a test starts: base64
+# of JSON, which is coverage's own affair and may change with it. links.feature
+# has a scenario that fails when it does.
 CHILDREN = "COVERAGE_PROCESS_CONFIG"
 
 
@@ -29,16 +34,22 @@ def named(item: pytest.Item) -> str:
     if scenario is not None:
         test |= {"feature": scenario.feature.filename, "line": scenario.line_number, "scenario": scenario.name}
         if getattr(scenario, "rule", None) is not None:
-            test["rule"] = scenario.rule.name
+            test |= {"rule": scenario.rule.name, "tags": sorted(scenario.rule.tags)}
     return json.dumps(test, sort_keys=True)
 
 
 def _children(context: str | None) -> None:
     given = os.environ.get(CHILDREN)
-    if given:
+    if not given:
+        return
+    try:
         config = json.loads(base64.b64decode(given))
         config["context"] = context
-        os.environ[CHILDREN] = base64.b64encode(json.dumps(config).encode()).decode()
+    except (ValueError, TypeError):
+        warnings.warn("pubdep.trace: cannot read coverage's configuration for child processes, "
+                      "so what a test's programs run is not linked to it", stacklevel=2)
+        return
+    os.environ[CHILDREN] = base64.b64encode(json.dumps(config).encode()).decode()
 
 
 def pytest_configure(config: pytest.Config) -> None:

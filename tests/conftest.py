@@ -38,6 +38,7 @@ def copy_fixture(pubtest_ctx, tmp_path, name):
 def gains(pubtest_ctx, path, line):
     target = pubtest_ctx.copy / path
     text = target.read_text(encoding="utf-8") if target.exists() else ""
+    target.parent.mkdir(exist_ok=True)
     target.write_text(text + line + "\n", encoding="utf-8")
 
 
