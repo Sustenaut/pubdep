@@ -117,6 +117,55 @@ a bare `import pubbase` to the package's `__init__` item if its record has one,
 otherwise to every item its `__init__` re-exports, since `pubbase.name` may
 reach any of them.
 
+## Links: which tests run which code
+
+A Python package's suite can note, as it runs, which test ran each line.
+pubdep turns that into links from each function to its tests, so a person or an
+agent about to change something can ask what it does and what to run, rather
+than work it out by reading.
+
+```sh
+make links                        # run the suite traced, then link it
+pubdep explain python             # an item: what it uses, what uses it, its tests
+pubdep explain python:computed    # one function
+pubdep tests                      # what changed since, and the tests to run for it
+make retest                       # run them
+```
+
+The answer names scenarios by feature and by the Gherkin `Rule` they stand
+under, so a rule leads to the code that keeps it and code to the rule:
+
+```text
+rates:rate
+tests/features/prices.feature
+  Rule: Food is taxed at the lower rate
+    A loaf of bread
+    The program prices food
+```
+
+Any suite on pytest and coverage can be traced: add `-p pubdep.trace` to
+pytest, under `coverage run`, with `COVERAGE_CORE=ctrace` (the plugin refuses
+the other core, which on Python 3.14 tells only the first test of a line).
+Workers of pytest-xdist are traced, and so are the Python programs a test
+starts, where coverage has `patch = ["subprocess"]`. `pubdep links` needs the
+extra `pubdep[links]`.
+
+The links are measured, never declared, so they cannot name a test that does
+not run the code. They live in `coverage/links.json`, are not committed, and
+go out of date with the code: `pubdep tests` compares each function with the
+one that ran. What it says depends on what changed:
+
+| Changed | Tests to run |
+|---|---|
+| a function | those that ran it |
+| a module's own statements, a function they call, or a cached one | those of the item and of every item that uses it |
+| a feature or a module of steps | the whole test module |
+| anything else (a fixture, a template, a lock, pyproject.toml) | the whole suite |
+
+They choose what to run first. A test can depend on code it did not run when
+the links were made, through a fixture shared by a session, say, so CI still
+runs the whole suite. A Rust workspace has no links yet.
+
 The used-items lock, change classes and the blast radius come in later
 releases.
 
@@ -125,6 +174,8 @@ releases.
 ```sh
 make venv        # .venv, hash-locked from tests/requirements.lock
 make functional  # the Gherkin suite, with coverage
+make links       # the same, then link each function to its tests
+make retest      # the tests for what changed since
 ./pubrules sync --check
 ```
 

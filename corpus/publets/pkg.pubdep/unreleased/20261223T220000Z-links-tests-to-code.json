@@ -1,0 +1,4 @@
+{
+ "category": "added",
+ "change": "`pubdep links` links each function of a Python package to the tests that ran it, from a suite traced with the pytest plugin `pubdep.trace`; `pubdep explain` shows an item's links, by feature and Gherkin rule, and `pubdep tests` names the tests to run for what changed since"
+}

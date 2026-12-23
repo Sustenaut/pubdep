@@ -15,6 +15,10 @@ authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
 # pubdep and pubbase can never count an item differently.
 dependencies = ["pubbase>=0.2,<0.3", "pubint>=0.27.11"]
 
+# What `pubdep links` and the plugin pubdep.trace need; a suite has them already.
+[project.optional-dependencies]
+links = ["coverage>=7.10", "pytest>=8.2"]
+
 [project.urls]
 Repository = "https://github.com/Sustenaut/pubdep"
 
