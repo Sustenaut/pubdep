@@ -13,7 +13,8 @@ two ways:
   (`cli`, `steps.common`, `__init__`).
 
 `[tool.pubdep] tier0_primitives` lists the third-party packages a tier-0 item
-may use (design D1).
+may use (design D1), and `features` the directories whose Gherkin rules belong
+to the items (rules.py; tests/features when it names none).
 """
 
 from __future__ import annotations
@@ -28,6 +29,8 @@ from pathlib import Path
 from typing import Any
 
 from pubbase import ids
+
+from pubdep import rules
 
 FORMAT = 2
 TIERS = range(5)
@@ -62,6 +65,7 @@ class Package:
     primitives: list[str]
     items: dict[str, Item]
     problems: list[str] = field(default_factory=list)
+    rules: rules.Rules = field(default_factory=rules.Rules)
 
     @property
     def record_path(self) -> Path:
@@ -89,8 +93,16 @@ def _rel(root: Path, path: Path) -> str:
 
 
 def read(root: Path) -> Package:
-    """The package at `root` and its declared items."""
+    """The package at `root`, its declared items and the rules they keep."""
     config = _pyproject(root)
+    package = _items(root, config)
+    features = config.get("tool", {}).get("pubdep", {}).get("features", ["tests/features"])
+    package.rules = rules.read(root, features, set(package.items))
+    package.problems += package.rules.problems
+    return package
+
+
+def _items(root: Path, config: dict[str, Any]) -> Package:
     tool = config.get("tool", {}).get("pubdep", {})
     name, directory = _directory(root, config)
     package = Package(root, name, directory, list(tool.get("tier0_primitives", [])), {})
@@ -276,6 +288,7 @@ def computed(package: Package) -> dict[str, Any]:
     out = {}
     for name, item in package.items.items():
         tests = {path: (package.root / path).read_bytes() for path in item.tests}
+        kept = {rule.id: rule.text for rule in package.rules.named if rule.item == name}
         spec = package.root / item.spec if item.spec else None
         entry = {
             "tier": item.tier,
@@ -285,9 +298,11 @@ def computed(package: Package) -> dict[str, Any]:
             "source": source(item),
             "implementation": implementation(name),
             "interface": ids.interface_id(ids.python_surface(item.module.read_text(encoding="utf-8"))),
-            "behaviour": ids.behaviour_id(tests),
+            "behaviour": ids.behaviour_id(tests | {f"rule:{rule}": text for rule, text in kept.items()}),
             "contract": ids.contract_id(spec.read_bytes() if spec and spec.is_file() else None),
         }
+        if kept:
+            entry["rules"] = sorted(kept)
         if item.unresolved:
             entry["unresolved"] = sorted(item.unresolved)
         out[name] = entry

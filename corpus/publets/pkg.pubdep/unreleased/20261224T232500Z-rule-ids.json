@@ -1,0 +1,4 @@
+{
+ "category": "added",
+ "change": "The tag `@rule:ITEM.SLUG` gives a Gherkin Rule an id and makes it part of its item's behaviour, whatever its layout or file; the record names an item's rules. `pubdep rules` lists them, and `pubdep rules --links` fails when a traced run shows none of a rule's scenarios running its item"
+}

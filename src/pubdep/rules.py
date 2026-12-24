@@ -1,0 +1,151 @@
+"""The rules a package's features state, and the item each belongs to.
+
+A Gherkin `Rule` says what an item promises; the scenarios under it show it.
+The tag `@rule:ITEM.SLUG` on a Rule gives it an id, which its tests, and later
+a proof or a model, name it by:
+
+    @rule:rates.food
+    Rule: Food is taxed at the lower rate
+
+A rule's text is part of its item's `behaviour`: its name, and the steps and
+examples of its scenarios and of the Backgrounds they run after. Prose, other
+tags, comments and layout are not, nor where the rule stands, so moving a rule
+to another file changes nothing.
+
+`unproven` holds the declaration against a run: the links pubtest makes of a
+traced suite (`pubtest links`) must show a rule's scenarios running its item.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+TAG = "@rule:"
+SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+LINKS = 1  # the format of links.json this reads
+
+
+@dataclass
+class Rule:
+    """A Gherkin Rule with an id."""
+
+    id: str
+    item: str
+    name: str
+    where: str  # its feature and line
+    text: bytes  # what it promises, in one form whatever its layout
+
+
+@dataclass
+class Rules:
+    """The rules of a package's features, and what is wrong with their ids."""
+
+    named: list[Rule] = field(default_factory=list)
+    unnamed: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+
+
+def _steps(node: dict[str, Any]) -> list[Any]:
+    """The steps of a scenario or a Background: their words, text and tables."""
+    return [[step["keyword"].strip(), step["text"], step.get("docString", {}).get("content"),
+             _cells(step.get("dataTable", {}).get("rows", []))] for step in node["steps"]]
+
+
+def _cells(rows: list[dict[str, Any]]) -> list[list[str]]:
+    return [[cell["value"] for cell in row["cells"]] for row in rows]
+
+
+def _examples(table: dict[str, Any]) -> list[list[str]]:
+    return _cells([table["tableHeader"], *table["tableBody"]] if table.get("tableHeader") else [])
+
+
+def _children(node: dict[str, Any], kind: str) -> list[dict[str, Any]]:
+    return [child[kind] for child in node["children"] if kind in child]
+
+
+def _text(rule: dict[str, Any], before: list[Any]) -> bytes:
+    """What a rule promises, as canonical JSON."""
+    given = before + [_steps(background) for background in _children(rule, "background")]
+    shown = [[scenario["name"], _steps(scenario), [_examples(table) for table in scenario["examples"]]]
+             for scenario in _children(rule, "scenario")]
+    return json.dumps({"rule": rule["name"], "background": given, "scenarios": shown},
+                      ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+def _tags(node: dict[str, Any]) -> list[str]:
+    return [tag["name"] for tag in node["tags"] if tag["name"].startswith(TAG)]
+
+
+def _feature(found: Rules, path: Path, shown: str, items: set[str]) -> None:
+    """Add the rules of one feature file."""
+    from gherkin.errors import CompositeParserException
+    from gherkin.parser import Parser
+    try:
+        feature = Parser().parse(path.read_text(encoding="utf-8")).get("feature")
+    except CompositeParserException as unreadable:
+        found.problems.append(f"{shown} is not Gherkin: {' '.join(str(unreadable).split())}")
+        return
+    if not feature:
+        return
+    rules = _children(feature, "rule")
+    scenarios = [scenario for node in (feature, *rules) for scenario in _children(node, "scenario")]
+    tables = [table for scenario in scenarios for table in scenario["examples"]]
+    for node in (feature, *scenarios, *tables):
+        found.problems += [f"{shown}:{node['location']['line']}: {tag} is on a {node['keyword']}; it names a Rule"
+                           for tag in _tags(node)]
+    before = [_steps(background) for background in _children(feature, "background")]
+    for rule in rules:
+        _rule(found, rule, before, f"{shown}:{rule['location']['line']}", items)
+
+
+def _rule(found: Rules, rule: dict[str, Any], before: list[Any], where: str, items: set[str]) -> None:
+    tags = _tags(rule)
+    if not tags:
+        found.unnamed.append(f"{where}: {rule['name']}")
+        return
+    if len(tags) > 1:
+        found.problems.append(f"{where}: a Rule has one id, not {' and '.join(tags)}")
+        return
+    name = tags[0].removeprefix(TAG)
+    item, _, slug = name.rpartition(".")
+    if not SLUG.fullmatch(slug) or not item:
+        found.problems.append(f"{where}: {tags[0]} is not {TAG}ITEM.SLUG, the slug in lower case with hyphens")
+    elif item not in items:
+        found.problems.append(f"{where}: {tags[0]} names no item {item!r}")
+    elif not _children(rule, "scenario"):
+        found.problems.append(f"{where}: rule {name} has no scenario")
+    elif taken := [other.where for other in found.named if other.id == name]:
+        found.problems.append(f"{where}: rule {name} is already at {taken[0]}")
+    else:
+        found.named.append(Rule(name, item, rule["name"], where, _text(rule, before)))
+
+
+def read(root: Path, directories: list[str], items: set[str]) -> Rules:
+    """The rules of every feature under the directories, for these items."""
+    found = Rules()
+    for directory in directories:
+        for path in sorted((root / directory).rglob("*.feature")):
+            _feature(found, path, path.relative_to(root).as_posix(), items)
+    found.named.sort(key=lambda rule: rule.id)
+    return found
+
+
+def unproven(rules: Rules, links: dict[str, Any], package: str) -> list[str]:
+    """What a traced run doesn't bear out: a rule none of whose tests ran, or
+    whose tests ran none of its item's functions. One line each."""
+    if links.get("format") != LINKS:
+        return [f"the links are of format {links.get('format')}, not {LINKS}"]
+    out = []
+    for rule in rules.named:
+        tests = {at for at, test in enumerate(links["tests"]) if f"{TAG}{rule.id}"[1:] in test.get("tags", [])}
+        module = package if rule.item == "__init__" else f"{package}.{rule.item.removesuffix('.__init__')}"
+        functions = links["modules"].get(module, {}).get("functions", {})
+        if not tests:
+            out.append(f"{rule.where}: no test of rule {rule.id} is in the links: make them again")
+        elif not any(tests & set(function["tests"]) for function in functions.values()):
+            out.append(f"{rule.where}: no scenario of rule {rule.id} runs a function of {rule.item}")
+    return out

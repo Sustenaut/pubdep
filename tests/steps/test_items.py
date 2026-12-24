@@ -22,6 +22,7 @@ from pubdep.__main__ import main
 
 scenarios("items.feature")
 scenarios("rust.feature")
+scenarios("rules.feature")
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -60,7 +61,8 @@ def copy_fixture(pubtest_ctx, tmp_path, name):
 @given(phrase('"{path}" gains the line "{line}" in the copy'))
 def gains(pubtest_ctx, path, line):
     target = pubtest_ctx.copy / path
-    target.write_text(target.read_text(encoding="utf-8") + line + "\n", encoding="utf-8")
+    text = target.read_text(encoding="utf-8") if target.exists() else ""
+    target.write_text(text + line + "\n", encoding="utf-8")
 
 
 @given(phrase('"{path}" gains the line "{line}" under "{header}" in the copy'))
@@ -100,7 +102,7 @@ def work_out(pubtest_ctx):
     def shown() -> dict:
         record = _record(pubtest_ctx.copy)
         for item in record["items"].values():
-            for key in ("uses", "third_party", "tier"):
+            for key in ("uses", "third_party", "tier", "behaviour", *(["rules"] if "rules" in item else [])):
                 item[key] = str(item[key])
         return record
     pubtest_ctx.attempt(shown)
@@ -114,6 +116,37 @@ def list_items(pubtest_ctx):
             main(["items", "--root", str(pubtest_ctx.copy)])
         return shown.getvalue()
     pubtest_ctx.attempt(listing)
+
+
+def _said(*arguments: str) -> str:
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+        code = main(list(arguments))
+    return said.getvalue().rstrip("\n") + (f"\nexit {code}" if code else "")
+
+
+@given(phrase('the copy\'s "{path}" reads:'))
+def reads(pubtest_ctx, path, docstring):
+    target = pubtest_ctx.copy / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(docstring + "\n", encoding="utf-8")
+
+
+@given(phrase('the copy\'s "{old}" is moved to "{new}"'))
+def moved(pubtest_ctx, old, new):
+    target = pubtest_ctx.copy / new
+    target.parent.mkdir(parents=True, exist_ok=True)
+    (pubtest_ctx.copy / old).rename(target)
+
+
+@when("I list the copy's rules")
+def list_rules(pubtest_ctx):
+    pubtest_ctx.attempt(lambda: _said("rules", "--root", str(pubtest_ctx.copy)))
+
+
+@when(phrase('I hold the copy\'s rules against "{path}"'))
+def hold_rules(pubtest_ctx, path):
+    pubtest_ctx.attempt(lambda: _said("rules", "--root", str(pubtest_ctx.copy), "--links", str(pubtest_ctx.copy / path)))
 
 
 @when("I compare pubdep's record of the copy with pubbase's")
