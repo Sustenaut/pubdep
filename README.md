@@ -19,7 +19,7 @@ a package that uses this one can read it. For each item:
 | `tier` | 0 to 4; an item uses only items of its own tier or lower |
 | `uses` | items it uses: its own package's by name, other packages' as `package:item` |
 | `third_party` | other packages it imports, as `pypi:name` |
-| `tests`, `behaviour` | its vectors and scenarios, and their id: a change is an output change |
+| `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: a change is an output change. `rules` is there only when it has some |
 | `contract` | its SPEC's id, or null when it has none |
 | `source` | its module's id |
 | `implementation` | its source and everything it uses, with third-party versions |
@@ -47,6 +47,37 @@ tests = ["items/core/vectors.json"]
 A package laid out as pubbase is (`items/NAME/item.json` beside
 `items/NAME/SPEC.md`) is read that way instead, and only its declared modules
 are items.
+
+### Rules
+
+A Gherkin `Rule` in a package's features says what an item promises, and its
+scenarios show it. The tag `@rule:ITEM.SLUG` gives the rule an id and makes it
+part of the item's `behaviour`:
+
+```gherkin
+@rule:rates.food
+Rule: Food is taxed at the lower rate
+
+  Scenario: A loaf of bread
+    When I price 10 of "food"
+    Then it is 10.9
+```
+
+The behaviour covers the rule's name, and the steps and examples of its
+scenarios and of the Backgrounds they run after. Prose, comments, other tags
+and layout are not part of it, nor is the file the rule stands in. A scenario's
+name says which case it is, so renaming one changes the behaviour; writing
+`Given` where `And` meant the same does not. An item with
+no rule and no test of its own has the behaviour null: unknown, not unchanged.
+
+A Rule has one id, of an item that exists, and no two Rules share one: `items
+--check` fails otherwise. A Rule with no id is allowed, and `pubdep rules`
+lists it. The features are those under `tests/features`, or the directories
+`[tool.pubdep] features` lists.
+
+An id is a claim, which a traced run bears out: `pubdep rules --check`
+reads coverage/links.json, which pubtest makes (`pubtest links`, in its
+README), and fails when none of a rule's scenarios ran a function of its item.
 
 ### A Rust workspace
 
@@ -98,6 +129,8 @@ pubdep items            # each item, its tier and implementation id
 pubdep items --json     # the record, worked out from the source tree
 pubdep items --write    # write the record
 pubdep items --check    # fail when it is out of date or a rule fails
+pubdep rules            # each rule with an id, and what has none
+pubdep rules --check    # fail unless a traced run bears the rules out
 ```
 
 The check fails when the record is out of date, an item has no tier, uses an
