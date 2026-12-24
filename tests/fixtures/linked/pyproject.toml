@@ -1,0 +1,11 @@
+[project]
+name = "linked"
+version = "0"
+
+[tool.pubdep]
+tier = 2
+
+[tool.coverage.run]
+source_pkgs = ["linked"]
+patch = ["subprocess"]
+parallel = true
