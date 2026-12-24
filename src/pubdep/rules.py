@@ -50,9 +50,14 @@ class Rules:
 
 
 def _steps(node: dict[str, Any]) -> list[Any]:
-    """The steps of a scenario or a Background: their words, text and tables."""
-    return [[step["keyword"].strip(), step["text"], step.get("docString", {}).get("content"),
-             _cells(step.get("dataTable", {}).get("rows", []))] for step in node["steps"]]
+    """The steps of a scenario or a Background: what each does (an And or a But
+    does what the step before it does), its words, text and table."""
+    out: list[Any] = []
+    for step in node["steps"]:
+        kind = out[-1][0] if out and step["keywordType"] == "Conjunction" else step["keywordType"]
+        out.append([kind, step["text"], step.get("docString", {}).get("content"),
+                    _cells(step.get("dataTable", {}).get("rows", []))])
+    return out
 
 
 def _cells(rows: list[dict[str, Any]]) -> list[list[str]]:
@@ -144,8 +149,12 @@ def unproven(rules: Rules, links: dict[str, Any], package: str) -> list[str]:
         tests = {at for at, test in enumerate(links["tests"]) if f"{TAG}{rule.id}"[1:] in test.get("tags", [])}
         module = package if rule.item == "__init__" else f"{package}.{rule.item.removesuffix('.__init__')}"
         functions = links["modules"].get(module, {}).get("functions", {})
+        ran = {test for function in functions.values() for test in function["tests"]}
         if not tests:
             out.append(f"{rule.where}: no test of rule {rule.id} is in the links: make them again")
-        elif not any(tests & set(function["tests"]) for function in functions.values()):
+        elif not ran:
+            out.append(f"{rule.where}: rule {rule.id} cannot be borne out: no test runs a function of {rule.item} "
+                       "(untested, or its code runs only on import or from a cache)")
+        elif not tests & ran:
             out.append(f"{rule.where}: no scenario of rule {rule.id} runs a function of {rule.item}")
     return out

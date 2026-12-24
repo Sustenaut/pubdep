@@ -10,6 +10,7 @@ Feature: The rules an item keeps
 
         Background:
           Given a tool
+          And it is sharp
 
         @rule:tool.cuts
         Rule: It cuts
@@ -66,6 +67,7 @@ Feature: The rules an item keeps
         | A rule without an id    | It shines      | It glows           |
         | The feature's name      | Feature: Tool  | Feature: The tool  |
         | Another tag             | @rule:tool.cuts | @slow @rule:tool.cuts |
+        | Given for an And        | And it is sharp | Given it is sharp |
         | Layout                  | \| oak  \|   | \|   oak \|      |
 
     Scenario: Moving a rule to another file changes nothing
@@ -89,13 +91,13 @@ Feature: The rules an item keeps
 
       Examples:
         | what                       | old              | new                         | said                                                                  |
-        | An item that isn't there   | @rule:tool.cuts  | @rule:saw.cuts              | tests/features/tool.feature:7: @rule:saw.cuts names no item 'saw'     |
+        | An item that isn't there   | @rule:tool.cuts  | @rule:saw.cuts              | tests/features/tool.feature:8: @rule:saw.cuts names no item 'saw'     |
         | A slug with a capital      | @rule:tool.cuts  | @rule:tool.Cuts             | @rule:tool.Cuts is not @rule:ITEM.SLUG                                |
         | An id without an item      | @rule:tool.cuts  | @rule:cuts                  | @rule:cuts is not @rule:ITEM.SLUG                                     |
         | A second id                | @rule:tool.cuts  | @rule:tool.cuts @rule:core.cuts | a Rule has one id, not @rule:tool.cuts and @rule:core.cuts        |
         | A feature with an id       | Feature: Tool    | @rule:tool.all\nFeature: Tool | @rule:tool.all is on a Feature; it names a Rule                    |
         | A scenario with an id      | Scenario: In     | @rule:tool.sun\nScenario: In  | @rule:tool.sun is on a Scenario; it names a Rule                   |
-        | An id two rules have       | Rule: It shines  | @rule:tool.cuts\nRule: It shines | rule tool.cuts is already at tests/features/tool.feature:7      |
+        | An id two rules have       | Rule: It shines  | @rule:tool.cuts\nRule: It shines | rule tool.cuts is already at tests/features/tool.feature:8      |
         | A rule with no scenario    | Rule: It shines  | @rule:tool.hums\nRule: It hums\nRule: It shines | rule tool.hums has no scenario                  |
         | A file that isn't Gherkin  | Feature: Tool    | Tool                        | tests/features/tool.feature is not Gherkin                            |
 
@@ -110,9 +112,9 @@ Feature: The rules an item keeps
       When I list the copy's rules
       Then the result is:
         """
-        tool.cuts  It cuts  (tests/features/tool.feature:7)
+        tool.cuts  It cuts  (tests/features/tool.feature:8)
         rules without an id:
-          tests/features/tool.feature:18: It shines
+          tests/features/tool.feature:19: It shines
         items with no rule and no test of their own:
           __init__
         """
@@ -139,6 +141,7 @@ Feature: The rules an item keeps
         | what                                       | format | rule      | ran | said                                                   |
         | Its scenario ran its item                  | 1      | tool.cuts | 0   | 1 rules, each run by its scenarios                     |
         | Only another test ran its item             | 1      | tool.cuts | 1   | no scenario of rule tool.cuts runs a function of tool  |
+        | No test ran its item                       | 1      | tool.cuts |     | no test runs a function of tool (untested, or          |
         | The rule got its id after the run          | 1      | tool.old  | 0   | no test of rule tool.cuts is in the links              |
         | The links are of a format pubdep can't read | 2     | tool.cuts | 0   | the links are of format 2, not 1                       |
 

@@ -65,7 +65,9 @@ Rule: Food is taxed at the lower rate
 
 The behaviour covers the rule's name, and the steps and examples of its
 scenarios and of the Backgrounds they run after. Prose, comments, other tags
-and layout are not part of it, nor is the file the rule stands in. An item with
+and layout are not part of it, nor is the file the rule stands in. A scenario's
+name says which case it is, so renaming one changes the behaviour; writing
+`Given` where `And` meant the same does not. An item with
 no rule and no test of its own has the behaviour null: unknown, not unchanged.
 
 A Rule has one id, of an item that exists, and no two Rules share one: `items
