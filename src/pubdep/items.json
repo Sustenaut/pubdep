@@ -15,31 +15,15 @@
     "__main__": {
       "behaviour": null,
       "contract": null,
-      "implementation": "e90f230c70ce7a16557e18fa08a9c679bf81caa4314c053946124ce0b39059e0",
+      "implementation": "c33d62f332190cc34a40ea3455af45f695acd26bcca6bda1e7e63418214df274",
       "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
-      "source": "924679feea4b9d2e1eed126c6f109ff1e9d6a61c26cf85febe7f423ae1dcb7f5",
+      "source": "6977a5e0c26ede5e3bcd8938b6070176eaffdc0c14c6902e5f3e506ff1b872b5",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
-        "links",
         "python",
         "rust"
-      ]
-    },
-    "links": {
-      "behaviour": null,
-      "contract": null,
-      "implementation": "e2ce89596c125a6e74fbb7d4cbe60aa3fe13f85d264a46d96a48ff1a289b89cc",
-      "interface": "33e3791a71911095a34565f054d4c9d89278e0e6fe2124dbb3a8f7f062322160",
-      "source": "28200e7625596d958c7d26cecc6cf8deecdfbea6b42937c58ec87707897bb55e",
-      "tests": [],
-      "third_party": [
-        "pypi:coverage"
-      ],
-      "tier": 2,
-      "uses": [
-        "python"
       ]
     },
     "python": {
@@ -70,20 +54,6 @@
         "pubbase:ids",
         "python"
       ]
-    },
-    "trace": {
-      "behaviour": null,
-      "contract": null,
-      "implementation": "da844dca22bf32f70cf17df838713bda689b10cb3978cfbd41d1de1342e69af1",
-      "interface": "4e4e99b7b2125d6dbd234e88302f1e9356e0744e9e87f0560402f2c90a4425cc",
-      "source": "c9c6f2d9af347c2faafc28268c3d78972530973d53a475d8af92bcc5e0d18331",
-      "tests": [],
-      "third_party": [
-        "pypi:coverage",
-        "pypi:pytest"
-      ],
-      "tier": 2,
-      "uses": []
     }
   },
   "package": {

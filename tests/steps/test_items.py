@@ -42,6 +42,27 @@ def _problems(root: Path) -> list[str]:
     return python.problems(python.read(root))
 
 
+def _skipped(directory: str, names: list[str]) -> set[str]:
+    """What a copy leaves out: caches, build output, and the records pubdep
+    writes. A slice another workspace ships (fleet/) is the fixture's own."""
+    left = {"__pycache__", "target"} & set(names)
+    if "items.json" in names and Path(directory).name != "fleet":
+        left.add("items.json")
+    return left
+
+
+@given(phrase('a copy of the fixture "{name}"'))
+def copy_fixture(pubtest_ctx, tmp_path, name):
+    pubtest_ctx.copy = tmp_path / name
+    shutil.copytree(FIXTURES / name, pubtest_ctx.copy, ignore=_skipped)
+
+
+@given(phrase('"{path}" gains the line "{line}" in the copy'))
+def gains(pubtest_ctx, path, line):
+    target = pubtest_ctx.copy / path
+    target.write_text(target.read_text(encoding="utf-8") + line + "\n", encoding="utf-8")
+
+
 @given(phrase('"{path}" gains the line "{line}" under "{header}" in the copy'))
 def gains_under(pubtest_ctx, path, line, header):
     target = pubtest_ctx.copy / path
@@ -125,6 +146,19 @@ def run_two(pubtest_ctx, first, second):
             done = subprocess.run([str(program), *args], capture_output=True, text=True, check=False)
         return str(done.returncode)
     pubtest_ctx.attempt(run)
+
+
+@given(phrase('"{path}" has "{old}" replaced by "{new}" in the copy'))
+def replaced(pubtest_ctx, path, old, new):
+    target = pubtest_ctx.copy / path
+    text = target.read_text(encoding="utf-8")
+    assert old in text, f"{path} has no {old!r}"
+    target.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+@given(phrase('"{path}" is removed from the copy'))
+def removed(pubtest_ctx, path):
+    (pubtest_ctx.copy / path).unlink()
 
 
 @when(phrase('I compare the copy\'s "{name}" interface with the surface "{lines}"'))
