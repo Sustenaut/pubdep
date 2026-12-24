@@ -144,9 +144,9 @@ def list_rules(pubtest_ctx):
     pubtest_ctx.attempt(lambda: _said("rules", "--root", str(pubtest_ctx.copy)))
 
 
-@when(phrase('I hold the copy\'s rules against "{path}"'))
-def hold_rules(pubtest_ctx, path):
-    pubtest_ctx.attempt(lambda: _said("rules", "--root", str(pubtest_ctx.copy), "--links", str(pubtest_ctx.copy / path)))
+@when("I hold the copy's rules against its links")
+def hold_rules(pubtest_ctx):
+    pubtest_ctx.attempt(lambda: _said("rules", "--check", "--root", str(pubtest_ctx.copy)))
 
 
 @when("I compare pubdep's record of the copy with pubbase's")

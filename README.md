@@ -75,9 +75,9 @@ A Rule has one id, of an item that exists, and no two Rules share one: `items
 lists it. The features are those under `tests/features`, or the directories
 `[tool.pubdep] features` lists.
 
-An id is a claim, which a traced run bears out: `pubdep rules --links
-coverage/links.json` fails when none of a rule's scenarios ran a function of
-its item. pubtest makes that file (`pubtest links`, in its README).
+An id is a claim, which a traced run bears out: `pubdep rules --check`
+reads coverage/links.json, which pubtest makes (`pubtest links`, in its
+README), and fails when none of a rule's scenarios ran a function of its item.
 
 ### A Rust workspace
 
@@ -130,7 +130,7 @@ pubdep items --json     # the record, worked out from the source tree
 pubdep items --write    # write the record
 pubdep items --check    # fail when it is out of date or a rule fails
 pubdep rules            # each rule with an id, and what has none
-pubdep rules --links F  # fail unless a traced run bears the rules out
+pubdep rules --check    # fail unless a traced run bears the rules out
 ```
 
 The check fails when the record is out of date, an item has no tier, uses an

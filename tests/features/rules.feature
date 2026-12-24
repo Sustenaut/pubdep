@@ -128,13 +128,13 @@ Feature: The rules an item keeps
   Rule: A traced run has to bear a rule out
 
     Scenario Outline: <what>
-      Given the copy's "links.json" reads:
+      Given the copy's "coverage/links.json" reads:
         """
         {"format": <format>,
          "tests": [{"id": "a", "tags": ["rule:<rule>"]}, {"id": "b"}],
          "modules": {"sample.tool": {"functions": {"cut": {"tests": [<ran>]}}}}}
         """
-      When I hold the copy's rules against "links.json"
+      When I hold the copy's rules against its links
       Then the result includes "<said>"
 
       Examples:
@@ -146,5 +146,5 @@ Feature: The rules an item keeps
         | The links are of a format pubdep can't read | 2     | tool.cuts | 0   | the links are of format 2, not 1                       |
 
     Scenario: No links are refused
-      When I hold the copy's rules against "links.json"
+      When I hold the copy's rules against its links
       Then the result includes "trace the suite and run `pubtest links`"

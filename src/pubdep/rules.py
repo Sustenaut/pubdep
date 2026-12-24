@@ -139,9 +139,13 @@ def read(root: Path, directories: list[str], items: set[str]) -> Rules:
     return found
 
 
-def unproven(rules: Rules, links: dict[str, Any], package: str) -> list[str]:
+def unproven(rules: Rules, root: Path, package: str) -> list[str]:
     """What a traced run doesn't bear out: a rule none of whose tests ran, or
     whose tests ran none of its item's functions. One line each."""
+    path = root / "coverage" / "links.json"
+    if not path.is_file():
+        return ["there is no coverage/links.json: trace the suite and run `pubtest links`"]
+    links = json.loads(path.read_text(encoding="utf-8"))
     if links.get("format") != LINKS:
         return [f"the links are of format {links.get('format')}, not {LINKS}"]
     out = []

@@ -5,7 +5,7 @@
     pubdep items --check     fail when the record is out of date or a rule fails
     pubdep items --write     write the record
     pubdep rules             each rule with an id, and the rules without one
-    pubdep rules --links F   fail unless a traced run bears the rules out
+    pubdep rules --check     fail unless a traced run bears the rules out
 
 `items` works on the Python package or Rust workspace in the working
 directory, or --root; `rules` on a Python package. Exit codes:
@@ -15,11 +15,11 @@ directory, or --root; `rules` on a Python package. Exit codes:
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
-from pubdep import python, rules, rust
+from pubdep import python, rust
+from pubdep.rules import unproven
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,12 +33,13 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--write", action="store_true", help="write the record")
     shown.add_argument("--root", type=Path, default=Path.cwd(), help="the package's source tree (default: here)")
     stated = commands.add_parser("rules", allow_abbrev=False, help="the rules a package's features state")
-    stated.add_argument("--links", type=Path, help="pubtest's links of a traced run, to hold the rules against")
+    stated.add_argument("--check", action="store_true",
+                        help="fail unless a traced run (coverage/links.json, from pubtest links) bears the rules out")
     stated.add_argument("--root", type=Path, default=Path.cwd(), help="the package's source tree (default: here)")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     if args.command == "rules":
-        return _rules(root, args.links)
+        return _rules(root, args.check)
     if rust.is_workspace(root):
         return _rust(root, args)
     package = python.read(root)
@@ -66,13 +67,17 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _rules(root: Path, links: Path | None) -> int:
+def _rules(root: Path, check: bool) -> int:
     if rust.is_workspace(root):
         print("pubdep: rules are read for Python packages; a Rust workspace has none yet", file=sys.stderr)
         return 1
     package = python.read(root)
     found = list(package.rules.problems)
-    if links is None:
+    if check:
+        found += unproven(package.rules, root, package.name)
+        if not found:
+            print(f"{len(package.rules.named)} rules, each run by its scenarios")
+    else:
         for rule in package.rules.named:
             print(f"{rule.id}  {rule.name}  ({rule.where})")
         kept = {rule.item for rule in package.rules.named} | {item.name for item in package.items.values() if item.tests}
@@ -80,12 +85,6 @@ def _rules(root: Path, links: Path | None) -> int:
                              ("items with no rule and no test of their own", sorted(package.items.keys() - kept))):
             if lines:
                 print("\n".join([f"{title}:", *(f"  {line}" for line in lines)]))
-    elif links.is_file():
-        found += rules.unproven(package.rules, json.loads(links.read_text(encoding="utf-8")), package.name)
-        if not found:
-            print(f"{len(package.rules.named)} rules, each run by its scenarios")
-    else:
-        found.append(f"no links at {links}: trace the suite and run `pubtest links`")
     for line in found:
         print(f"pubdep: {line}", file=sys.stderr)
     return 1 if found else 0
