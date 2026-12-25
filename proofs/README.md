@@ -21,6 +21,10 @@ Both need Lean 4.36.0: on x86-64 Linux they download it (600 MB, kept in
 | `unchanged_means_nothing_moved` | `unchanged` means that |
 | `all_is_all` | The 72 vectors leave no change out |
 
+Each theorem names the rule it proves (`@rule:classes.quiet` in its doc comment),
+and that rule's scenarios in `tests/features/classify.feature` show the same of
+the Python. `pubdep rules` lists them together.
+
 The proofs are about the rules. They do not show that `src/pubdep/change.py`
 reads what moved correctly, which its scenarios test, nor that an item's rules
 say everything it does. A class is as good as the rules it was read from.

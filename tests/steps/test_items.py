@@ -24,6 +24,7 @@ from pubdep.__main__ import main
 scenarios("items.feature")
 scenarios("rust.feature")
 scenarios("rules.feature")
+scenarios("proofs.feature")
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"

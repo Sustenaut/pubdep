@@ -30,6 +30,11 @@ def _commit(root: Path) -> None:
     _git(root, "commit", "-q", "-m", "a commit")
 
 
+@given("the copy is committed again with its record")
+def committed_again(pubtest_ctx):
+    _commit(pubtest_ctx.copy)
+
+
 def _module(text: str) -> str:
     """A module of one-line definitions; ` ; ` parts them."""
     return "\n".join(text.split(" ; ")) + "\n"
@@ -86,6 +91,36 @@ def every_change(pubtest_ctx, path):
         differ = [case for case in cases if classify(*case[:4]) != case[4]]
         return f"{len({tuple(case[:4]) for case in cases})} changes, {len(differ)} classed otherwise"
     pubtest_ctx.attempt(run)
+
+
+FIELDS = ("code", "contract", "interface", "behaviour")
+
+
+def _changes() -> list[dict]:
+    """Every change there is, with the class Python gives it."""
+    cases = json.loads((TESTS / "vectors/classes.json").read_text(encoding="utf-8"))
+    return [{**dict(zip(FIELDS, case)), "class": classify(*case[:4])} for case in cases]
+
+
+def _seen(changes: list[dict], name: str) -> str:
+    return ", ".join(sorted({change[name] if isinstance(change[name], str) else str(change[name]).lower() for change in changes}))
+
+
+@when(phrase('I class the changes whose interface is "{interface}"'))
+def by_interface(pubtest_ctx, interface):
+    pubtest_ctx.attempt(lambda: _seen([one for one in _changes() if one["interface"] == interface], "class"))
+
+
+@when(phrase('I class the changes whose code is "{code}" and behaviour is "{behaviour}"'))
+def by_code_and_behaviour(pubtest_ctx, code, behaviour):
+    pubtest_ctx.attempt(lambda: _seen(
+        [one for one in _changes() if one["code"] in code.split(", ") and one["behaviour"] == behaviour], "class"))
+
+
+@when(phrase('I look at the changes classed "{classes}"'))
+def by_class(pubtest_ctx, classes):
+    pubtest_ctx.attempt(lambda: {
+        name: _seen([one for one in _changes() if one["class"] in classes.split(", ")], name) for name in FIELDS})
 
 
 @when(phrase('I classify the copy since "{ref}"'))

@@ -13,16 +13,16 @@
       "uses": []
     },
     "__main__": {
-      "behaviour": "c2a0a9175b073031018be5e4752d7a241104eba9793e0cbdf833eff56010e74e",
+      "behaviour": "f5d22284c14b0cde9f2b1c5f4b46473e05449f928df34fb616532d2caf042e46",
       "contract": null,
-      "implementation": "bb0f2f423ebd7f95bf612f66443d4ff952fc3860087c4c9fe2d6aeb7a6ab2644",
+      "implementation": "55e95c3a152a4f24ebc28bae63e39df07b49d6cf39a0a8f68662e9825435b950",
       "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
       "rules": [
         "__main__.classify",
         "__main__.items",
         "__main__.rules"
       ],
-      "source": "ea7b565f49b9632da67ad601de64b446e2990dc1940cde8c906eee4ba8a84ee2",
+      "source": "e604313d75bd26860a8b4434c2a266d9990ea6bf8f3ed85d28ea1830631c97d4",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -37,14 +37,14 @@
     "change": {
       "behaviour": "8fd2e348189b6deac5c334d175d2d0ef28fdfdbdf91036c40b911c012d40ca04",
       "contract": null,
-      "implementation": "5e45f7c96be1de8b7a06cb2a5534a436eaf57013553011c5b649e4165496afce",
+      "implementation": "aed09f1a170d78a32572563018ad718405b5fd9969ba44642f0dca4c2eec3ee6",
       "interface": "404f03dd74d1fc0a62550415e81c13ee52979fa10f17f8d6d05c97b8897c715a",
       "rules": [
         "change.base",
         "change.classes",
         "change.interface"
       ],
-      "source": "20db46ad3db747a70e6a617fac1cb7f8aec9c3a50d259b1ae08ff6501786cc9b",
+      "source": "269856e0e7c3f10b24a4132cf790aed05e9e34f68f79f2bf13684b071d031a1c",
       "tests": [],
       "third_party": [
         "pypi:pubint"
@@ -57,12 +57,41 @@
       ]
     },
     "classes": {
-      "behaviour": "12568514b9ef723b3709e376504ea257addbec78bbcfe0eecb8430ca24e16bf8",
-      "contract": "c03264dd0c3079127c338b960310200e38e541d20e00a4aca5f40482402fed55",
+      "behaviour": "01b2a1071705a155e0cef5122ab548c2ae073444211acf2e6a8fd2333e4be92c",
+      "contract": "aac0615a3c83cd58d7e6808e663ee33db491a8e541bb1012d67979b8225735fb",
       "implementation": "713e2e3b4bef800f00fc8c4ab45bf213048ea0fd4edca1df13203f64360f5027",
       "interface": "74dc8f7cacf733611ab0e177243f4a4f1c91feaada92db9d3912e7401fd20983",
+      "proofs": {
+        "classes.break-said": [
+          "break_is_never_hidden"
+        ],
+        "classes.outputs": [
+          "outputs_need_code"
+        ],
+        "classes.own-code": [
+          "dependency_means_own_code_same"
+        ],
+        "classes.quiet": [
+          "quiet_means_every_promise_kept"
+        ],
+        "classes.table": [
+          "all_is_all"
+        ],
+        "classes.unchanged": [
+          "unchanged_means_nothing_moved"
+        ],
+        "classes.unknown": [
+          "untested_is_never_quiet"
+        ]
+      },
       "rules": [
-        "classes.table"
+        "classes.break-said",
+        "classes.outputs",
+        "classes.own-code",
+        "classes.quiet",
+        "classes.table",
+        "classes.unchanged",
+        "classes.unknown"
       ],
       "source": "8ae3048ce88d3edde102359be77602ffcf4a55a42fb362250f07222c767542d4",
       "tests": [
@@ -72,23 +101,42 @@
       "tier": 2,
       "uses": []
     },
-    "python": {
-      "behaviour": "f79b6c8b7f0181132f8c8e1cd58e46ca0634d611990b4c5fde9f93d57e0a44a4",
+    "proofs": {
+      "behaviour": "b8c4d569b5f358caded04c2acada3deecda48080adfb65d58c2c0cb9f6a16a59",
       "contract": null,
-      "implementation": "7ed7dac9877aaf25f00df7e4a91b0562e78656383734c7cdc5b67e6f56e4af1c",
-      "interface": "951fe87155a8ac26e70eb07d2a7b75981a608867fe974e69ec8c4ce10e43d1ce",
+      "implementation": "e7365d9df2193b36f87dc8627ceee5d8aabe5d52100c4293292efaca25a0f1dc",
+      "interface": "c3f2c0e62e34152aa304dba9ead5f270c7a8e6194bca214e951d90926e87ddf6",
       "rules": [
-        "python.current",
-        "python.ids",
-        "python.no-cycles",
-        "python.tiers",
-        "python.uses"
+        "proofs.names",
+        "proofs.where"
       ],
-      "source": "ec948c6b768bb839a1979147b336ece811939c71102bfef778ba04fd35e194e8",
+      "source": "40f401d5b78396ca401e1f9f43a74314866a54c9f1a5587840985e5c2f2ef5d1",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
+        "rules"
+      ]
+    },
+    "python": {
+      "behaviour": "1b2da69c566baa46749cf86bbb7514faabc2866b79ceedfdbb7721ba8ab65d38",
+      "contract": null,
+      "implementation": "741b8fc9be6a2e6c7709c611412f68ab22104068cdc400b9c29d7efb27696a93",
+      "interface": "0a6ddd4fdfbbfce940403920b6eb42ee3a298fa08484bf93556baecbb97da9bf",
+      "rules": [
+        "python.current",
+        "python.ids",
+        "python.no-cycles",
+        "python.proofs",
+        "python.tiers",
+        "python.uses"
+      ],
+      "source": "d99e7d9d028593daa69a46f94432f9467e007ff9bfbef9dd83c40213bbfd5000",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": [
+        "proofs",
         "pubbase:ids",
         "rules"
       ]
@@ -114,7 +162,7 @@
     "rust": {
       "behaviour": "4fb0eabd808649d1a6e6e13b8275890bc23ecc61e294722a50b2a9838db89642",
       "contract": null,
-      "implementation": "53d009b8a33660f9dd94641038bcc358e4a27cef7074e6471c254ca02bbe2a9c",
+      "implementation": "b613f1403f950ea19226fd734b6037174f8f51d09f796901e6ea9b291f68d12b",
       "interface": "c65319de9cc00a4c5494706693a4d66fd93c2f83cece0f3b6e50c93a98e89009",
       "rules": [
         "rust.declared",

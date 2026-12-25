@@ -1,0 +1,4 @@
+{
+ "category": "added",
+ "change": "A Lean theorem can name the rule it proves (`@rule:ITEM.SLUG` in its doc comment): `pubdep rules` lists it, and `items --check` fails when the rule is gone"
+}
