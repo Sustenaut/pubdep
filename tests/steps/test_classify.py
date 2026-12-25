@@ -1,0 +1,104 @@
+"""Steps for classify.feature: a copy of a fixture with a git history."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+from commands import said
+from pubtest.steps import phrase
+from pytest_bdd import given, scenarios, when
+
+from pubdep import change, python
+from pubdep.classes import classify
+
+scenarios("classify.feature")
+
+TESTS = Path(__file__).resolve().parents[1]
+SRC = "src/sample"
+
+
+def _git(root: Path, *argv: str) -> None:
+    who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", *who, *argv], cwd=root, check=True, capture_output=True)
+
+
+def _commit(root: Path) -> None:
+    python.write(python.read(root))
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "a commit")
+
+
+def _module(text: str) -> str:
+    """A module of one-line definitions; ` ; ` parts them."""
+    return "\n".join(text.split(" ; ")) + "\n"
+
+
+@given("the copy is committed with its record")
+def committed(pubtest_ctx):
+    _git(pubtest_ctx.copy, "init", "-q", "-b", "main")
+    _commit(pubtest_ctx.copy)
+    _git(pubtest_ctx.copy, "checkout", "-q", "-b", "work")
+
+
+@given(phrase('the module "{path}" of the copy was committed as "{old}" and is now "{new}"'))
+def was_and_is(pubtest_ctx, path, old, new):
+    root = pubtest_ctx.copy
+    _git(root, "checkout", "-q", "main")
+    (root / path).write_text(_module(old), encoding="utf-8")
+    # A rule of its own, so only the interface is in question.
+    (root / "tests/features/api.feature").write_text(
+        "Feature: Api\n  @rule:api.is\n  Rule: It is\n    Scenario: So\n      When it is\n", encoding="utf-8")
+    _commit(root)
+    _git(root, "checkout", "-q", "-B", "work")
+    (root / path).write_text(_module(new), encoding="utf-8")
+
+
+@given(phrase('the copy\'s committed record has "{name}" at another version'))
+def another_version(pubtest_ctx, monkeypatch, name):
+    installed = python.metadata.version
+    monkeypatch.setattr(python.metadata, "version", lambda one: "0.0.0" if one == name else installed(one))
+
+
+@given(phrase('the copy\'s branch "{branch}" gains the module "{path}" after HEAD left it'))
+def gains_module(pubtest_ctx, branch, path):
+    root = pubtest_ctx.copy
+    _git(root, "checkout", "-q", branch)
+    (root / path).write_text("LATER = 1\n", encoding="utf-8")
+    _commit(root)
+    _git(root, "checkout", "-q", "work")
+
+
+@given(phrase('the copy\'s branch "{branch}" has no record'))
+def no_record(pubtest_ctx, branch):
+    root = pubtest_ctx.copy
+    _git(root, "checkout", "-q", "-b", branch)
+    _git(root, "rm", "-q", f"{SRC}/items.json")
+    _git(root, "commit", "-q", "-m", "no record")
+    _git(root, "checkout", "-q", "-B", "work")
+
+
+@when(phrase('I class every change of "{path}"'))
+def every_change(pubtest_ctx, path):
+    def run() -> str:
+        cases = json.loads((TESTS / path).read_text(encoding="utf-8"))
+        differ = [case for case in cases if classify(*case[:4]) != case[4]]
+        return f"{len({tuple(case[:4]) for case in cases})} changes, {len(differ)} classed otherwise"
+    pubtest_ctx.attempt(run)
+
+
+@when(phrase('I classify the copy since "{ref}"'))
+def classified(pubtest_ctx, ref):
+    pubtest_ctx.attempt(lambda: ", ".join(
+        f"{one.item}: {one.kind}" for one in sorted(change.since(pubtest_ctx.copy, ref), key=lambda one: one.item)))
+
+
+@when(phrase('I run classify on the copy since "{ref}"'))
+def run_classify(pubtest_ctx, ref):
+    pubtest_ctx.attempt(lambda: said("classify", "--root", str(pubtest_ctx.copy), "--", ref))
+
+
+@when(phrase('I run classify on the copy since "{ref}" as JSON'))
+def run_classify_json(pubtest_ctx, ref):
+    pubtest_ctx.attempt(lambda: json.loads(said("classify", "--json", "--root", str(pubtest_ctx.copy), "--", ref)))

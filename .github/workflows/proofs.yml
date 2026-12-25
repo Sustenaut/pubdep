@@ -1,0 +1,33 @@
+# Check the Lean proofs in proofs/ (proofs/README.md), and that the Python and
+# the vectors made from them are what Lean prints. Apart from ci, since Lean is
+# a 600 MB download that only these files need.
+name: proofs
+
+on:
+  pull_request: { paths: ['proofs/**', 'src/pubdep/classes.py', 'tests/vectors/classes.json', 'tests/requirements.lock', 'Makefile', '.github/workflows/proofs.yml'] }
+  push: { branches: [main], paths: ['proofs/**', 'src/pubdep/classes.py', 'tests/vectors/classes.json', 'tests/requirements.lock', 'Makefile', '.github/workflows/proofs.yml'] }
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proofs-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.14' }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: proofs/.lean
+          key: lean-${{ runner.os }}-${{ hashFiles('Makefile') }}
+      - run: make venv
+      - run: make proofs
