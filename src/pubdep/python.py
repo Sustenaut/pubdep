@@ -15,7 +15,8 @@ two ways:
 `[tool.pubdep] tier0_primitives` lists the third-party packages a tier-0 item
 may use (design D1), and `features` the directories whose Gherkin rules belong
 to the items (rules.py; tests/features when it names none), and `proofs` those
-whose Lean theorems prove the rules (proofs.py; proofs when it names none).
+whose Lean theorems prove the rules (proofs.py; proofs when it names none), and
+`models` those whose Quint models check them (models when it names none).
 """
 
 from __future__ import annotations
@@ -101,7 +102,7 @@ def read(root: Path) -> Package:
     tool = config.get("tool", {}).get("pubdep", {})
     package.rules = rules.read(root, tool.get("features", ["tests/features"]),
                                {item: rules.Place(item, _module(package.name, item)) for item in package.items})
-    package.proofs, wrong = proofs.read(root, tool.get("proofs", ["proofs"]), package.rules)
+    package.proofs, wrong = proofs.read(root, tool, package.rules)
     package.problems += package.rules.problems + wrong
     return package
 

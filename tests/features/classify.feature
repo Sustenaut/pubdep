@@ -264,6 +264,21 @@ Feature: The class of a change
           tool  (behaviour, proof gone)
         """
 
+    Scenario: So is a model
+      Given the copy's "models/tool.qnt" reads:
+        """
+        // @rule:tool.runs
+        val runs = true
+        """
+      And the copy is committed again with its record
+      And "models/tool.qnt" is removed from the copy
+      When I run classify on the copy since "HEAD"
+      Then the result is:
+        """
+        promise: what it promises moved, and no output is known to have
+          tool  (behaviour, model gone)
+        """
+
     Scenario: Nothing to say
       When I run classify on the copy since "main"
       Then the result is "no item changed since main"

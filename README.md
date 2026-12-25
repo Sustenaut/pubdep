@@ -20,7 +20,7 @@ a package that uses this one can read it. For each item:
 | `uses` | items it uses: its own package's by name, other packages' as `package:item` |
 | `third_party` | other packages it imports, as `pypi:name` |
 | `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: what the item promises to do. `rules` is there only when it has some |
-| `proofs` | the theorems that prove its rules, by rule, counted in `behaviour` too; there only when it has some |
+| `proofs`, `models` | the theorems that prove its rules, and the properties of models that check them, by rule; counted in `behaviour` too, and each there only when it has some |
 | `contract` | its SPEC's id, or null when it has none |
 | `source` | its module's id |
 | `implementation` | its source and everything it uses, with third-party versions |
@@ -101,6 +101,20 @@ whether it says what the rule says is for a person to read. A proof is part of
 what the item promises, as a scenario is: one that goes or is renamed changes the
 item's `behaviour`, and one that moves to another file does not.
 
+A property of a [Quint](https://quint-lang.org) model says which rule it checks
+in the same way, in the comment lines above its `val` or `temporal`:
+
+```quint
+// @rule:rates.food
+// Food is never taxed above the lower rate.
+val foodIsLow = ...
+```
+
+The models are the `.qnt` files under `models`, or the directories
+`[tool.pubdep] models` lists. A model checks the design, not the code, so the
+record keeps the two apart. Whether the property holds is for the suite that
+searches the model to say; pubdep does not run Quint.
+
 ### A Rust workspace
 
 Every crate of the workspace is an item. A directory with a Cargo.toml and no
@@ -122,6 +136,7 @@ name = "publet"
 tier0_primitives = ["sha2"]
 features = ["tests/features"]     # whose Gherkin rules the crates keep; the default
 proofs = ["proofs"]               # whose Lean theorems prove them; the default
+models = ["models"]               # whose Quint models check them; the default
 ```
 
 A rule's id names the crate and the module of it that keeps the rule,
@@ -161,7 +176,7 @@ pubdep items            # each item, its tier and implementation id
 pubdep items --json     # the record, worked out from the source tree
 pubdep items --write    # write the record
 pubdep items --check    # fail when it is out of date or a rule fails
-pubdep rules            # each rule with an id, its proofs, and what has none
+pubdep rules            # each rule with an id, its proofs and models, and what has none
 pubdep rules --check    # fail unless a traced run bears the rules out
 pubdep classify REF     # each item that changed since REF, and the class of its change
 ```

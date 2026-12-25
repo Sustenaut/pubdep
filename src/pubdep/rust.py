@@ -15,6 +15,7 @@ and the workspace in the root manifest:
     tier0_primitives = ["sha2"]   # third-party crates a tier-0 crate may use (design D1)
     features = ["tests/features"] # whose Gherkin rules the crates keep (rules.py; this is the default)
     proofs = ["proofs"]           # whose Lean theorems prove them (proofs.py; this is the default)
+    models = ["models"]           # whose Quint models check them (this is the default)
 
 The root record is `items.json` beside the root manifest. Each crate also
 ships its own slice, `items.json` beside its manifest, so a crate of another
@@ -215,7 +216,7 @@ def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
             else:
                 crate.unresolved.append(used["name"])  # a path or git crate with no slice
     workspace.rules = rules.read(root, tool.get("features", ["tests/features"]), places(workspace))
-    workspace.proofs, wrong = proofs.read(root, tool.get("proofs", ["proofs"]), workspace.rules)
+    workspace.proofs, wrong = proofs.read(root, tool, workspace.rules)
     workspace.problems += workspace.rules.problems + wrong
     return workspace
 

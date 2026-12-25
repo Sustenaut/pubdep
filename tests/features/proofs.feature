@@ -1,6 +1,7 @@
 Feature: The proofs of the rules
   A Lean theorem names the rule it proves, by the rule's id, in its doc
-  comment. The ids here are examples these scenarios write to a copy.
+  comment, and a property of a Quint model the rule it checks, in the comment
+  lines above it. The ids here are examples these scenarios write to a copy.
 
   Background:
     Given a copy of the fixture "sample"
@@ -84,6 +85,75 @@ Feature: The proofs of the rules
       And the copy's "proofs/Tool.lean" is moved to "proofs/cuts/Tool.lean"
       When I check the copy's items
       Then the result is "[]"
+
+  @rule:proofs.models
+  Rule: A model's property that checks a rule is kept as a proof is
+
+    Background:
+      Given the copy's "models/tool.qnt" reads:
+        """
+        module tool { // a tool
+          var pieces: int
+          // How many it makes.
+          val two = 2
+          // @rule:tool.cuts
+          // It cuts whatever it is given.
+          val alwaysCuts = pieces == two
+        }
+        """
+
+    Scenario: The listing shows it under its rule, beside the proof
+      When I list the copy's rules
+      Then the result includes "proved by it_cuts  (proofs/Tool.lean:4)"
+      And the result includes "checked by alwaysCuts  (models/tool.qnt:5)"
+
+    Scenario: The record names it, apart from the proofs
+      When I work out the copy's record
+      Then the result's "items.tool.models" is "{'tool.cuts': ['alwaysCuts']}"
+      And the result's "items.tool.proofs" is "{'tool.cuts': ['it_cuts']}"
+
+    Scenario Outline: <what> changes the behaviour of the rule's item alone
+      Given the copy's record is written
+      And "models/tool.qnt" has "<old>" replaced by "<new>" in the copy
+      When I compare the copy's ids with its record
+      Then the result is "__init__: same, core: same, tool: behaviour"
+
+      Examples:
+        | what                 | old              | new             |
+        | A property that goes | @rule:tool.cuts  | Nothing.        |
+        | A property's name    | val alwaysCuts   | val neverFails  |
+
+    Scenario Outline: <what> is refused
+      Given "models/tool.qnt" has "<old>" replaced by "<new>" in the copy
+      When I check the copy's items
+      Then the result includes "<said>"
+
+      Examples:
+        | what                             | old             | new                     | said                                                                                     |
+        | An id no rule has                | tool.cuts       | tool.saws               | models/tool.qnt:5: alwaysCuts checks no rule there is: 'tool.saws'                       |
+        | An id on a variable              | // a tool       | \n// @rule:tool.cuts   | models/tool.qnt:2: @rule:tool.cuts is not in the comment above a val or a temporal       |
+        | An id a line of code cuts off    | // It cuts whatever it is given. | var other: int | models/tool.qnt:5: @rule:tool.cuts is not in the comment above a val or a temporal |
+
+    Scenario Outline: A <kind> may check a rule too
+      Given "models/tool.qnt" has "val alwaysCuts" replaced by "<kind> alwaysCuts" in the copy
+      When I list the copy's rules
+      Then the result includes "checked by alwaysCuts"
+
+      Examples:
+        | kind      |
+        | temporal  |
+        | pure val  |
+
+    Scenario: Models npm fetched are not the package's
+      Given the copy's "models/tool.qnt" is moved to "models/node_modules/tool.qnt"
+      When I list the copy's rules
+      Then the result does not include "checked by"
+
+    Scenario: They may stand elsewhere
+      Given the copy's "models/tool.qnt" is moved to "quint/tool.qnt"
+      And "pyproject.toml" gains the line "models = ["quint"]" under "[tool.pubdep]" in the copy
+      When I list the copy's rules
+      Then the result includes "checked by alwaysCuts  (quint/tool.qnt:5)"
 
   @rule:proofs.where
   Rule: Proofs are read where the package keeps them
