@@ -109,7 +109,9 @@ def _classify(root: Path, ref: str, as_json: bool) -> int:
         print(f"pubdep: {failed}", file=sys.stderr)
         return 1
     if as_json:
-        print(json.dumps([{"item": one.item, "class": one.kind, "moved": one.moved, "lost": one.lost} for one in changes], indent=2))
+        print(json.dumps([{"item": one.item, "class": one.kind, "code": one.code, "contract": one.contract,
+                           "interface": one.interface, "behaviour": one.behaviour, "moved": one.moved, "lost": one.lost}
+                          for one in changes], indent=2))
         return 0
     if not changes:
         print(f"no item changed since {ref}")

@@ -19,7 +19,7 @@ a package that uses this one can read it. For each item:
 | `tier` | 0 to 4; an item uses only items of its own tier or lower |
 | `uses` | items it uses: its own package's by name, other packages' as `package:item` |
 | `third_party` | other packages it imports, as `pypi:name` |
-| `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: a change is an output change. `rules` is there only when it has some |
+| `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: what the item promises to do. `rules` is there only when it has some |
 | `contract` | its SPEC's id, or null when it has none |
 | `source` | its module's id |
 | `implementation` | its source and everything it uses, with third-party versions |
@@ -160,8 +160,8 @@ HEAD left `main`, and says what kind of change it is. The first that applies:
 |---|---|
 | `interface-break` | a public name is gone, or no longer takes or gives what it did; the module is gone |
 | `output-change` | code, and the rules or vectors with it |
-| `unknown` | code, of an item with no rule or vector to say what it does, before or after |
-| `additive` | the interface only gained; a new module |
+| `unknown` | code, of an item with no rule or vector to say what it does, before or after; a new module without one |
+| `additive` | the interface only gained; a new module with a rule or vector |
 | `promise` | rules, vectors, SPEC or tier, with no output known to change |
 | `implementation-only` | the item's own code, and nothing it promises |
 | `dependency-only` | only what it uses, a third-party version included |
@@ -176,8 +176,14 @@ dependency-only: only what it uses moved
 It reports and decides nothing. The last two classes say that no promise was
 edited, so they mean the outputs are the same only with a passing suite, and
 only as far as the item's rules go. An interface is read strictly: a changed
-annotation, or a new field on a dataclass, is a break. `--json` gives the same
-for a program. Python packages only, and the record must be committed.
+annotation, or a new field on a dataclass, is a break.
+
+A `promise` says that the promise moved, a renamed scenario included; whether the
+outputs did, nothing says. That and `unknown` always need a person to look.
+
+`--json` gives each class with the `code`, `contract`, `interface` and
+`behaviour` it was made from, so an interface that gained still shows under an
+`unknown`. Python packages only, and the record must be committed.
 
 The rules are written and proved in Lean ([proofs/](proofs/README.md)), and
 `src/pubdep/classes.py` is printed from them.

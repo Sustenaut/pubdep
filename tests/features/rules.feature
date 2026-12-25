@@ -2,6 +2,9 @@ Feature: The rules an item keeps
   The tag `@rule:ITEM.SLUG` gives a Gherkin Rule an id. The rule's text is then
   part of its item's behaviour, and a traced run has to bear the claim out.
 
+  The features inside the docstrings are examples these scenarios write to a
+  copy; their ids name nothing here.
+
   Background:
     Given a copy of the fixture "sample"
     And the copy's "tests/features/tool.feature" reads:

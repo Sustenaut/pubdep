@@ -11,13 +11,14 @@ says what moved:
   more beside it (`lost`);
 - behaviour: its rules and vectors, and whether either side has none.
 
-A module that is new is an addition, and one that is gone breaks whoever used it.
+A module that is new only gains, and is unknown where nothing speaks for it; one
+that is gone breaks whoever used it.
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -38,9 +39,17 @@ class Change:
     """One item's change."""
 
     item: str
-    kind: str  # its class
     moved: list[str]  # the ids that differ, for a person to read
-    lost: list[str]  # the public names that broke
+    code: str
+    contract: bool
+    interface: str
+    behaviour: str
+    lost: list[str] = field(default_factory=list)  # the public names that broke
+
+    @property
+    def kind(self) -> str:
+        """Its class."""
+        return classify(self.code, self.contract, self.interface, self.behaviour)
 
 
 class Git:
@@ -131,8 +140,9 @@ def _code(old: dict[str, Any], new: dict[str, Any]) -> str:
 def _moved(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     """The ids that differ. An implementation counts the source, so it is named
     only where it moved alone."""
-    fields = [field for field in ("source", "interface", "behaviour", "contract", "tier") if old[field] != new[field]]
-    return fields if "source" in fields or old["implementation"] == new["implementation"] else ["uses", *fields]
+    ids_moved = [name for name in ("source", "interface", "behaviour", "contract", "tier") if old[name] != new[name]]
+    said = ["rules gone" if name == "behaviour" and new[name] is None else name for name in ids_moved]
+    return said if "source" in said or old["implementation"] == new["implementation"] else ["uses", *said]
 
 
 def _surface(text: str | None) -> dict[str, Any] | None:
@@ -151,8 +161,10 @@ def since(root: Path, ref: str) -> list[Change]:
     if record.get("format") != python.FORMAT:
         raise NoBase(f"the record in {commit[:12]} is of format {record.get('format')}, not {python.FORMAT}")
     old, new = record["items"], python.computed(package)["items"]
-    out = [Change(name, classify("own", False, "additive", "same"), ["new"], []) for name in new.keys() - old.keys()]
-    out += [Change(name, classify("own", False, "broken", "same"), ["gone"], []) for name in old.keys() - new.keys()]
+    out = [Change(name, ["new"], "own", False, "additive", "same" if new[name]["behaviour"] else "absent")
+           for name in new.keys() - old.keys()]
+    out += [Change(name, ["gone"], "own", False, "broken", _behaviour(old[name]["behaviour"], None))
+            for name in old.keys() - new.keys()]
     for name in old.keys() & new.keys():
         was, now = old[name], new[name]
         interface, broken = "same", []
@@ -164,8 +176,9 @@ def since(root: Path, ref: str) -> list[Change]:
             broken = lost(read, ids.python_surface(module.read_text(encoding="utf-8"))) if fits else ["unreadable before"]
             interface = "broken" if broken else "additive"
         contract = was["contract"] != now["contract"] or was["tier"] != now["tier"]
-        kind = classify(_code(was, now), contract, interface, _behaviour(was["behaviour"], now["behaviour"]))
-        if kind != "unchanged":
-            out.append(Change(name, kind, _moved(was, now), broken))
+        behaviour = _behaviour(was["behaviour"], now["behaviour"])
+        found = Change(name, _moved(was, now), _code(was, now), contract, interface, behaviour, broken)
+        if found.kind != "unchanged":
+            out.append(found)
     order = list(SAYS)
     return sorted(out, key=lambda change: (order.index(change.kind), change.item))

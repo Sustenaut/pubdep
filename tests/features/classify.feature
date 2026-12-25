@@ -63,10 +63,29 @@ Feature: The class of a change
       When I classify the copy since "main"
       Then the result is "tool: dependency-only"
 
-    Scenario: A new module is an addition
+    Scenario: A new module nothing speaks for is unknown
       Given the copy's "src/sample/more.py" reads:
         """
         MORE = 1
+        """
+      When I classify the copy since "main"
+      Then the result is "more: unknown"
+
+    Scenario: A new module with a rule is an addition
+      Given the copy's "src/sample/more.py" reads:
+        """
+        MORE = 1
+        """
+      And the copy's "tests/features/more.feature" reads:
+        """
+        Feature: More
+
+          @rule:more.is
+          Rule: There is more
+
+            Scenario: So
+              When I look
+              Then there is more
         """
       When I classify the copy since "main"
       Then the result is "more: additive"
@@ -151,6 +170,27 @@ Feature: The class of a change
       When I run classify on the copy since "main" as JSON
       Then the result's "0.class" is "implementation-only"
       And the result's "0.item" is "tool"
+
+    Scenario: A program reads what the class was made from, so an unknown hides no gain
+      Given the copy's "src/sample/more.py" reads:
+        """
+        MORE = 1
+        """
+      When I run classify on the copy since "main" as JSON
+      Then the result's "0.class" is "unknown"
+      And the result's "0.code" is "own"
+      And the result's "0.contract" is "false"
+      And the result's "0.interface" is "additive"
+      And the result's "0.behaviour" is "absent"
+
+    Scenario: Rules that went without the code are named as gone
+      Given "tests/features/tool.feature" is removed from the copy
+      When I run classify on the copy since "main"
+      Then the result is:
+        """
+        promise: what it promises moved, and no output is known to have
+          tool  (rules gone)
+        """
 
     Scenario: Nothing to say
       When I run classify on the copy since "main"

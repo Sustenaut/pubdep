@@ -13,16 +13,16 @@
       "uses": []
     },
     "__main__": {
-      "behaviour": "fc8086655eef4ad3aaf04c6475310debd2c6f74183aa85096321fac2615f2fa5",
+      "behaviour": "c2a0a9175b073031018be5e4752d7a241104eba9793e0cbdf833eff56010e74e",
       "contract": null,
-      "implementation": "20693a673b81c92da566a8f421f552902dc6c437f81e715f602f2eaeaeb5622a",
+      "implementation": "bb0f2f423ebd7f95bf612f66443d4ff952fc3860087c4c9fe2d6aeb7a6ab2644",
       "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
       "rules": [
         "__main__.classify",
         "__main__.items",
         "__main__.rules"
       ],
-      "source": "704c3c874bfd338e150366a098e9a33930d9943a321692fa5ae3972c877f200e",
+      "source": "ea7b565f49b9632da67ad601de64b446e2990dc1940cde8c906eee4ba8a84ee2",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -35,16 +35,16 @@
       ]
     },
     "change": {
-      "behaviour": "aff661055f16385b4404af63427eaa68740d4324c1b5b580973ba7300009e10d",
+      "behaviour": "8fd2e348189b6deac5c334d175d2d0ef28fdfdbdf91036c40b911c012d40ca04",
       "contract": null,
-      "implementation": "49f5233eca7d615a4f7ecea720e26cd5bb796a6220f0ad2049a2fa89779445ae",
-      "interface": "eceb92ac52c0e2ee2e8ddb8a613a4d97b027bdec714ec4f339d0c98252c85e75",
+      "implementation": "5e45f7c96be1de8b7a06cb2a5534a436eaf57013553011c5b649e4165496afce",
+      "interface": "404f03dd74d1fc0a62550415e81c13ee52979fa10f17f8d6d05c97b8897c715a",
       "rules": [
         "change.base",
         "change.classes",
         "change.interface"
       ],
-      "source": "e91797e48813f2bd85870ac80c2ebd1df9369c131f8ab644ec829e0823b45c1c",
+      "source": "20db46ad3db747a70e6a617fac1cb7f8aec9c3a50d259b1ae08ff6501786cc9b",
       "tests": [],
       "third_party": [
         "pypi:pubint"
