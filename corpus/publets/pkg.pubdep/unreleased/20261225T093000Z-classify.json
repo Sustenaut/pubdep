@@ -1,4 +1,0 @@
-{
- "category": "added",
- "change": "`pubdep classify REF` says what kind of change each item had since REF, from interface-break down to dependency-only, by rules proved in Lean"
-}

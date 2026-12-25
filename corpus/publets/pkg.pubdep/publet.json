@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.1.1 is released as v0.1.1 from commit f022bf241cbb0a801095884268e22e4a92bb46e5.",
+      "content": "pubdep 0.1.2 is released as v0.1.2 from commit 545cf4ee4d50086dee93a38bfe925d6eb9cf0458.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.1.1",
+            "0.1.2",
             "",
             "",
-            "v0.1.1",
-            "f022bf241cbb0a801095884268e22e4a92bb46e5"
+            "v0.1.2",
+            "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
           ]
         ]
       },
-      "scope": "the published release v0.1.1 of pubdep",
+      "scope": "the published release v0.1.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "f022bf241cbb0a801095884268e22e4a92bb46e5"
+          "revision": "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.1.1 was released on 2026-12-25 from commit f022bf241cbb0a801095884268e22e4a92bb46e5 with these changes.",
+      "content": "pubdep 0.1.2 was released on 2026-12-25 from commit 545cf4ee4d50086dee93a38bfe925d6eb9cf0458 with these changes.",
       "data": {
         "columns": [
           {
@@ -57,33 +57,29 @@
         ],
         "rows": [
           [
-            "internal",
-            "The links from functions to the tests that ran them, added since 0.1.0 and never released, move to pubtest"
+            "added",
+            "`pubdep classify REF` says what kind of change each item had since REF, from interface-break down to dependency-only, by rules proved in Lean"
           ],
           [
             "added",
-            "The tag `@rule:ITEM.SLUG` gives a Gherkin Rule an id and makes it part of its item's behaviour, whatever its layout or file; the record names an item's rules. `pubdep rules` lists them, and `pubdep rules --check` fails when a traced run shows none of a rule's scenarios running its item"
-          ],
-          [
-            "internal",
-            "pubdep's own rules have ids, which CI holds against a traced run of its suite"
+            "A Lean theorem can name the rule it proves (`@rule:ITEM.SLUG` in its doc comment): `pubdep rules` lists it, and `items --check` fails when the rule is gone"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.1.1 of pubdep",
+      "scope": "the published release v0.1.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "f022bf241cbb0a801095884268e22e4a92bb46e5"
+          "revision": "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.1.1 passed these security checks before release on 2026-12-25.",
+      "content": "pubdep 0.1.2 passed these security checks before release on 2026-12-25.",
       "data": {
         "columns": [
           {
@@ -115,39 +111,39 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/51696494205"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/51795444598"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "bacd79d002496e435fe66a2f5856f298457f52f8d05841ba8c9f084a9b08f2f4"
+            "756a1ed8ccd8e7f464b772e04aba7876fbef2bf45f8f56b6f1ce01399717da93"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "f022bf241cbb0a801095884268e22e4a92bb46e5"
+            "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "f022bf241cbb0a801095884268e22e4a92bb46e5"
+            "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.1.1 of pubdep",
+      "scope": "the published release v0.1.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "f022bf241cbb0a801095884268e22e4a92bb46e5"
+          "revision": "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
         }
       ]
     }
