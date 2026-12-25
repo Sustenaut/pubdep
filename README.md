@@ -120,7 +120,17 @@ and the record's name and the tier-0 primitives in the root manifest:
 [workspace.metadata.pubdep]
 name = "publet"
 tier0_primitives = ["sha2"]
+features = ["tests/features"]     # whose Gherkin rules the crates keep; the default
+proofs = ["proofs"]               # whose Lean theorems prove them; the default
 ```
+
+A rule's id names the crate and the module of it that keeps the rule,
+`@rule:pubrel.published.retired-key`, and `pubdep rules --check` wants its
+scenarios to run that module. `@rule:CRATE.SLUG` is a rule of the crate's root:
+its lib.rs, or its main.rs where it has no library. The rule counts in the
+crate's `behaviour`. A crate at the root of its repository, whose tests/ holds
+the features too, says `tests = []` (or names its vectors), so a feature is
+counted by its rules and not by its bytes as well.
 
 pubdep writes the root `items.json` and each crate's own slice, `items.json`
 beside its manifest; a crate's `include` list, if it has one, must name it so
@@ -205,7 +215,7 @@ outputs did, nothing says. That and `unknown` always need a person to look.
 
 `--json` gives each class with the `code`, `contract`, `interface` and
 `behaviour` it was made from, so an interface that gained still shows under an
-`unknown`. Python packages only, and the record must be committed.
+`unknown`. Python packages only so far, and the record must be committed.
 
 The rules are written and proved in Lean ([proofs/](proofs/README.md)), and
 `src/pubdep/classes.py` is printed from them.

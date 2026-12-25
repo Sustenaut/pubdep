@@ -23,6 +23,7 @@ from pubdep.__main__ import main
 
 scenarios("items.feature")
 scenarios("rust.feature")
+scenarios("rust-rules.feature")
 scenarios("rules.feature")
 scenarios("proofs.feature")
 
@@ -179,6 +180,11 @@ def check_as_program(pubtest_ctx):
             code = main(["items", "--check", "--root", str(pubtest_ctx.copy)])
         return f"{code}: {said.getvalue()}"
     pubtest_ctx.attempt(checked)
+
+
+@then(phrase('the copy\'s "{path}" says "{words}"'))
+def copy_says(pubtest_ctx, path, words):
+    assert words in (pubtest_ctx.copy / path).read_text(encoding="utf-8")
 
 
 @given(phrase('the fixture "{name}" is on the import path'))

@@ -19,10 +19,12 @@ a person whether it says what the rule does.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from pubdep.rules import TAG, Rules
 
@@ -79,3 +81,14 @@ def read(root: Path, directories: list[str], rules: Rules) -> tuple[list[Proof],
             else:
                 proofs.append(proof)
     return sorted(proofs, key=lambda proof: (proof.rule, proof.path, proof.line)), problems
+
+
+def speaking(rules: Rules, proofs: list[Proof], item: str) -> tuple[dict[str, bytes], dict[str, Any]]:
+    """What the rules of an item, and the theorems that prove them, add to its
+    `behaviour`, and the lists of both its record shows."""
+    kept = {rule.id: rule.text for rule in rules.named if rule.item == item}
+    proven = {rule: sorted(proof.theorem for proof in proofs if proof.rule == rule) for rule in sorted(kept)}
+    proven = {rule: theorems for rule, theorems in proven.items() if theorems}
+    said = {f"rule:{rule}": text for rule, text in kept.items()}
+    said |= {f"proof:{rule}": json.dumps(theorems, ensure_ascii=False).encode() for rule, theorems in proven.items()}
+    return said, ({"rules": sorted(kept)} if kept else {}) | ({"proofs": proven} if proven else {})
