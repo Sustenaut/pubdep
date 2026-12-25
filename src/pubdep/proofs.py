@@ -61,7 +61,7 @@ LANGUAGES = {
         "the doc comment of a theorem", "proves", "proof"),
     "models": Language(
         ".qnt", re.compile(r"^(?:[ \t]*//[^\n]*\n)+", re.MULTILINE),
-        re.compile(r"\s*(?:pure\s+)?(?:val|temporal)\s+(\w+)"),
+        re.compile(r"[ \t]*(?:pure\s+)?(?:val|temporal)\s+(\w+)"),
         "the comment above a val or a temporal", "checks", "model"),
 }
 

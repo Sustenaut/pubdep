@@ -132,6 +132,7 @@ Feature: The proofs of the rules
         | what                             | old             | new                     | said                                                                                     |
         | An id no rule has                | tool.cuts       | tool.saws               | models/tool.qnt:5: alwaysCuts checks no rule there is: 'tool.saws'                       |
         | An id on a variable              | // a tool       | \n// @rule:tool.cuts   | models/tool.qnt:2: @rule:tool.cuts is not in the comment above a val or a temporal       |
+        | An id a blank line cuts off      | // It cuts whatever it is given. |                 | models/tool.qnt:5: @rule:tool.cuts is not in the comment above a val or a temporal |
         | An id a line of code cuts off    | // It cuts whatever it is given. | var other: int | models/tool.qnt:5: @rule:tool.cuts is not in the comment above a val or a temporal |
 
     Scenario Outline: A <kind> may check a rule too

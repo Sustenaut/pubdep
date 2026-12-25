@@ -102,7 +102,7 @@ what the item promises, as a scenario is: one that goes or is renamed changes th
 item's `behaviour`, and one that moves to another file does not.
 
 A property of a [Quint](https://quint-lang.org) model says which rule it checks
-in the same way, in the comment lines above its `val` or `temporal`:
+in the same way, in the comment lines right above its `val` or `temporal`:
 
 ```quint
 // @rule:rates.food
