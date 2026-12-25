@@ -1,4 +1,0 @@
-{
- "category": "internal",
- "change": "pubdep's own rules have ids, which CI holds against a traced run of its suite"
-}

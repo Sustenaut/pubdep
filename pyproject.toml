@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pubdep"
-version = "0.1.0"
+version = "0.1.1"
 description = "Items as the unit of dependency: each package's items.json (ids, tiers, uses), checked and compared."
 readme = "README.md"
 license = "Apache-2.0"
