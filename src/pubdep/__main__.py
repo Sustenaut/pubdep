@@ -89,6 +89,9 @@ def _rules(root: Path, check: bool) -> int:
     else:
         for rule in package.rules.named:
             print(f"{rule.id}  {rule.name}  ({rule.where})")
+            for proof in package.proofs:
+                if proof.rule == rule.id:
+                    print(f"  proved by {proof.theorem}  ({proof.where})")
         kept = {rule.item for rule in package.rules.named} | {item.name for item in package.items.values() if item.tests}
         for title, lines in (("rules without an id", package.rules.unnamed),
                              ("items with no rule and no test of their own", sorted(package.items.keys() - kept))):

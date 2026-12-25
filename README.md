@@ -79,6 +79,26 @@ An id is a claim, which a traced run bears out: `pubdep rules --check`
 reads coverage/links.json, which pubtest makes (`pubtest links`, in its
 README), and fails when none of a rule's scenarios ran a function of its item.
 
+### Proofs
+
+A Lean theorem says which rule it proves in its doc comment, by the rule's id:
+
+```lean
+/-- @rule:rates.food
+Food is never taxed above the lower rate. -/
+theorem food_is_low ...
+```
+
+`pubdep rules` then shows the proof under the rule, so a rule leads to its
+scenarios, the code they run, and its proof. `items --check` fails when a
+theorem names a rule that is gone, or the id is not in a theorem's doc comment.
+The proofs are the `.lean` files under `proofs`, or the directories
+`[tool.pubdep] proofs` lists.
+
+pubdep reads what a theorem claims. Whether it holds is Lean's to say, and
+whether it says what the rule says is for a person to read. A proof is no part
+of an item's ids, unless its file is the item's SPEC.
+
 ### A Rust workspace
 
 Every crate of the workspace is an item. A directory with a Cargo.toml and no
@@ -129,7 +149,7 @@ pubdep items            # each item, its tier and implementation id
 pubdep items --json     # the record, worked out from the source tree
 pubdep items --write    # write the record
 pubdep items --check    # fail when it is out of date or a rule fails
-pubdep rules            # each rule with an id, and what has none
+pubdep rules            # each rule with an id, its proofs, and what has none
 pubdep rules --check    # fail unless a traced run bears the rules out
 pubdep classify REF     # each item that changed since REF, and the class of its change
 ```

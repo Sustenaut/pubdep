@@ -25,6 +25,63 @@ Feature: The class of a change
       When I class every change of "vectors/classes.json"
       Then the result is "72 changes, 0 classed otherwise"
 
+  @rule:classes.break-said
+  Rule: A broken interface is always said, whatever else moved
+
+    Scenario: Every change with a broken interface
+      When I class the changes whose interface is "broken"
+      Then the result is "interface-break"
+
+    Scenario: No other change is called one
+      When I look at the changes classed "interface-break"
+      Then the result's "interface" is "broken"
+
+  @rule:classes.quiet
+  Rule: A quiet class means the code moved and everything the item promises is as it was
+
+    Scenario: What a quiet change may have moved
+      When I look at the changes classed "implementation-only, dependency-only"
+      Then the result's "code" is "below, own"
+      And the result's "contract" is "false"
+      And the result's "interface" is "same"
+      And the result's "behaviour" is "same"
+
+  @rule:classes.own-code
+  Rule: Dependency-only means the item's own code did not move
+
+    Scenario: What a dependency-only change moved
+      When I look at the changes classed "dependency-only"
+      Then the result's "code" is "below"
+
+  @rule:classes.unknown
+  Rule: When code moves that nothing speaks for, no class says what it did
+
+    Scenario Outline: Its rules and vectors are <behaviour>
+      When I class the changes whose code is "below, own" and behaviour is "<behaviour>"
+      Then the result is "interface-break, unknown"
+
+      Examples:
+        | behaviour |
+        | one-sided |
+        | absent    |
+
+  @rule:classes.outputs
+  Rule: Outputs are said to change, or to be unknown, only where code moved
+
+    Scenario: What such a change moved
+      When I look at the changes classed "output-change, unknown"
+      Then the result's "code" is "below, own"
+
+  @rule:classes.unchanged
+  Rule: Unchanged means that nothing moved, on an item with rules or without
+
+    Scenario: What an unchanged item may have
+      When I look at the changes classed "unchanged"
+      Then the result's "code" is "same"
+      And the result's "contract" is "false"
+      And the result's "interface" is "same"
+      And the result's "behaviour" is "absent, same"
+
   @rule:change.classes
   Rule: Each item's change is classed by what moved in it
 

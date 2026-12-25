@@ -14,7 +14,8 @@ two ways:
 
 `[tool.pubdep] tier0_primitives` lists the third-party packages a tier-0 item
 may use (design D1), and `features` the directories whose Gherkin rules belong
-to the items (rules.py; tests/features when it names none).
+to the items (rules.py; tests/features when it names none), and `proofs` those
+whose Lean theorems prove the rules (proofs.py; proofs when it names none).
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from typing import Any
 
 from pubbase import ids
 
-from pubdep import rules
+from pubdep import proofs, rules
 
 FORMAT = 2
 TIERS = range(5)
@@ -66,6 +67,7 @@ class Package:
     items: dict[str, Item]
     problems: list[str] = field(default_factory=list)
     rules: rules.Rules = field(default_factory=rules.Rules)
+    proofs: list[proofs.Proof] = field(default_factory=list)
 
     @property
     def record_path(self) -> Path:
@@ -93,12 +95,13 @@ def _rel(root: Path, path: Path) -> str:
 
 
 def read(root: Path) -> Package:
-    """The package at `root`, its declared items and the rules they keep."""
+    """The package at `root`, its declared items, the rules they keep and the proofs of those."""
     config = _pyproject(root)
     package = _items(root, config)
-    features = config.get("tool", {}).get("pubdep", {}).get("features", ["tests/features"])
-    package.rules = rules.read(root, features, set(package.items))
-    package.problems += package.rules.problems
+    tool = config.get("tool", {}).get("pubdep", {})
+    package.rules = rules.read(root, tool.get("features", ["tests/features"]), set(package.items))
+    package.proofs, wrong = proofs.read(root, tool.get("proofs", ["proofs"]), package.rules)
+    package.problems += package.rules.problems + wrong
     return package
 
 

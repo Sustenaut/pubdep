@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from pytest_bdd import parsers, scenarios, then, when
 
+from pubdep import python
+
 HERE = Path(__file__).parent
 CLASSES = HERE / "Classes.lean"
 # Lean's own: a proof that uses no more is checked by Lean's kernel throughout.
@@ -29,17 +31,20 @@ def _lean(*arguments: str, text: str | None = None) -> str:
     return done.stdout
 
 
-@when(parsers.parse('Lean is asked what "{theorem}" rests on'))
-def _axioms(seen: dict, theorem: str) -> None:
-    said = _lean("--stdin", text=f"{CLASSES.read_text(encoding='utf-8')}\n#print axioms Classes.{theorem}\n")
-    says = re.search(rf"'Classes\.{theorem}' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", said)
-    assert says, said
-    seen["axioms"] = set(re.split(r",\s*", says[1])) if says[1] else set()
+@when("Lean is asked what each theorem that names a rule rests on")
+def _axioms(seen: dict) -> None:
+    theorems = sorted({proof.theorem for proof in python.read(HERE.parent).proofs})
+    asked = "".join(f"#print axioms Classes.{theorem}\n" for theorem in theorems)
+    said = _lean("--stdin", text=f"{CLASSES.read_text(encoding='utf-8')}\n{asked}")
+    says = re.findall(r"'Classes\.(\S+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", said)
+    assert theorems and sorted(theorem for theorem, _ in says) == theorems, said
+    seen["axioms"] = {theorem: set(re.split(r",\s*", axioms)) if axioms else set() for theorem, axioms in says}
 
 
-@then("it rests on nothing but propext, Classical.choice and Quot.sound")
+@then("each rests on nothing but propext, Classical.choice and Quot.sound")
 def _standard(seen: dict) -> None:
-    assert seen["axioms"] <= STANDARD, f"it also rests on {', '.join(seen['axioms'] - STANDARD)}"
+    more = {theorem: sorted(axioms - STANDARD) for theorem, axioms in seen["axioms"].items() if axioms - STANDARD}
+    assert not more, f"these rest on more: {more}"
 
 
 @when(parsers.parse('Lean prints the classes as "{what}"'))

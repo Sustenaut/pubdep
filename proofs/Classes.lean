@@ -69,16 +69,20 @@ def all : List Change :=
   [Interface.same, .additive, .broken].flatMap fun i =>
   [Behaviour.same, .changed, .oneSided, .absent].map fun b => ⟨k, p, i, b⟩
 
+/-- @rule:classes.table
+The vectors, which are printed from `all`, leave no change out. -/
 theorem all_is_all (c : Change) : c ∈ all := by
   obtain ⟨k, p, i, b⟩ := c
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
-/-- A broken interface is always said, whatever else moved. -/
+/-- @rule:classes.break-said
+A broken interface is always said, whatever else moved. -/
 theorem break_is_never_hidden (c : Change) : classify c = .broken ↔ c.interface = .broken := by
   obtain ⟨k, p, i, b⟩ := c
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
-/-- The two quiet classes are exactly the changes where the code moved and
+/-- @rule:classes.quiet
+The two quiet classes are exactly the changes where the code moved and
 nothing the item promises did: not its surface, its rules and vectors, or its
 SPEC, all of them known. -/
 theorem quiet_means_every_promise_kept (c : Change) :
@@ -87,26 +91,30 @@ theorem quiet_means_every_promise_kept (c : Change) :
   obtain ⟨k, p, i, b⟩ := c
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
-/-- Dependency-only means the item's own code did not move. -/
+/-- @rule:classes.own-code
+Dependency-only means the item's own code did not move. -/
 theorem dependency_means_own_code_same (c : Change) (h : classify c = .dependency) :
     c.code = .below := by
   obtain ⟨k, p, i, b⟩ := c; revert h
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
-/-- An item nothing speaks for, before or after, is never taken as unchanged in what it does:
+/-- @rule:classes.unknown
+An item nothing speaks for, before or after, is never taken as unchanged in what it does:
 when its code moves it is unknown, or its interface is broken. -/
 theorem untested_is_never_quiet (c : Change) (h : c.behaviour = .oneSided ∨ c.behaviour = .absent) (m : c.code ≠ .same) :
     classify c = .unknown ∨ classify c = .broken := by
   obtain ⟨k, p, i, b⟩ := c; revert h m
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
-/-- Outputs are said to change, or to be unknown, only where code moved. -/
+/-- @rule:classes.outputs
+Outputs are said to change, or to be unknown, only where code moved. -/
 theorem outputs_need_code (c : Change) (h : classify c = .output ∨ classify c = .unknown) :
     c.code ≠ .same := by
   obtain ⟨k, p, i, b⟩ := c; revert h
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
-/-- Unchanged means that nothing moved, on an item with rules or without. -/
+/-- @rule:classes.unchanged
+Unchanged means that nothing moved, on an item with rules or without. -/
 theorem unchanged_means_nothing_moved (c : Change) :
     classify c = .unchanged ↔ (c = ⟨.same, false, .same, .same⟩ ∨ c = ⟨.same, false, .same, .absent⟩) := by
   obtain ⟨k, p, i, b⟩ := c
