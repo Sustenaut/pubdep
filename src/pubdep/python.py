@@ -15,7 +15,8 @@ two ways:
 `[tool.pubdep] tier0_primitives` lists the third-party packages a tier-0 item
 may use (design D1), and `features` the directories whose Gherkin rules belong
 to the items (rules.py; tests/features when it names none), and `proofs` those
-whose Lean theorems prove the rules (proofs.py; proofs when it names none).
+whose Lean theorems prove the rules (proofs.py; proofs when it names none), and
+`models` those whose Quint models check them (models when it names none).
 """
 
 from __future__ import annotations
@@ -99,10 +100,16 @@ def read(root: Path) -> Package:
     config = _pyproject(root)
     package = _items(root, config)
     tool = config.get("tool", {}).get("pubdep", {})
-    package.rules = rules.read(root, tool.get("features", ["tests/features"]), set(package.items))
-    package.proofs, wrong = proofs.read(root, tool.get("proofs", ["proofs"]), package.rules)
+    package.rules = rules.read(root, tool.get("features", ["tests/features"]),
+                               {item: rules.Place(item, _module(package.name, item)) for item in package.items})
+    package.proofs, wrong = proofs.read(root, tool, package.rules)
     package.problems += package.rules.problems + wrong
     return package
+
+
+def _module(package: str, item: str) -> str:
+    """The module an item is, as code imports it."""
+    return package if item == "__init__" else f"{package}.{item.removesuffix('.__init__')}"
 
 
 def _items(root: Path, config: dict[str, Any]) -> Package:
@@ -291,12 +298,7 @@ def computed(package: Package) -> dict[str, Any]:
     out = {}
     for name, item in package.items.items():
         tests = {path: (package.root / path).read_bytes() for path in item.tests}
-        kept = {rule.id: rule.text for rule in package.rules.named if rule.item == name}
-        proven = {rule: sorted(proof.theorem for proof in package.proofs if proof.rule == rule) for rule in kept}
-        proven = {rule: theorems for rule, theorems in sorted(proven.items()) if theorems}
-        # What speaks for the item: its vectors, its rules, and the theorems that prove them.
-        speaks = tests | {f"rule:{rule}": text for rule, text in kept.items()}
-        speaks |= {f"proof:{rule}": json.dumps(theorems, ensure_ascii=False).encode() for rule, theorems in proven.items()}
+        said, listed = proofs.speaking(package.rules, package.proofs, name)
         spec = package.root / item.spec if item.spec else None
         entry = {
             "tier": item.tier,
@@ -306,13 +308,9 @@ def computed(package: Package) -> dict[str, Any]:
             "source": source(item),
             "implementation": implementation(name),
             "interface": ids.interface_id(ids.python_surface(item.module.read_text(encoding="utf-8"))),
-            "behaviour": ids.behaviour_id(speaks),
+            "behaviour": ids.behaviour_id(tests | said),
             "contract": ids.contract_id(spec.read_bytes() if spec and spec.is_file() else None),
-        }
-        if kept:
-            entry["rules"] = sorted(kept)
-        if proven:
-            entry["proofs"] = proven
+        } | listed
         if item.unresolved:
             entry["unresolved"] = sorted(item.unresolved)
         out[name] = entry

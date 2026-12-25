@@ -33,7 +33,7 @@ def _lean(*arguments: str, text: str | None = None) -> str:
 
 @when("Lean is asked what each theorem that names a rule rests on")
 def _axioms(seen: dict) -> None:
-    theorems = sorted({proof.theorem for proof in python.read(HERE.parent).proofs})
+    theorems = sorted({proof.name for proof in python.read(HERE.parent).proofs if proof.kind == "proofs"})
     asked = "".join(f"#print axioms Classes.{theorem}\n" for theorem in theorems)
     said = _lean("--stdin", text=f"{CLASSES.read_text(encoding='utf-8')}\n{asked}")
     says = re.findall(r"'Classes\.(\S+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", said)

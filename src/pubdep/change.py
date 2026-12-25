@@ -9,7 +9,7 @@ says what moved:
 - contract: its SPEC, or its tier;
 - interface: whether the old public surface is still there, with or without
   more beside it (`lost`);
-- behaviour: its rules, their proofs and its vectors, and whether either side has none.
+- behaviour: its rules, their proofs and models, and its vectors, and whether either side has none.
 
 A module that is new only gains, and is unknown where nothing speaks for it; one
 that is gone breaks whoever used it.
@@ -26,6 +26,7 @@ from pubbase import ids
 
 from pubdep import python
 from pubdep.classes import SAYS, classify
+from pubdep.proofs import LANGUAGES
 
 OPTIONAL = {"variadic-positional", "variadic-keyword"}
 
@@ -142,9 +143,9 @@ def _moved(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     only where it moved alone."""
     ids_moved = [name for name in ("source", "interface", "behaviour", "contract", "tier") if old[name] != new[name]]
     said = ["rules gone" if name == "behaviour" and new[name] is None else name for name in ids_moved]
-    if new["behaviour"] and any(set(theorems) - set(new.get("proofs", {}).get(rule, []))
-                                for rule, theorems in old.get("proofs", {}).items()):
-        said.append("proof gone")
+    said += [f"{language.noun} gone" for kind, language in LANGUAGES.items()
+             if new["behaviour"] and any(set(names) - set(new.get(kind, {}).get(rule, []))
+                                         for rule, names in old.get(kind, {}).items())]
     return said if "source" in said or old["implementation"] == new["implementation"] else ["uses", *said]
 
 

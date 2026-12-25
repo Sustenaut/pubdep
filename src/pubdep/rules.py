@@ -7,13 +7,18 @@ a proof or a model, name it by:
     @rule:rates.food
     Rule: Food is taxed at the lower rate
 
+In a Rust workspace the item is a crate, and the id names the module of it
+that keeps the rule too, `@rule:CRATE.MODULE.SLUG`; `@rule:CRATE.SLUG` is a
+rule of the crate's root.
+
 A rule's text is part of its item's `behaviour`: its name, and the steps and
 examples of its scenarios and of the Backgrounds they run after. Prose, other
 tags, comments and layout are not, nor where the rule stands, so moving a rule
 to another file changes nothing.
 
 `unproven` holds the declaration against a run: the links pubtest makes of a
-traced suite (`pubtest links`) must show a rule's scenarios running its item.
+traced suite (`pubtest links`) must show a rule's scenarios running its item,
+and in Rust the module it names.
 """
 
 from __future__ import annotations
@@ -30,11 +35,21 @@ LINKS = 1  # the format of links.json this reads
 
 
 @dataclass
+class Place:
+    """What an id may name before its slug."""
+
+    item: str
+    module: str  # as pubtest's links name it
+
+
+@dataclass
 class Rule:
     """A Gherkin Rule with an id."""
 
     id: str
+    place: str  # the id without its slug
     item: str
+    module: str
     name: str
     where: str  # its feature and line
     text: bytes  # what it promises, in one form whatever its layout
@@ -85,7 +100,7 @@ def _tags(node: dict[str, Any]) -> list[str]:
     return [tag["name"] for tag in node["tags"] if tag["name"].startswith(TAG)]
 
 
-def _feature(found: Rules, path: Path, shown: str, items: set[str]) -> None:
+def _feature(found: Rules, path: Path, shown: str, places: dict[str, Place]) -> None:
     """Add the rules of one feature file."""
     from gherkin.errors import CompositeParserException
     from gherkin.parser import Parser
@@ -104,10 +119,10 @@ def _feature(found: Rules, path: Path, shown: str, items: set[str]) -> None:
                            for tag in _tags(node)]
     before = [_steps(background) for background in _children(feature, "background")]
     for rule in rules:
-        _rule(found, rule, before, f"{shown}:{rule['location']['line']}", items)
+        _rule(found, rule, before, f"{shown}:{rule['location']['line']}", places)
 
 
-def _rule(found: Rules, rule: dict[str, Any], before: list[Any], where: str, items: set[str]) -> None:
+def _rule(found: Rules, rule: dict[str, Any], before: list[Any], where: str, places: dict[str, Place]) -> None:
     tags = _tags(rule)
     if not tags:
         found.unnamed.append(f"{where}: {rule['name']}")
@@ -116,32 +131,32 @@ def _rule(found: Rules, rule: dict[str, Any], before: list[Any], where: str, ite
         found.problems.append(f"{where}: a Rule has one id, not {' and '.join(tags)}")
         return
     name = tags[0].removeprefix(TAG)
-    item, _, slug = name.rpartition(".")
-    if not SLUG.fullmatch(slug) or not item:
+    place, _, slug = name.rpartition(".")
+    if not SLUG.fullmatch(slug) or not place:
         found.problems.append(f"{where}: {tags[0]} is not {TAG}ITEM.SLUG, the slug in lower case with hyphens")
-    elif item not in items:
-        found.problems.append(f"{where}: {tags[0]} names no item {item!r}")
+    elif place not in places:
+        found.problems.append(f"{where}: {tags[0]} names no item {place!r}, nor a module of one")
     elif not _children(rule, "scenario"):
         found.problems.append(f"{where}: rule {name} has no scenario")
     elif taken := [other.where for other in found.named if other.id == name]:
         found.problems.append(f"{where}: rule {name} is already at {taken[0]}")
     else:
-        found.named.append(Rule(name, item, rule["name"], where, _text(rule, before)))
+        found.named.append(Rule(name, place, places[place].item, places[place].module, rule["name"], where, _text(rule, before)))
 
 
-def read(root: Path, directories: list[str], items: set[str]) -> Rules:
-    """The rules of every feature under the directories, for these items."""
+def read(root: Path, directories: list[str], places: dict[str, Place]) -> Rules:
+    """The rules of every feature under the directories, by the places an id may name."""
     found = Rules()
     for directory in directories:
         for path in sorted((root / directory).rglob("*.feature")):
-            _feature(found, path, path.relative_to(root).as_posix(), items)
+            _feature(found, path, path.relative_to(root).as_posix(), places)
     found.named.sort(key=lambda rule: rule.id)
     return found
 
 
-def unproven(rules: Rules, root: Path, package: str) -> list[str]:
+def unproven(rules: Rules, root: Path) -> list[str]:
     """What a traced run doesn't bear out: a rule none of whose tests ran, or
-    whose tests ran none of its item's functions. One line each."""
+    whose tests ran none of the functions of the item or module it names. One line each."""
     path = root / "coverage" / "links.json"
     if not path.is_file():
         return ["there is no coverage/links.json: trace the suite and run `pubtest links`"]
@@ -151,14 +166,13 @@ def unproven(rules: Rules, root: Path, package: str) -> list[str]:
     out = []
     for rule in rules.named:
         tests = {at for at, test in enumerate(links["tests"]) if f"{TAG}{rule.id}"[1:] in test.get("tags", [])}
-        module = package if rule.item == "__init__" else f"{package}.{rule.item.removesuffix('.__init__')}"
-        functions = links["modules"].get(module, {}).get("functions", {})
+        functions = links["modules"].get(rule.module, {}).get("functions", {})
         ran = {test for function in functions.values() for test in function["tests"]}
         if not tests:
             out.append(f"{rule.where}: no test of rule {rule.id} is in the links: make them again")
         elif not ran:
-            out.append(f"{rule.where}: rule {rule.id} cannot be borne out: no test runs a function of {rule.item} "
+            out.append(f"{rule.where}: rule {rule.id} cannot be borne out: no test runs a function of {rule.place} "
                        "(untested, or its code runs only on import or from a cache)")
         elif not tests & ran:
-            out.append(f"{rule.where}: no scenario of rule {rule.id} runs a function of {rule.item}")
+            out.append(f"{rule.where}: no scenario of rule {rule.id} runs a function of {rule.place}")
     return out

@@ -96,7 +96,7 @@ Feature: The rules an item keeps
 
       Examples:
         | what                       | old              | new                         | said                                                                  |
-        | An item that isn't there   | @rule:tool.cuts  | @rule:saw.cuts              | tests/features/tool.feature:8: @rule:saw.cuts names no item 'saw'     |
+        | An item that isn't there   | @rule:tool.cuts  | @rule:saw.cuts              | tests/features/tool.feature:8: @rule:saw.cuts names no item 'saw', nor a module of one |
         | A slug with a capital      | @rule:tool.cuts  | @rule:tool.Cuts             | @rule:tool.Cuts is not @rule:ITEM.SLUG                                |
         | An id without an item      | @rule:tool.cuts  | @rule:cuts                  | @rule:cuts is not @rule:ITEM.SLUG                                     |
         | A second id                | @rule:tool.cuts  | @rule:tool.cuts @rule:core.cuts | a Rule has one id, not @rule:tool.cuts and @rule:core.cuts        |
@@ -124,12 +124,6 @@ Feature: The rules an item keeps
         items with no rule and no test of their own:
           __init__
         """
-
-    Scenario: A Rust workspace has none yet
-      Given a copy of the fixture "workspace"
-      When I list the copy's rules
-      Then the result includes "rules are read for Python packages"
-      And the result includes "exit 1"
 
   @rule:rules.borne-out
   Rule: A traced run has to bear a rule out

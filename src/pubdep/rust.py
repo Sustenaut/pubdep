@@ -13,6 +13,9 @@ and the workspace in the root manifest:
     [workspace.metadata.pubdep]
     name = "publet"               # the record's package name (default: the root directory's)
     tier0_primitives = ["sha2"]   # third-party crates a tier-0 crate may use (design D1)
+    features = ["tests/features"] # whose Gherkin rules the crates keep (rules.py; this is the default)
+    proofs = ["proofs"]           # whose Lean theorems prove them (proofs.py; this is the default)
+    models = ["models"]           # whose Quint models check them (this is the default)
 
 The root record is `items.json` beside the root manifest. Each crate also
 ships its own slice, `items.json` beside its manifest, so a crate of another
@@ -38,6 +41,7 @@ from typing import Any
 
 from pubbase import ids
 
+from pubdep import proofs, rules
 from pubdep.python import FORMAT, TIERS, Cycle, dump
 
 ECOSYSTEM = "crates"
@@ -83,6 +87,8 @@ class Workspace:
     primitives: list[str]
     items: dict[str, Crate]
     problems: list[str] = field(default_factory=list)
+    rules: rules.Rules = field(default_factory=rules.Rules)
+    proofs: list[proofs.Proof] = field(default_factory=list)
 
     @property
     def record_path(self) -> Path:
@@ -142,10 +148,42 @@ def _record_beside(manifest: str) -> dict[str, Any] | None:
     return record if record.get("format") == FORMAT else None
 
 
+def places(workspace: Workspace) -> dict[str, rules.Place]:
+    """What a rule's id may name: each crate, for its root, and `CRATE.MODULE`
+    for each file under its src/. The root is lib.rs, or main.rs in a crate with
+    no library; beside one, main.rs is `CRATE.main`."""
+    found = {}
+    for crate in workspace.items.values():
+        code = (crate.lib_name or crate.name).replace("-", "_")
+        source = crate.directory / "src"
+        for path in sorted(source.rglob("*.rs")):
+            parts = list(path.relative_to(source).with_suffix("").parts)
+            if parts[-1] == "mod" or parts == ["lib"] or (parts == ["main"] and not (source / "lib.rs").is_file()):
+                parts.pop()
+            found[".".join([crate.name, *parts])] = rules.Place(crate.name, ".".join([code, *parts]))
+    return found
+
+
 def read(root: Path, cargo: Cargo | None = None) -> Workspace:
-    """The workspace at `root`, its crates, and the edges between them."""
+    """The workspace at `root`, its crates, the edges between them, the rules
+    they keep and the proofs of those, and each library's surface."""
     cargo = cargo or Cargo()
     meta = cargo.metadata(root)
+    workspace = _declared(root, meta)
+    if any(crate.library for crate in workspace.items.values()):
+        cargo.reader(root)
+    for crate in workspace.items.values():
+        crate.surface = (cargo.public_api(root, crate.name, crate.lib_name, Path(meta["target_directory"]))
+                         if crate.library else [])
+    return workspace
+
+
+def declared(root: Path, cargo: Cargo | None = None) -> Workspace:
+    """The workspace as `read` gives it but for the surfaces, which take a build."""
+    return _declared(root, (cargo or Cargo()).metadata(root))
+
+
+def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
     tool = ((meta.get("metadata") or {}).get("pubdep")) or {}
     workspace = Workspace(root, tool.get("name") or root.name, list(tool.get("tier0_primitives", [])), {})
     packages = {package["id"]: package for package in meta["packages"]}
@@ -177,11 +215,9 @@ def read(root: Path, cargo: Cargo | None = None) -> Workspace:
                 crate.third_party[f"{ECOSYSTEM}:{used['name']}"] = used["version"]
             else:
                 crate.unresolved.append(used["name"])  # a path or git crate with no slice
-    if any(crate.library for crate in workspace.items.values()):
-        cargo.reader(root)
-    for crate in workspace.items.values():
-        crate.surface = (cargo.public_api(root, crate.name, crate.lib_name, Path(meta["target_directory"]))
-                         if crate.library else [])
+    workspace.rules = rules.read(root, tool.get("features", ["tests/features"]), places(workspace))
+    workspace.proofs, wrong = proofs.read(root, tool, workspace.rules)
+    workspace.problems += workspace.rules.problems + wrong
     return workspace
 
 
@@ -191,7 +227,7 @@ def _pattern(pattern: str) -> str:
     return f"{pattern}/*" if pattern == "**" or pattern.endswith("/**") else pattern
 
 
-def _tests(crate: Crate, root: Path) -> list[str]:
+def tests(crate: Crate, root: Path) -> list[str]:
     found = {path for pattern in crate.tests for path in crate.directory.glob(_pattern(pattern)) if path.is_file()}
     return sorted(_rel(root, path) for path in found)
 
@@ -239,19 +275,20 @@ def computed(workspace: Workspace) -> dict[str, Any]:
 
     out = {}
     for name, crate in workspace.items.items():
-        tests = _tests(crate, root)
+        vectors = tests(crate, root)
+        said, listed = proofs.speaking(workspace.rules, workspace.proofs, name)
         spec = crate.directory / crate.spec if crate.spec else None
         entry = {
             "tier": crate.tier,
             "uses": sorted(crate.uses),
             "third_party": sorted(crate.third_party),
-            "tests": tests,
+            "tests": vectors,
             "source": ids.source_id(_source_files(crate, root)),
             "implementation": implementation(name),
             "interface": ids.interface_id({"rust": crate.surface or []}),
-            "behaviour": ids.behaviour_id({path: (root / path).read_bytes() for path in tests}),
+            "behaviour": ids.behaviour_id({path: (root / path).read_bytes() for path in vectors} | said),
             "contract": ids.contract_id(spec.read_bytes() if spec and spec.is_file() else None),
-        }
+        } | listed
         if crate.unresolved:
             entry["unresolved"] = sorted(crate.unresolved)
         out[name] = entry

@@ -9,8 +9,8 @@
     pubdep classify REF      each item that changed since REF, and the class of its change
 
 `items` works on the Python package or Rust workspace in the working
-directory, or --root; `rules` and `classify` on a Python package. Exit codes:
-0 done, 1 the check found problems, 2 a usage error.
+directory, or --root, and so does `rules`; `classify` on a Python package. Exit
+codes: 0 done, 1 the check found problems, 2 a usage error.
 """
 
 from __future__ import annotations
@@ -77,13 +77,20 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _rules(root: Path, check: bool) -> int:
+    package: python.Package | rust.Workspace
     if rust.is_workspace(root):
-        print("pubdep: rules are read for Python packages; a Rust workspace has none yet", file=sys.stderr)
-        return 1
-    package = python.read(root)
+        try:
+            package = rust.declared(root)
+        except rust.CargoFailed as failed:
+            print(f"pubdep: {failed}", file=sys.stderr)
+            return 1
+        tested = {name for name, crate in package.items.items() if rust.tests(crate, root)}
+    else:
+        package = python.read(root)
+        tested = {name for name, item in package.items.items() if item.tests}
     found = list(package.rules.problems)
     if check:
-        found += unproven(package.rules, root, package.name)
+        found += unproven(package.rules, root)
         if not found:
             print(f"{len(package.rules.named)} rules, each run by its scenarios")
     else:
@@ -91,8 +98,9 @@ def _rules(root: Path, check: bool) -> int:
             print(f"{rule.id}  {rule.name}  ({rule.where})")
             for proof in package.proofs:
                 if proof.rule == rule.id:
-                    print(f"  proved by {proof.theorem}  ({proof.where})")
-        kept = {rule.item for rule in package.rules.named} | {item.name for item in package.items.values() if item.tests}
+                    said = {"proofs": "proved", "models": "checked"}[proof.kind]
+                    print(f"  {said} by {proof.name}  ({proof.where})")
+        kept = {rule.item for rule in package.rules.named} | tested
         for title, lines in (("rules without an id", package.rules.unnamed),
                              ("items with no rule and no test of their own", sorted(package.items.keys() - kept))):
             if lines:
