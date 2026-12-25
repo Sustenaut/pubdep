@@ -20,6 +20,7 @@ a package that uses this one can read it. For each item:
 | `uses` | items it uses: its own package's by name, other packages' as `package:item` |
 | `third_party` | other packages it imports, as `pypi:name` |
 | `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: what the item promises to do. `rules` is there only when it has some |
+| `proofs` | the theorems that prove its rules, by rule, counted in `behaviour` too; there only when it has some |
 | `contract` | its SPEC's id, or null when it has none |
 | `source` | its module's id |
 | `implementation` | its source and everything it uses, with third-party versions |
@@ -96,8 +97,9 @@ The proofs are the `.lean` files under `proofs`, or the directories
 `[tool.pubdep] proofs` lists.
 
 pubdep reads what a theorem claims. Whether it holds is Lean's to say, and
-whether it says what the rule says is for a person to read. A proof is no part
-of an item's ids, unless its file is the item's SPEC.
+whether it says what the rule says is for a person to read. A proof is part of
+what the item promises, as a scenario is: one that goes or is renamed changes the
+item's `behaviour`, and one that moves to another file does not.
 
 ### A Rust workspace
 

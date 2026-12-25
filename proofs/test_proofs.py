@@ -38,6 +38,7 @@ def _axioms(seen: dict) -> None:
     said = _lean("--stdin", text=f"{CLASSES.read_text(encoding='utf-8')}\n{asked}")
     says = re.findall(r"'Classes\.(\S+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", said)
     assert theorems and sorted(theorem for theorem, _ in says) == theorems, said
+    seen["gaps"] = re.findall(r"declaration uses .sorry.*", said)
     seen["axioms"] = {theorem: set(re.split(r",\s*", axioms)) if axioms else set() for theorem, axioms in says}
 
 
@@ -45,6 +46,11 @@ def _axioms(seen: dict) -> None:
 def _standard(seen: dict) -> None:
     more = {theorem: sorted(axioms - STANDARD) for theorem, axioms in seen["axioms"].items() if axioms - STANDARD}
     assert not more, f"these rest on more: {more}"
+
+
+@then("Lean warns of no gap in the file, in a theorem that names no rule either")
+def _whole(seen: dict) -> None:
+    assert not seen["gaps"], seen["gaps"]
 
 
 @when(parsers.parse('Lean prints the classes as "{what}"'))

@@ -30,6 +30,11 @@ def _commit(root: Path) -> None:
     _git(root, "commit", "-q", "-m", "a commit")
 
 
+@given("the copy is committed again with its record")
+def committed_again(pubtest_ctx):
+    _commit(pubtest_ctx.copy)
+
+
 def _module(text: str) -> str:
     """A module of one-line definitions; ` ; ` parts them."""
     return "\n".join(text.split(" ; ")) + "\n"

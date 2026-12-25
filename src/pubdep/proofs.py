@@ -10,6 +10,9 @@ It may name several, and several theorems may name one. The id has to be a
 rule's (rules.py), so a proof whose rule is gone is found out, as a rule whose
 scenarios are gone is.
 
+A rule's proofs are part of its item's `behaviour`, by their names: one that goes
+or is renamed changes it, one that moves to another file does not.
+
 This reads the claim and nothing more. Lean says whether the theorem holds, and
 a person whether it says what the rule does.
 """

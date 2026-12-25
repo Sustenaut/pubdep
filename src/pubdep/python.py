@@ -292,6 +292,11 @@ def computed(package: Package) -> dict[str, Any]:
     for name, item in package.items.items():
         tests = {path: (package.root / path).read_bytes() for path in item.tests}
         kept = {rule.id: rule.text for rule in package.rules.named if rule.item == name}
+        proven = {rule: sorted(proof.theorem for proof in package.proofs if proof.rule == rule) for rule in kept}
+        proven = {rule: theorems for rule, theorems in sorted(proven.items()) if theorems}
+        # What speaks for the item: its vectors, its rules, and the theorems that prove them.
+        speaks = tests | {f"rule:{rule}": text for rule, text in kept.items()}
+        speaks |= {f"proof:{rule}": json.dumps(theorems, ensure_ascii=False).encode() for rule, theorems in proven.items()}
         spec = package.root / item.spec if item.spec else None
         entry = {
             "tier": item.tier,
@@ -301,11 +306,13 @@ def computed(package: Package) -> dict[str, Any]:
             "source": source(item),
             "implementation": implementation(name),
             "interface": ids.interface_id(ids.python_surface(item.module.read_text(encoding="utf-8"))),
-            "behaviour": ids.behaviour_id(tests | {f"rule:{rule}": text for rule, text in kept.items()}),
+            "behaviour": ids.behaviour_id(speaks),
             "contract": ids.contract_id(spec.read_bytes() if spec and spec.is_file() else None),
         }
         if kept:
             entry["rules"] = sorted(kept)
+        if proven:
+            entry["proofs"] = proven
         if item.unresolved:
             entry["unresolved"] = sorted(item.unresolved)
         out[name] = entry

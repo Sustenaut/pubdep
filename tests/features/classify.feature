@@ -54,7 +54,7 @@ Feature: The class of a change
       Then the result's "code" is "below"
 
   @rule:classes.unknown
-  Rule: When code moves that nothing speaks for, no class says what it did
+  Rule: Code that moves where nothing speaks for it is unknown, unless the interface broke
 
     Scenario Outline: Its rules and vectors are <behaviour>
       When I class the changes whose code is "below, own" and behaviour is "<behaviour>"
@@ -247,6 +247,21 @@ Feature: The class of a change
         """
         promise: what it promises moved, and no output is known to have
           tool  (rules gone)
+        """
+
+    Scenario: A proof that went without the code is named as gone
+      Given the copy's "proofs/Tool.lean" reads:
+        """
+        /-- @rule:tool.runs -/
+        theorem it_runs : 1 = 1 := rfl
+        """
+      And the copy is committed again with its record
+      And "proofs/Tool.lean" is removed from the copy
+      When I run classify on the copy since "HEAD"
+      Then the result is:
+        """
+        promise: what it promises moved, and no output is known to have
+          tool  (behaviour, proof gone)
         """
 
     Scenario: Nothing to say

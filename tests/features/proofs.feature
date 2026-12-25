@@ -38,12 +38,6 @@ Feature: The proofs of the rules
           __init__
         """
 
-    Scenario: A proof is no part of what the record holds
-      Given the copy's record is written
-      And "proofs/Tool.lean" is removed from the copy
-      When I check the copy's items
-      Then the result is "[]"
-
     Scenario: A rule that is gone leaves its proof named
       Given "tests/features/tool.feature" is removed from the copy
       When I check the copy's items
@@ -60,6 +54,36 @@ Feature: The proofs of the rules
         | A second id no rule has   | It cuts         | @rule:core.is It cuts | proofs/Tool.lean:5: it_cuts proves no rule there is: 'core.is'      |
         | An id on a definition     | A tool.         | @rule:tool.cuts      | proofs/Tool.lean:1: @rule:tool.cuts is not in the doc comment of a theorem |
         | An id in a plain comment  | /-- @rule       | /- @rule             | proofs/Tool.lean:4: @rule:tool.cuts is not in the doc comment of a theorem |
+
+  @rule:python.proofs
+  Rule: A proof is part of the behaviour of its rule's item
+
+    Scenario: The record names it
+      When I work out the copy's record
+      Then the result's "items.tool.proofs" is "{'tool.cuts': ['it_cuts']}"
+
+    Scenario Outline: <what> changes the behaviour of the rule's item alone
+      Given the copy's record is written
+      And "proofs/Tool.lean" has "<old>" replaced by "<new>" in the copy
+      When I compare the copy's ids with its record
+      Then the result is "__init__: same, core: same, tool: behaviour"
+
+      Examples:
+        | what               | old              | new               |
+        | A proof that goes  | @rule:tool.cuts  | Nothing.          |
+        | A theorem's name   | theorem it_cuts  | theorem it_saws   |
+
+    Scenario: How it is proved changes nothing
+      Given the copy's record is written
+      And "proofs/Tool.lean" has ":= rfl" replaced by ":= by decide" in the copy
+      When I check the copy's items
+      Then the result is "[]"
+
+    Scenario: Moving a proof to another file changes nothing
+      Given the copy's record is written
+      And the copy's "proofs/Tool.lean" is moved to "proofs/cuts/Tool.lean"
+      When I check the copy's items
+      Then the result is "[]"
 
   @rule:proofs.where
   Rule: Proofs are read where the package keeps them

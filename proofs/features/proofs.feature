@@ -7,6 +7,7 @@ Feature: The classes are proved, and the Python is what Lean prints
   Scenario: Every theorem that names a rule rests on Lean's own axioms alone
     When Lean is asked what each theorem that names a rule rests on
     Then each rests on nothing but propext, Classical.choice and Quot.sound
+    And Lean warns of no gap in the file, in a theorem that names no rule either
 
   Scenario Outline: <file> is what Lean prints
     When Lean prints the classes as "<what>"
