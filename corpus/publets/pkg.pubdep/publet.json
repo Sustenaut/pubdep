@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.1.0 is released as v0.1.0 from commit 1afea8f0677e8a7f39beac0477b6f462a4397328.",
+      "content": "pubdep 0.1.1 is released as v0.1.1 from commit f022bf241cbb0a801095884268e22e4a92bb46e5.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.1.0",
+            "0.1.1",
             "",
             "",
-            "v0.1.0",
-            "1afea8f0677e8a7f39beac0477b6f462a4397328"
+            "v0.1.1",
+            "f022bf241cbb0a801095884268e22e4a92bb46e5"
           ]
         ]
       },
-      "scope": "the published release v0.1.0 of pubdep",
+      "scope": "the published release v0.1.1 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "1afea8f0677e8a7f39beac0477b6f462a4397328"
+          "revision": "f022bf241cbb0a801095884268e22e4a92bb46e5"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.1.0 was released on 2026-12-19 from commit 1afea8f0677e8a7f39beac0477b6f462a4397328 with these changes.",
+      "content": "pubdep 0.1.1 was released on 2026-12-25 from commit f022bf241cbb0a801095884268e22e4a92bb46e5 with these changes.",
       "data": {
         "columns": [
           {
@@ -57,24 +57,102 @@
         ],
         "rows": [
           [
+            "internal",
+            "The links from functions to the tests that ran them, added since 0.1.0 and never released, move to pubtest"
+          ],
+          [
             "added",
-            "pubdep 0.1: items as the unit of dependency: `pubdep items` writes and checks each package's items.json record (format 2, the ids pubbase's ids item follows), for Python and Rust packages"
+            "The tag `@rule:ITEM.SLUG` gives a Gherkin Rule an id and makes it part of its item's behaviour, whatever its layout or file; the record names an item's rules. `pubdep rules` lists them, and `pubdep rules --check` fails when a traced run shows none of a rule's scenarios running its item"
+          ],
+          [
+            "internal",
+            "pubdep's own rules have ids, which CI holds against a traced run of its suite"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.1.0 of pubdep",
+      "scope": "the published release v0.1.1 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "1afea8f0677e8a7f39beac0477b6f462a4397328"
+          "revision": "f022bf241cbb0a801095884268e22e4a92bb46e5"
+        }
+      ]
+    },
+    "security": {
+      "class": "archival",
+      "content": "pubdep 0.1.1 passed these security checks before release on 2026-12-25.",
+      "data": {
+        "columns": [
+          {
+            "name": "kind"
+          },
+          {
+            "name": "name"
+          },
+          {
+            "name": "command"
+          },
+          {
+            "name": "tool"
+          },
+          {
+            "name": "result"
+          }
+        ],
+        "rows": [
+          [
+            "approval",
+            "approved_by",
+            "",
+            "",
+            "schryer"
+          ],
+          [
+            "approval",
+            "approval",
+            "",
+            "",
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/51696494205"
+          ],
+          [
+            "approval",
+            "approved_plan",
+            "",
+            "",
+            "bacd79d002496e435fe66a2f5856f298457f52f8d05841ba8c9f084a9b08f2f4"
+          ],
+          [
+            "approval",
+            "approved_sha",
+            "",
+            "",
+            "f022bf241cbb0a801095884268e22e4a92bb46e5"
+          ],
+          [
+            "approval",
+            "cut_sha",
+            "",
+            "",
+            "f022bf241cbb0a801095884268e22e4a92bb46e5"
+          ]
+        ]
+      },
+      "depends": [
+        "#identity"
+      ],
+      "scope": "the published release v0.1.1 of pubdep",
+      "sources": [
+        {
+          "ref": "pubdep",
+          "revision": "f022bf241cbb0a801095884268e22e4a92bb46e5"
         }
       ]
     }
   },
-  "created": "2026-12-19T00:00:00Z",
+  "created": "2026-12-25T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
@@ -89,6 +167,14 @@
       "items": [
         {
           "ref": "#release"
+        }
+      ]
+    },
+    {
+      "heading": "Security",
+      "items": [
+        {
+          "ref": "#security"
         }
       ]
     }
