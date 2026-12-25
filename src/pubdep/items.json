@@ -13,10 +13,14 @@
       "uses": []
     },
     "__main__": {
-      "behaviour": null,
+      "behaviour": "24a739efea2d5c385355d47df7bec5dc6c0eab3eae0c10b864874dfc2121a640",
       "contract": null,
       "implementation": "35b5c8a8f3335cdb24eb109019958a52fc234a28fe9bff3367232577896c4858",
       "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
+      "rules": [
+        "__main__.items",
+        "__main__.rules"
+      ],
       "source": "05163a7c5c0f590e6f48c0b6382eb74e9b7c152e139305581a802419cc537b68",
       "tests": [],
       "third_party": [],
@@ -28,10 +32,17 @@
       ]
     },
     "python": {
-      "behaviour": null,
+      "behaviour": "f79b6c8b7f0181132f8c8e1cd58e46ca0634d611990b4c5fde9f93d57e0a44a4",
       "contract": null,
       "implementation": "7ed7dac9877aaf25f00df7e4a91b0562e78656383734c7cdc5b67e6f56e4af1c",
       "interface": "951fe87155a8ac26e70eb07d2a7b75981a608867fe974e69ec8c4ce10e43d1ce",
+      "rules": [
+        "python.current",
+        "python.ids",
+        "python.no-cycles",
+        "python.tiers",
+        "python.uses"
+      ],
       "source": "ec948c6b768bb839a1979147b336ece811939c71102bfef778ba04fd35e194e8",
       "tests": [],
       "third_party": [],
@@ -42,10 +53,15 @@
       ]
     },
     "rules": {
-      "behaviour": null,
+      "behaviour": "02af1383709b2d999fbcbada423609c6e9ca78a8f5ba0ce06eb5375baf98058a",
       "contract": null,
       "implementation": "33bc8fa2a34cbf10ac77192fa60db4d73d61b136751c8ec27c4ed872a0430605",
       "interface": "055bee52df2e4ced4580e3107b95f04dba63d93d7f0ff278b47f4e4091e01a31",
+      "rules": [
+        "rules.behaviour",
+        "rules.borne-out",
+        "rules.ids"
+      ],
       "source": "d7727bfd9d34d2ed3fa95bf405643d1b50b974140d4916bccfcdf9eed7601f67",
       "tests": [],
       "third_party": [
@@ -55,10 +71,18 @@
       "uses": []
     },
     "rust": {
-      "behaviour": null,
+      "behaviour": "4fb0eabd808649d1a6e6e13b8275890bc23ecc61e294722a50b2a9838db89642",
       "contract": null,
       "implementation": "53d009b8a33660f9dd94641038bcc358e4a27cef7074e6471c254ca02bbe2a9c",
       "interface": "c65319de9cc00a4c5494706693a4d66fd93c2f83cece0f3b6e50c93a98e89009",
+      "rules": [
+        "rust.declared",
+        "rust.interface",
+        "rust.slices",
+        "rust.source",
+        "rust.tiers",
+        "rust.uses"
+      ],
       "source": "44c1cd939b46bb77bf3b6696275242ea9dcd1920d046c2fa65a5ddbca10f34f0",
       "tests": [],
       "third_party": [
