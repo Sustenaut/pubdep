@@ -131,6 +131,7 @@ pubdep items --write    # write the record
 pubdep items --check    # fail when it is out of date or a rule fails
 pubdep rules            # each rule with an id, and what has none
 pubdep rules --check    # fail unless a traced run bears the rules out
+pubdep classify REF     # each item that changed since REF, and the class of its change
 ```
 
 The check fails when the record is out of date, an item has no tier, uses an
@@ -150,8 +151,38 @@ a bare `import pubbase` to the package's `__init__` item if its record has one,
 otherwise to every item its `__init__` re-exports, since `pubbase.name` may
 reach any of them.
 
-The used-items lock, change classes and the blast radius come in later
-releases.
+### The class of a change
+
+`pubdep classify main` compares each item's record with the one git has where
+HEAD left `main`, and says what kind of change it is. The first that applies:
+
+| Class | What moved |
+|---|---|
+| `interface-break` | a public name is gone, or no longer takes or gives what it did; the module is gone |
+| `output-change` | code, and the rules or vectors with it |
+| `unknown` | code, of an item with no rule or vector to say what it does, before or after |
+| `additive` | the interface only gained; a new module |
+| `promise` | rules, vectors, SPEC or tier, with no output known to change |
+| `implementation-only` | the item's own code, and nothing it promises |
+| `dependency-only` | only what it uses, a third-party version included |
+
+```
+output-change: its code or what it uses moved, and so did its rules or vectors
+  rates  (source, behaviour)
+dependency-only: only what it uses moved
+  invoice  (uses)
+```
+
+It reports and decides nothing. The last two classes say that no promise was
+edited, so they mean the outputs are the same only with a passing suite, and
+only as far as the item's rules go. An interface is read strictly: a changed
+annotation, or a new field on a dataclass, is a break. `--json` gives the same
+for a program. Python packages only, and the record must be committed.
+
+The rules are written and proved in Lean ([proofs/](proofs/README.md)), and
+`src/pubdep/classes.py` is printed from them.
+
+The used-items lock and the blast radius come in later releases.
 
 ## Development
 
@@ -161,6 +192,7 @@ make functional  # the Gherkin suite, with coverage
 make links       # the same, then link each function to its tests (pubtest)
 make rules       # the same, then hold each rule's id against the run
 make retest      # the tests for what changed since
+make proofs      # the Lean proofs (proofs/README.md)
 ./pubrules sync --check
 ```
 

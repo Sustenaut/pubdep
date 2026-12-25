@@ -1,0 +1,163 @@
+Feature: The class of a change
+  `pubdep classify REF` compares each item with what it was where HEAD left
+  REF, and says what kind of change it is. The rules that decide are written in
+  Lean (proofs/Classes.lean), where they are proved, and printed as Python.
+
+  Background:
+    Given a copy of the fixture "sample"
+    And the copy's "tests/features/tool.feature" reads:
+      """
+      Feature: Tool
+
+        @rule:tool.runs
+        Rule: It runs
+
+          Scenario: Once
+            When I run it
+            Then it is true
+      """
+    And the copy is committed with its record
+
+  @rule:classes.table
+  Rule: The first rule that applies decides, as Lean says for every change there is
+
+    Scenario: Python gives every change the class Lean gives it
+      When I class every change of "vectors/classes.json"
+      Then the result is "72 changes, 0 classed otherwise"
+
+  @rule:change.classes
+  Rule: Each item's change is classed by what moved in it
+
+    Scenario Outline: <what>
+      Given "<path>" has "<old>" replaced by "<new>" in the copy
+      When I classify the copy since "main"
+      Then the result is "<classes>"
+
+      Examples: code
+        | what                                          | path                | old           | new                  | classes                                    |
+        | A body, where the item has rules              | src/sample/tool.py  | same(1, 1)    | same(2, 2)           | tool: implementation-only                  |
+        | A body, and an item that uses it              | src/sample/core.py  | canonical(a) == | canonical(a) is not None and canonical(a) == | core: implementation-only, tool: dependency-only |
+        | A module nothing speaks for                   | src/sample/__init__.py | Sample.    | A sample.            | __init__: unknown                          |
+
+      Examples: promises
+        | what                                          | path                | old           | new                  | classes                                    |
+        | A rule, its code as it was                    | tests/features/tool.feature | it is true | it is false     | tool: promise                              |
+        | The first rule of an item, its code as it was | tests/features/tool.feature | tool.runs  | __init__.runs   | __init__: promise, tool: promise           |
+        | A SPEC                                        | SPEC.md             | compares      | will compare         | core: promise                              |
+        | A tier                                        | pyproject.toml      | tier = 0      | tier = 1             | core: promise                              |
+
+    Scenario: Code and a rule together are an output change
+      Given "src/sample/tool.py" has "same(1, 1)" replaced by "same(1, 2)" in the copy
+      And "tests/features/tool.feature" has "it is true" replaced by "it is false" in the copy
+      When I classify the copy since "main"
+      Then the result is "tool: output-change"
+
+    Scenario: Code that moves with an item's first rule is unknown, for nothing says what it did
+      Given "src/sample/__init__.py" has "Sample." replaced by "A sample." in the copy
+      And "tests/features/tool.feature" has "tool.runs" replaced by "__init__.runs" in the copy
+      When I classify the copy since "main"
+      Then the result is "__init__: unknown, tool: promise"
+
+    Scenario: A third-party package at another version moves only what uses it
+      Given the copy's committed record has "coverage" at another version
+      When I classify the copy since "main"
+      Then the result is "tool: dependency-only"
+
+    Scenario: A new module is an addition
+      Given the copy's "src/sample/more.py" reads:
+        """
+        MORE = 1
+        """
+      When I classify the copy since "main"
+      Then the result is "more: additive"
+
+    Scenario: A module that is gone breaks its users
+      Given "src/sample/tool.py" is removed from the copy
+      And "tests/features/tool.feature" is removed from the copy
+      When I classify the copy since "main"
+      Then the result is "tool: interface-break"
+
+    Scenario: A copy as it was committed has no change
+      When I classify the copy since "main"
+      Then the result is ""
+
+  @rule:change.interface
+  Rule: An interface only gained when everything that used it still can
+
+    Scenario Outline: <old> becoming <new> is <class>
+      Given the module "src/sample/api.py" of the copy was committed as "<old>" and is now "<new>"
+      When I classify the copy since "main"
+      Then the result is "api: <class>"
+
+      Examples: it gained
+        | old                                | new                                           | class    |
+        | def f(a): ...                      | def f(a): ... ; def g(): ...                  | additive |
+        | def f(a): ...                      | def f(a, b=1): ...                            | additive |
+        | def f(a): ...                      | def f(a, *, b=1): ...                         | additive |
+        | def f(a): ...                      | def f(a, *rest, **named): ...                 | additive |
+        | class C: a = 1                     | class C: a = 1; b = 2                         | additive |
+
+      Examples: something was lost
+        | old                                | new                                           | class           |
+        | def f(a): ...                      | def g(a): ...                                 | interface-break |
+        | def f(a): ...                      | def f(a, b): ...                              | interface-break |
+        | def f(a, b=1): ...                 | def f(a, c=1, b=1): ...                       | interface-break |
+        | def f(a, b): ...                   | def f(b, a): ...                              | interface-break |
+        | def f(a, b=1): ...                 | def f(a, b): ...                              | interface-break |
+        | def f(a, *rest): ...               | def f(a, b=1, *rest): ...                     | interface-break |
+        | def f(a, **named): ...             | def f(a, *, b=1, **named): ...                | interface-break |
+        | def f(a: int): ...                 | def f(a: str): ...                            | interface-break |
+        | def f() -> int: ...                | def f() -> str: ...                           | interface-break |
+        | class C: a = 1                     | class C: b = 1                                | interface-break |
+        | class C(Protocol): a = 1           | class C(Protocol): a = 1; b = 2               | interface-break |
+        | F: int = 1                         | def F(): ...                                  | interface-break |
+
+  @rule:change.base
+  Rule: The comparison is with the commit HEAD left the reference at, whole
+
+    Scenario: What the reference gained since is not taken for a loss
+      Given the copy's branch "main" gains the module "src/sample/later.py" after HEAD left it
+      When I classify the copy since "main"
+      Then the result is ""
+
+    Scenario Outline: <ref> is refused
+      Given the copy's branch "bare" has no record
+      When I run classify on the copy since "<ref>"
+      Then the result includes "<said>"
+      And the result includes "exit 1"
+
+      Examples:
+        | ref          | said                                    |
+        | nowhere      | git has no commit that nowhere and HEAD share |
+        | --output=out | git has no commit that --output=out and HEAD share |
+        | bare         | src/sample/items.json is not in         |
+
+  @rule:__main__.classify
+  Rule: The report groups the items by class, worst first, and says what moved
+
+    Scenario: What a person reads
+      Given "src/sample/core.py" has "(a, b)" replaced by "(a)" in the copy
+      When I run classify on the copy since "main"
+      Then the result is:
+        """
+        interface-break: its interface lost or changed something
+          core  (source, interface): same
+        dependency-only: only what it uses moved
+          tool  (uses)
+        """
+
+    Scenario: What a program reads
+      Given "src/sample/tool.py" has "same(1, 1)" replaced by "same(2, 2)" in the copy
+      When I run classify on the copy since "main" as JSON
+      Then the result's "0.class" is "implementation-only"
+      And the result's "0.item" is "tool"
+
+    Scenario: Nothing to say
+      When I run classify on the copy since "main"
+      Then the result is "no item changed since main"
+
+    Scenario: A Rust workspace has none yet
+      Given a copy of the fixture "workspace"
+      When I run classify on the copy since "main"
+      Then the result includes "changes are classified for Python packages"
+      And the result includes "exit 1"

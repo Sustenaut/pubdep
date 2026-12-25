@@ -13,23 +13,64 @@
       "uses": []
     },
     "__main__": {
-      "behaviour": "24a739efea2d5c385355d47df7bec5dc6c0eab3eae0c10b864874dfc2121a640",
+      "behaviour": "fc8086655eef4ad3aaf04c6475310debd2c6f74183aa85096321fac2615f2fa5",
       "contract": null,
-      "implementation": "35b5c8a8f3335cdb24eb109019958a52fc234a28fe9bff3367232577896c4858",
+      "implementation": "20693a673b81c92da566a8f421f552902dc6c437f81e715f602f2eaeaeb5622a",
       "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
       "rules": [
+        "__main__.classify",
         "__main__.items",
         "__main__.rules"
       ],
-      "source": "05163a7c5c0f590e6f48c0b6382eb74e9b7c152e139305581a802419cc537b68",
+      "source": "704c3c874bfd338e150366a098e9a33930d9943a321692fa5ae3972c877f200e",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
+        "change",
+        "classes",
         "python",
         "rules",
         "rust"
       ]
+    },
+    "change": {
+      "behaviour": "aff661055f16385b4404af63427eaa68740d4324c1b5b580973ba7300009e10d",
+      "contract": null,
+      "implementation": "49f5233eca7d615a4f7ecea720e26cd5bb796a6220f0ad2049a2fa89779445ae",
+      "interface": "eceb92ac52c0e2ee2e8ddb8a613a4d97b027bdec714ec4f339d0c98252c85e75",
+      "rules": [
+        "change.base",
+        "change.classes",
+        "change.interface"
+      ],
+      "source": "e91797e48813f2bd85870ac80c2ebd1df9369c131f8ab644ec829e0823b45c1c",
+      "tests": [],
+      "third_party": [
+        "pypi:pubint"
+      ],
+      "tier": 2,
+      "uses": [
+        "classes",
+        "pubbase:ids",
+        "python"
+      ]
+    },
+    "classes": {
+      "behaviour": "12568514b9ef723b3709e376504ea257addbec78bbcfe0eecb8430ca24e16bf8",
+      "contract": "c03264dd0c3079127c338b960310200e38e541d20e00a4aca5f40482402fed55",
+      "implementation": "713e2e3b4bef800f00fc8c4ab45bf213048ea0fd4edca1df13203f64360f5027",
+      "interface": "74dc8f7cacf733611ab0e177243f4a4f1c91feaada92db9d3912e7401fd20983",
+      "rules": [
+        "classes.table"
+      ],
+      "source": "8ae3048ce88d3edde102359be77602ffcf4a55a42fb362250f07222c767542d4",
+      "tests": [
+        "tests/vectors/classes.json"
+      ],
+      "third_party": [],
+      "tier": 2,
+      "uses": []
     },
     "python": {
       "behaviour": "f79b6c8b7f0181132f8c8e1cd58e46ca0634d611990b4c5fde9f93d57e0a44a4",

@@ -31,6 +31,11 @@ pubdep = ["items.json"]
 [tool.pubdep]
 tier = 2
 
+# Printed from Lean, which is what it promises; its vectors are every change there is.
+[tool.pubdep.items.classes]
+spec = "proofs/Classes.lean"
+tests = ["tests/vectors/classes.json"]
+
 # The items record is made from the code, so an edit to it asks for no test.
 [tool.pubtest]
 derived = ["src/pubdep/items.json"]
