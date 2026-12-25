@@ -158,6 +158,9 @@ releases.
 ```sh
 make venv        # .venv, hash-locked from tests/requirements.lock
 make functional  # the Gherkin suite, with coverage
+make links       # the same, then link each function to its tests (pubtest)
+make rules       # the same, then hold each rule's id against the run
+make retest      # the tests for what changed since
 ./pubrules sync --check
 ```
 

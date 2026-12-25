@@ -30,6 +30,7 @@ Feature: The rules an item keeps
             When the sun is out
       """
 
+  @rule:rules.behaviour
   Rule: A rule is part of its item's behaviour, by what it says
 
     Scenario: The record names the rule
@@ -82,6 +83,7 @@ Feature: The rules an item keeps
       When I work out the copy's record
       Then the result's "items.tool.rules" is "['tool.cuts']"
 
+  @rule:rules.ids
   Rule: An id names one rule of one item that exists
 
     Scenario Outline: <what> is refused
@@ -106,6 +108,7 @@ Feature: The rules an item keeps
       When I list the copy's rules
       Then the result includes "tool.cuts"
 
+  @rule:__main__.rules
   Rule: The listing shows what still has no id
 
     Scenario: Rules, rules without an id, and items nothing speaks for
@@ -125,6 +128,7 @@ Feature: The rules an item keeps
       Then the result includes "rules are read for Python packages"
       And the result includes "exit 1"
 
+  @rule:rules.borne-out
   Rule: A traced run has to bear a rule out
 
     Scenario Outline: <what>

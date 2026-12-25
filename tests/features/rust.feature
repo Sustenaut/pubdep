@@ -6,122 +6,140 @@ Feature: A Rust workspace's items record
   renders, all run through integrations (local.tools). The root items.json is the union of
   each crate's slice, which the crate ships beside its manifest (spec R3).
 
-  Scenario: Crates use the workspace's crates and other workspaces' crates by their slices
-    Given a copy of the fixture "workspace"
-    When I work out the copy's record
-    Then the result's "items.sample-core.uses" is "['fleet:fleet-crate']"
-    And the result's "items.sample-core.tier" is "0"
-    And the result's "items.sample-tool.uses" is "['sample-core']"
-    And the result's "items.sample-tool.tier" is "2"
-    And the result's "package.ecosystem" is "crates"
+  @rule:rust.uses
+  Rule: A crate uses the crates it depends on, those of another workspace by their slice
 
-  Scenario: A library's interface is its public surface, sorted
-    Given a copy of the fixture "workspace"
-    When I compare the copy's "sample-core" interface with the surface "pub fn sample_core::double(u32) -> u32 | pub mod sample_core"
-    Then the result is "same"
+    Scenario: Crates use the workspace's crates and other workspaces' crates by their slices
+      Given a copy of the fixture "workspace"
+      When I work out the copy's record
+      Then the result's "items.sample-core.uses" is "['fleet:fleet-crate']"
+      And the result's "items.sample-core.tier" is "0"
+      And the result's "items.sample-tool.uses" is "['sample-core']"
+      And the result's "items.sample-tool.tier" is "2"
+      And the result's "package.ecosystem" is "crates"
 
-  Scenario: A binary's interface is the empty surface
-    Given a copy of the fixture "workspace"
-    When I compare the copy's "sample-tool" interface with the surface ""
-    Then the result is "same"
+    Scenario: A path crate with no slice is named, never hashed as nothing
+      Given a copy of the fixture "workspace"
+      And "fleet/items.json" is removed from the copy
+      When I check the copy's items
+      Then the result includes "item sample-core depends on fleet-crate, which pubdep cannot place: a path or git crate needs its items.json slice"
 
-  Scenario: A change inside a crate moves its source and the implementation of the crates above it
-    Given a copy of the fixture "workspace"
-    And the copy's record is written
-    And "crates/core/src/lib.rs" has "fleet_crate::add(x, x)" replaced by "x * 2" in the copy
-    When I compare the copy's ids with its record
-    Then the result is "sample-core: source, implementation, sample-tool: implementation"
+    Scenario: A slice whose tier is not a number from 0 to 4 is named
+      Given a copy of the fixture "workspace"
+      And "fleet/items.json" has ": 0" replaced by ": true" in the copy
+      When I check the copy's items
+      Then the result includes "item sample-core uses fleet:fleet-crate, whose slice gives no tier from 0 to 4"
 
-  Scenario: A dependency's version requirement is no change of source
-    Given a copy of the fixture "workspace"
-    And the copy's record is written
-    And "crates/core/Cargo.toml" has "version = '0.3.0' }" replaced by "version = '0.3' }" in the copy
-    When I compare the copy's ids with its record
-    Then the result is "sample-core: same, sample-tool: same"
+  @rule:rust.interface
+  Rule: A crate's interface is its public surface, read one way on every machine
 
-  Scenario: A copy with no records is out of date
-    Given a copy of the fixture "workspace"
-    When I check the copy's items
-    Then the result includes "items.json is out of date: run `pubdep items --write`"
-    And the result includes "crates/core/items.json is out of date: run `pubdep items --write`"
+    Scenario: A library's interface is its public surface, sorted
+      Given a copy of the fixture "workspace"
+      When I compare the copy's "sample-core" interface with the surface "pub fn sample_core::double(u32) -> u32 | pub mod sample_core"
+      Then the result is "same"
 
-  Scenario: Written, the root record and each crate's slice are current
-    Given a copy of the fixture "workspace"
-    And the copy's record is written
-    When I check the copy's items
-    Then the result is "[]"
+    Scenario: A binary's interface is the empty surface
+      Given a copy of the fixture "workspace"
+      When I compare the copy's "sample-tool" interface with the surface ""
+      Then the result is "same"
 
-  Scenario: Each crate's slice holds that crate alone, under the workspace's name
-    Given a copy of the fixture "workspace"
-    And the copy's record is written
-    When I read the copy's slice "crates/core/items.json"
-    Then the result's "package" is "sample-ws"
-    And the result's "items" is "['sample-core']"
+    Scenario: Another cargo-public-api than the pinned one is refused, so no id moves with the reader
+      Given a copy of the fixture "workspace"
+      And the cargo on PATH has a public-api that says "cargo-public-api 0.52.0"
+      When I check the copy's items as the program does
+      Then the result includes "pubdep reads interfaces with cargo-public-api 0.53.0, not cargo-public-api 0.52.0"
 
-  Scenario: A crate without a tier is named
-    Given a copy of the fixture "workspace"
-    And "crates/tool/Cargo.toml" has "tier = 2" replaced by "" in the copy
-    When I check the copy's items
-    Then the result includes "item sample-tool has no tier from 0 to 4 ([package.metadata.item] tier)"
+    Scenario: The surface is written by the workspace's toolchain, never by a nightly the reader picks
+      Given a copy of the fixture "workspace"
+      And the cargo on PATH writes down each call
+      When I work out the copy's record
+      Then no cargo call named "+nightly"
+      And each cargo public-api call that reads a surface is handed rustdoc's JSON
 
-  Scenario: A crate that uses one of a higher tier is named
-    Given a copy of the fixture "workspace"
-    And "crates/core/Cargo.toml" has "tier = 0" replaced by "tier = 3" in the copy
-    When I check the copy's items
-    Then the result includes "item sample-tool (tier 2) uses sample-core, which is tier 3"
+  @rule:rust.source
+  Rule: A crate's source is its code and what it depends on, not the versions it asks for
 
-  Scenario: A path crate with no slice is named, never hashed as nothing
-    Given a copy of the fixture "workspace"
-    And "fleet/items.json" is removed from the copy
-    When I check the copy's items
-    Then the result includes "item sample-core depends on fleet-crate, which pubdep cannot place: a path or git crate needs its items.json slice"
+    Scenario: A change inside a crate moves its source and the implementation of the crates above it
+      Given a copy of the fixture "workspace"
+      And the copy's record is written
+      And "crates/core/src/lib.rs" has "fleet_crate::add(x, x)" replaced by "x * 2" in the copy
+      When I compare the copy's ids with its record
+      Then the result is "sample-core: source, implementation, sample-tool: implementation"
 
-  Scenario: A crate whose include list leaves out its slice is named
-    Given a copy of the fixture "workspace"
-    And "crates/tool/Cargo.toml" gains the line "include = ['src/**']" under "[package]" in the copy
-    When I check the copy's items
-    Then the result includes "item sample-tool's include list leaves out items.json, so its slice would not ship"
+    Scenario: A dependency's version requirement is no change of source
+      Given a copy of the fixture "workspace"
+      And the copy's record is written
+      And "crates/core/Cargo.toml" has "version = '0.3.0' }" replaced by "version = '0.3' }" in the copy
+      When I compare the copy's ids with its record
+      Then the result is "sample-core: same, sample-tool: same"
 
-  Scenario: A crate without a contract is a warning, not a failure
-    Given a copy of the fixture "workspace"
-    And the copy's record is written
-    When I check the copy's items as the program does
-    Then the result includes "0: pubdep: warning: item sample-tool has no contract (spec in [package.metadata.item])"
+    Scenario: A target-specific dependency table is source
+      Given a copy of the fixture "workspace"
+      And the copy's record is written
+      And "crates/core/Cargo.toml" has "[dependencies]" replaced by "[target.'cfg(unix)'.dependencies]" in the copy
+      When I compare the copy's ids with its record
+      Then the result is "sample-core: source, implementation, sample-tool: implementation"
 
-  Scenario: Another cargo-public-api than the pinned one is refused, so no id moves with the reader
-    Given a copy of the fixture "workspace"
-    And the cargo on PATH has a public-api that says "cargo-public-api 0.52.0"
-    When I check the copy's items as the program does
-    Then the result includes "pubdep reads interfaces with cargo-public-api 0.53.0, not cargo-public-api 0.52.0"
+  @rule:rust.tiers
+  Rule: A crate uses only what its tier may
 
-  Scenario: The surface is written by the workspace's toolchain, never by a nightly the reader picks
-    Given a copy of the fixture "workspace"
-    And the cargo on PATH writes down each call
-    When I work out the copy's record
-    Then no cargo call named "+nightly"
-    And each cargo public-api call that reads a surface is handed rustdoc's JSON
+    Scenario: A crate without a tier is named
+      Given a copy of the fixture "workspace"
+      And "crates/tool/Cargo.toml" has "tier = 2" replaced by "" in the copy
+      When I check the copy's items
+      Then the result includes "item sample-tool has no tier from 0 to 4 ([package.metadata.item] tier)"
 
-  Scenario: A tests pattern ending in ** finds the files under it on every Python
-    Given a copy of the fixture "workspace"
-    And "crates/core/Cargo.toml" gains the line "tests = ['vectors/**']" under "[package.metadata.item]" in the copy
-    When I work out the copy's record
-    Then the result's "items.sample-core.tests" is "['crates/core/vectors/core.json']"
+    Scenario: A crate that uses one of a higher tier is named
+      Given a copy of the fixture "workspace"
+      And "crates/core/Cargo.toml" has "tier = 0" replaced by "tier = 3" in the copy
+      When I check the copy's items
+      Then the result includes "item sample-tool (tier 2) uses sample-core, which is tier 3"
 
-  Scenario: A crate of another workspace is held to the tier its slice gives
-    Given a copy of the fixture "workspace"
-    And "fleet/items.json" has ": 0" replaced by ": 2" in the copy
-    When I check the copy's items
-    Then the result includes "item sample-core (tier 0) uses fleet:fleet-crate, which is tier 2"
+    Scenario: A crate of another workspace is held to the tier its slice gives
+      Given a copy of the fixture "workspace"
+      And "fleet/items.json" has ": 0" replaced by ": 2" in the copy
+      When I check the copy's items
+      Then the result includes "item sample-core (tier 0) uses fleet:fleet-crate, which is tier 2"
 
-  Scenario: A target-specific dependency table is source
-    Given a copy of the fixture "workspace"
-    And the copy's record is written
-    And "crates/core/Cargo.toml" has "[dependencies]" replaced by "[target.'cfg(unix)'.dependencies]" in the copy
-    When I compare the copy's ids with its record
-    Then the result is "sample-core: source, implementation, sample-tool: implementation"
+  @rule:rust.slices
+  Rule: Each crate ships a current slice of the record
 
-  Scenario: A slice whose tier is not a number from 0 to 4 is named
-    Given a copy of the fixture "workspace"
-    And "fleet/items.json" has ": 0" replaced by ": true" in the copy
-    When I check the copy's items
-    Then the result includes "item sample-core uses fleet:fleet-crate, whose slice gives no tier from 0 to 4"
+    Scenario: A copy with no records is out of date
+      Given a copy of the fixture "workspace"
+      When I check the copy's items
+      Then the result includes "items.json is out of date: run `pubdep items --write`"
+      And the result includes "crates/core/items.json is out of date: run `pubdep items --write`"
+
+    Scenario: Written, the root record and each crate's slice are current
+      Given a copy of the fixture "workspace"
+      And the copy's record is written
+      When I check the copy's items
+      Then the result is "[]"
+
+    Scenario: Each crate's slice holds that crate alone, under the workspace's name
+      Given a copy of the fixture "workspace"
+      And the copy's record is written
+      When I read the copy's slice "crates/core/items.json"
+      Then the result's "package" is "sample-ws"
+      And the result's "items" is "['sample-core']"
+
+    Scenario: A crate whose include list leaves out its slice is named
+      Given a copy of the fixture "workspace"
+      And "crates/tool/Cargo.toml" gains the line "include = ['src/**']" under "[package]" in the copy
+      When I check the copy's items
+      Then the result includes "item sample-tool's include list leaves out items.json, so its slice would not ship"
+
+  @rule:rust.declared
+  Rule: A crate's manifest gives its contract and its tests
+
+    Scenario: A crate without a contract is a warning, not a failure
+      Given a copy of the fixture "workspace"
+      And the copy's record is written
+      When I check the copy's items as the program does
+      Then the result includes "0: pubdep: warning: item sample-tool has no contract (spec in [package.metadata.item])"
+
+    Scenario: A tests pattern ending in ** finds the files under it on every Python
+      Given a copy of the fixture "workspace"
+      And "crates/core/Cargo.toml" gains the line "tests = ['vectors/**']" under "[package.metadata.item]" in the copy
+      When I work out the copy's record
+      Then the result's "items.sample-core.tests" is "['crates/core/vectors/core.json']"

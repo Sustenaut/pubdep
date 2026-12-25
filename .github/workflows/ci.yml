@@ -70,6 +70,7 @@ jobs:
           }
         }
       setup: "make venv && cargo install --locked cargo-public-api@0.53.0"
+      test: "make rules"
       layout: "-Dsonar.sources=src -Dsonar.tests=tests -Dsonar.issue.ignore.multicriteria=lockfile -Dsonar.issue.ignore.multicriteria.lockfile.ruleKey=text:S8565 -Dsonar.issue.ignore.multicriteria.lockfile.resourceKey=pyproject.toml"
     secrets: { SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}' }
     permissions:
