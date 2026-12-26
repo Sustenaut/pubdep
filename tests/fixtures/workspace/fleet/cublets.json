@@ -1,6 +1,6 @@
 {
-  "format": 2,
-  "items": {
+  "format": 3,
+  "cublets": {
     "fleet-crate": {
       "implementation": "1111111111111111111111111111111111111111111111111111111111111111",
       "tier": 0

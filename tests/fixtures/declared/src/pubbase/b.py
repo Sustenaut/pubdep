@@ -1,4 +1,4 @@
-"""Item b."""
+"""Cublet b."""
 
 
 def twice(n: int) -> int:

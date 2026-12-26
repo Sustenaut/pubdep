@@ -1,9 +1,9 @@
-Feature: A Rust workspace's items record
-  Each crate of a Rust workspace is an item, its tier in [package.metadata.item].
+Feature: A Rust workspace's cublets record
+  Each crate of a Rust workspace is a cublet, its tier in [package.metadata.cublet].
   pubdep reads the crates and their normal dependency edges from `cargo
   metadata`, and each library's public surface from rustdoc's JSON, which the
   workspace's own toolchain writes (`cargo doc`) and `cargo public-api`
-  renders, all run through integrations (local.tools). The root items.json is the union of
+  renders, all run through integrations (local.tools). The root cublets.json is the union of
   each crate's slice, which the crate ships beside its manifest (spec R3).
 
   @rule:rust.uses
@@ -12,23 +12,23 @@ Feature: A Rust workspace's items record
     Scenario: Crates use the workspace's crates and other workspaces' crates by their slices
       Given a copy of the fixture "workspace"
       When I work out the copy's record
-      Then the result's "items.sample-core.uses" is "['fleet:fleet-crate']"
-      And the result's "items.sample-core.tier" is "0"
-      And the result's "items.sample-tool.uses" is "['sample-core']"
-      And the result's "items.sample-tool.tier" is "2"
+      Then the result's "cublets.sample-core.uses" is "['fleet:fleet-crate']"
+      And the result's "cublets.sample-core.tier" is "0"
+      And the result's "cublets.sample-tool.uses" is "['sample-core']"
+      And the result's "cublets.sample-tool.tier" is "2"
       And the result's "package.ecosystem" is "crates"
 
     Scenario: A path crate with no slice is named, never hashed as nothing
       Given a copy of the fixture "workspace"
-      And "fleet/items.json" is removed from the copy
-      When I check the copy's items
-      Then the result includes "item sample-core depends on fleet-crate, which pubdep cannot place: a path or git crate needs its items.json slice"
+      And "fleet/cublets.json" is removed from the copy
+      When I check the copy's cublets
+      Then the result includes "cublet sample-core depends on fleet-crate, which pubdep cannot place: a path or git crate needs its cublets.json slice"
 
     Scenario: A slice whose tier is not a number from 0 to 4 is named
       Given a copy of the fixture "workspace"
-      And "fleet/items.json" has ": 0" replaced by ": true" in the copy
-      When I check the copy's items
-      Then the result includes "item sample-core uses fleet:fleet-crate, whose slice gives no tier from 0 to 4"
+      And "fleet/cublets.json" has ": 0" replaced by ": true" in the copy
+      When I check the copy's cublets
+      Then the result includes "cublet sample-core uses fleet:fleet-crate, whose slice gives no tier from 0 to 4"
 
   @rule:rust.interface
   Rule: A crate's interface is its public surface, read one way on every machine
@@ -46,7 +46,7 @@ Feature: A Rust workspace's items record
     Scenario: Another cargo-public-api than the pinned one is refused, so no id moves with the reader
       Given a copy of the fixture "workspace"
       And the cargo on PATH has a public-api that says "cargo-public-api 0.52.0"
-      When I check the copy's items as the program does
+      When I check the copy's cublets as the program does
       Then the result includes "pubdep reads interfaces with cargo-public-api 0.53.0, not cargo-public-api 0.52.0"
 
     Scenario: The surface is written by the workspace's toolchain, never by a nightly the reader picks
@@ -86,48 +86,48 @@ Feature: A Rust workspace's items record
     Scenario: A crate without a tier is named
       Given a copy of the fixture "workspace"
       And "crates/tool/Cargo.toml" has "tier = 2" replaced by "" in the copy
-      When I check the copy's items
-      Then the result includes "item sample-tool has no tier from 0 to 4 ([package.metadata.item] tier)"
+      When I check the copy's cublets
+      Then the result includes "cublet sample-tool has no tier from 0 to 4 ([package.metadata.cublet] tier)"
 
     Scenario: A crate that uses one of a higher tier is named
       Given a copy of the fixture "workspace"
       And "crates/core/Cargo.toml" has "tier = 0" replaced by "tier = 3" in the copy
-      When I check the copy's items
-      Then the result includes "item sample-tool (tier 2) uses sample-core, which is tier 3"
+      When I check the copy's cublets
+      Then the result includes "cublet sample-tool (tier 2) uses sample-core, which is tier 3"
 
     Scenario: A crate of another workspace is held to the tier its slice gives
       Given a copy of the fixture "workspace"
-      And "fleet/items.json" has ": 0" replaced by ": 2" in the copy
-      When I check the copy's items
-      Then the result includes "item sample-core (tier 0) uses fleet:fleet-crate, which is tier 2"
+      And "fleet/cublets.json" has ": 0" replaced by ": 2" in the copy
+      When I check the copy's cublets
+      Then the result includes "cublet sample-core (tier 0) uses fleet:fleet-crate, which is tier 2"
 
   @rule:rust.slices
   Rule: Each crate ships a current slice of the record
 
     Scenario: A copy with no records is out of date
       Given a copy of the fixture "workspace"
-      When I check the copy's items
-      Then the result includes "items.json is out of date: run `pubdep items --write`"
-      And the result includes "crates/core/items.json is out of date: run `pubdep items --write`"
+      When I check the copy's cublets
+      Then the result includes "cublets.json is out of date: run `pubdep cublets --write`"
+      And the result includes "crates/core/cublets.json is out of date: run `pubdep cublets --write`"
 
     Scenario: Written, the root record and each crate's slice are current
       Given a copy of the fixture "workspace"
       And the copy's record is written
-      When I check the copy's items
+      When I check the copy's cublets
       Then the result is "[]"
 
     Scenario: Each crate's slice holds that crate alone, under the workspace's name
       Given a copy of the fixture "workspace"
       And the copy's record is written
-      When I read the copy's slice "crates/core/items.json"
+      When I read the copy's slice "crates/core/cublets.json"
       Then the result's "package" is "sample-ws"
-      And the result's "items" is "['sample-core']"
+      And the result's "cublets" is "['sample-core']"
 
     Scenario: A crate whose include list leaves out its slice is named
       Given a copy of the fixture "workspace"
       And "crates/tool/Cargo.toml" gains the line "include = ['src/**']" under "[package]" in the copy
-      When I check the copy's items
-      Then the result includes "item sample-tool's include list leaves out items.json, so its slice would not ship"
+      When I check the copy's cublets
+      Then the result includes "cublet sample-tool's include list leaves out cublets.json, so its slice would not ship"
 
   @rule:rust.declared
   Rule: A crate's manifest gives its contract and its tests
@@ -135,11 +135,11 @@ Feature: A Rust workspace's items record
     Scenario: A crate without a contract is a warning, not a failure
       Given a copy of the fixture "workspace"
       And the copy's record is written
-      When I check the copy's items as the program does
-      Then the result includes "0: pubdep: warning: item sample-tool has no contract (spec in [package.metadata.item])"
+      When I check the copy's cublets as the program does
+      Then the result includes "0: pubdep: warning: cublet sample-tool has no contract (spec in [package.metadata.cublet])"
 
     Scenario: A tests pattern ending in ** finds the files under it on every Python
       Given a copy of the fixture "workspace"
-      And "crates/core/Cargo.toml" gains the line "tests = ['vectors/**']" under "[package.metadata.item]" in the copy
+      And "crates/core/Cargo.toml" gains the line "tests = ['vectors/**']" under "[package.metadata.cublet]" in the copy
       When I work out the copy's record
-      Then the result's "items.sample-core.tests" is "['crates/core/vectors/core.json']"
+      Then the result's "cublets.sample-core.tests" is "['crates/core/vectors/core.json']"

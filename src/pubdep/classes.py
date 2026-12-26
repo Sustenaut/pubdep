@@ -1,4 +1,4 @@
-"""The class of a change to an item. Printed from proofs/Classes.lean, which says
+"""The class of a change to a cublet. Printed from proofs/Classes.lean, which says
 what the rules mean and proves what they hold to: edit that, then `make classes`."""
 
 SAYS = {

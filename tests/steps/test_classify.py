@@ -79,7 +79,7 @@ def gains_module(pubtest_ctx, branch, path):
 def no_record(pubtest_ctx, branch):
     root = pubtest_ctx.copy
     _git(root, "checkout", "-q", "-b", branch)
-    _git(root, "rm", "-q", f"{SRC}/items.json")
+    _git(root, "rm", "-q", f"{SRC}/cublets.json")
     _git(root, "commit", "-q", "-m", "no record")
     _git(root, "checkout", "-q", "-B", "work")
 
@@ -126,7 +126,7 @@ def by_class(pubtest_ctx, classes):
 @when(phrase('I classify the copy since "{ref}"'))
 def classified(pubtest_ctx, ref):
     pubtest_ctx.attempt(lambda: ", ".join(
-        f"{one.item}: {one.kind}" for one in sorted(change.since(pubtest_ctx.copy, ref), key=lambda one: one.item)))
+        f"{one.cublet}: {one.kind}" for one in sorted(change.since(pubtest_ctx.copy, ref), key=lambda one: one.cublet)))
 
 
 @when(phrase('I run classify on the copy since "{ref}"'))
