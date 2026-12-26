@@ -1,4 +1,0 @@
-{
-  "category": "added",
-  "change": "A property of a Quint model names the rule it checks, in the comment above its `val` or `temporal`; `pubdep rules` shows it, and it counts in the item's behaviour as `models`"
-}
