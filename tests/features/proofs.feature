@@ -35,18 +35,18 @@ Feature: The proofs of the rules
         """
         tool.cuts  It cuts  (tests/features/tool.feature:4)
           proved by it_cuts  (proofs/Tool.lean:4)
-        items with no rule and no test of their own:
+        cublets with no rule and no test of their own:
           __init__
         """
 
     Scenario: A rule that is gone leaves its proof named
       Given "tests/features/tool.feature" is removed from the copy
-      When I check the copy's items
+      When I check the copy's cublets
       Then the result includes "proofs/Tool.lean:4: it_cuts proves no rule there is: 'tool.cuts'"
 
     Scenario Outline: <what> is refused
       Given "proofs/Tool.lean" has "<old>" replaced by "<new>" in the copy
-      When I check the copy's items
+      When I check the copy's cublets
       Then the result includes "<said>"
 
       Examples:
@@ -57,13 +57,13 @@ Feature: The proofs of the rules
         | An id in a plain comment  | /-- @rule       | /- @rule             | proofs/Tool.lean:4: @rule:tool.cuts is not in the doc comment of a theorem |
 
   @rule:python.proofs
-  Rule: A proof is part of the behaviour of its rule's item
+  Rule: A proof is part of the behaviour of its rule's cublet
 
     Scenario: The record names it
       When I work out the copy's record
-      Then the result's "items.tool.proofs" is "{'tool.cuts': ['it_cuts']}"
+      Then the result's "cublets.tool.proofs" is "{'tool.cuts': ['it_cuts']}"
 
-    Scenario Outline: <what> changes the behaviour of the rule's item alone
+    Scenario Outline: <what> changes the behaviour of the rule's cublet alone
       Given the copy's record is written
       And "proofs/Tool.lean" has "<old>" replaced by "<new>" in the copy
       When I compare the copy's ids with its record
@@ -77,13 +77,13 @@ Feature: The proofs of the rules
     Scenario: How it is proved changes nothing
       Given the copy's record is written
       And "proofs/Tool.lean" has ":= rfl" replaced by ":= by decide" in the copy
-      When I check the copy's items
+      When I check the copy's cublets
       Then the result is "[]"
 
     Scenario: Moving a proof to another file changes nothing
       Given the copy's record is written
       And the copy's "proofs/Tool.lean" is moved to "proofs/cuts/Tool.lean"
-      When I check the copy's items
+      When I check the copy's cublets
       Then the result is "[]"
 
   @rule:proofs.models
@@ -109,10 +109,10 @@ Feature: The proofs of the rules
 
     Scenario: The record names it, apart from the proofs
       When I work out the copy's record
-      Then the result's "items.tool.models" is "{'tool.cuts': ['alwaysCuts']}"
-      And the result's "items.tool.proofs" is "{'tool.cuts': ['it_cuts']}"
+      Then the result's "cublets.tool.models" is "{'tool.cuts': ['alwaysCuts']}"
+      And the result's "cublets.tool.proofs" is "{'tool.cuts': ['it_cuts']}"
 
-    Scenario Outline: <what> changes the behaviour of the rule's item alone
+    Scenario Outline: <what> changes the behaviour of the rule's cublet alone
       Given the copy's record is written
       And "models/tool.qnt" has "<old>" replaced by "<new>" in the copy
       When I compare the copy's ids with its record
@@ -125,7 +125,7 @@ Feature: The proofs of the rules
 
     Scenario Outline: <what> is refused
       Given "models/tool.qnt" has "<old>" replaced by "<new>" in the copy
-      When I check the copy's items
+      When I check the copy's cublets
       Then the result includes "<said>"
 
       Examples:

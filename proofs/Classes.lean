@@ -1,5 +1,5 @@
 /-!
-The class of a change to an item: what the rules are, what is proved of them,
+The class of a change to a cublet: what the rules are, what is proved of them,
 and the Python they are printed as (src/pubdep/classes.py).
 
 One file on Lean's own library, so it needs no lake project.
@@ -17,7 +17,7 @@ inductive Interface | same | additive | broken deriving DecidableEq, Repr
 none on either. -/
 inductive Behaviour | same | changed | oneSided | absent deriving DecidableEq, Repr
 
-/-- An item's old record beside its new one. `contract` is whether its SPEC or
+/-- A cublet's old record beside its new one. `contract` is whether its SPEC or
 its tier moved. -/
 structure Change where
   code : Code
@@ -83,7 +83,7 @@ theorem break_is_never_hidden (c : Change) : classify c = .broken ↔ c.interfac
 
 /-- @rule:classes.quiet
 The two quiet classes are exactly the changes where the code moved and
-nothing the item promises did: not its surface, its rules and vectors, or its
+nothing the cublet promises did: not its surface, its rules and vectors, or its
 SPEC, all of them known. -/
 theorem quiet_means_every_promise_kept (c : Change) :
     (classify c = .implementation ∨ classify c = .dependency) ↔
@@ -92,14 +92,14 @@ theorem quiet_means_every_promise_kept (c : Change) :
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
 /-- @rule:classes.own-code
-Dependency-only means the item's own code did not move. -/
+Dependency-only means the cublet's own code did not move. -/
 theorem dependency_means_own_code_same (c : Change) (h : classify c = .dependency) :
     c.code = .below := by
   obtain ⟨k, p, i, b⟩ := c; revert h
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
 /-- @rule:classes.unknown
-An item nothing speaks for, before or after, is never taken as unchanged in what it does:
+A cublet nothing speaks for, before or after, is never taken as unchanged in what it does:
 when its code moves it is unknown, or its interface is broken. -/
 theorem untested_is_never_quiet (c : Change) (h : c.behaviour = .oneSided ∨ c.behaviour = .absent) (m : c.code ≠ .same) :
     classify c = .unknown ∨ classify c = .broken := by
@@ -114,7 +114,7 @@ theorem outputs_need_code (c : Change) (h : classify c = .output ∨ classify c 
   cases k <;> cases p <;> cases i <;> cases b <;> decide
 
 /-- @rule:classes.unchanged
-Unchanged means that nothing moved, on an item with rules or without. -/
+Unchanged means that nothing moved, on a cublet with rules or without. -/
 theorem unchanged_means_nothing_moved (c : Change) :
     classify c = .unchanged ↔ (c = ⟨.same, false, .same, .same⟩ ∨ c = ⟨.same, false, .same, .absent⟩) := by
   obtain ⟨k, p, i, b⟩ := c
@@ -133,7 +133,7 @@ def Class.name : Class → String
   | .implementation => "implementation-only" | .promise => "promise" | .additive => "additive"
   | .unknown => "unknown" | .output => "output-change" | .broken => "interface-break"
 
-/-- What a class says of the item, for a person to read. -/
+/-- What a class says of the cublet, for a person to read. -/
 def Class.says : Class → String
   | .unchanged => "nothing moved"
   | .dependency => "only what it uses moved"
@@ -153,7 +153,7 @@ def Test.text : Test → String
   | .behaviourIs b => s!"behaviour == \"{b.name}\"" | .behaviourMoved => "behaviour in (\"changed\", \"one-sided\")"
 
 def python : String :=
-  "\"\"\"The class of a change to an item. Printed from proofs/Classes.lean, which says\n"
+  "\"\"\"The class of a change to a cublet. Printed from proofs/Classes.lean, which says\n"
   ++ "what the rules mean and proves what they hold to: edit that, then `make classes`.\"\"\"\n\n"
   ++ "SAYS = {\n"
   ++ String.join (Class.all.map fun k => s!"    \"{k.name}\": \"{k.says}\",\n") ++ "}\n\n\n"

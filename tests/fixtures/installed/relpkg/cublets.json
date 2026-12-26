@@ -1,6 +1,6 @@
 {
-  "format": 2,
-  "items": {
+  "format": 3,
+  "cublets": {
     "alpha": {
       "behaviour": "b8fc01e4c8e1df8b9248bc252c4198456e071f2d97dd0788475ed622eacfe991",
       "contract": "4e11db4236c92d37ef2d4eb7c2c77e14e8f1475be9e5ac6aad101647ff759a9d",

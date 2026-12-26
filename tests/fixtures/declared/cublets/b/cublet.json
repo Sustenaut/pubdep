@@ -1,0 +1,5 @@
+{
+  "tier": 0,
+  "uses": [],
+  "tests": ["cublets/b/vectors.json"]
+}

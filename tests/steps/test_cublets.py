@@ -1,4 +1,4 @@
-"""Steps for items.feature: pubdep's own record, and scratch copies of the
+"""Steps for cublets.feature: pubdep's own record, and scratch copies of the
 fixtures under tests/fixtures to change."""
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 
 from pubbase import ids as pubbase_ids
-from pubbase import items as pubbase_items
+from pubbase import cublets as pubbase_cublets
 from commands import said
 from pubtest.steps import phrase
 from pytest_bdd import given, scenarios, then, when
@@ -21,7 +21,7 @@ from pytest_bdd import given, scenarios, then, when
 from pubdep import python, rust
 from pubdep.__main__ import main
 
-scenarios("items.feature")
+scenarios("cublets.feature")
 scenarios("rust.feature")
 scenarios("rust-rules.feature")
 scenarios("rules.feature")
@@ -75,12 +75,12 @@ def written(pubtest_ctx):
         python.write(python.read(pubtest_ctx.copy))
 
 
-@when("I check pubdep's own items")
+@when("I check pubdep's own cublets")
 def check_own(pubtest_ctx):
     pubtest_ctx.attempt(lambda: str(python.problems(python.read(ROOT))))
 
 
-@when("I check the copy's items")
+@when("I check the copy's cublets")
 def check_copy(pubtest_ctx):
     pubtest_ctx.attempt(lambda: str(_problems(pubtest_ctx.copy)))
 
@@ -89,19 +89,19 @@ def check_copy(pubtest_ctx):
 def work_out(pubtest_ctx):
     def shown() -> dict:
         record = _record(pubtest_ctx.copy)
-        for item in record["items"].values():
-            for key in ("uses", "third_party", "tier", "behaviour", *(["rules"] if "rules" in item else [])):
-                item[key] = str(item[key])
+        for cublet in record["cublets"].values():
+            for key in ("uses", "third_party", "tier", "behaviour", *(["rules"] if "rules" in cublet else [])):
+                cublet[key] = str(cublet[key])
         return record
     pubtest_ctx.attempt(shown)
 
 
-@when("I list the copy's items")
-def list_items(pubtest_ctx):
+@when("I list the copy's cublets")
+def list_cublets(pubtest_ctx):
     def listing() -> str:
         shown = io.StringIO()
         with contextlib.redirect_stdout(shown):
-            main(["items", "--root", str(pubtest_ctx.copy)])
+            main(["cublets", "--root", str(pubtest_ctx.copy)])
         return shown.getvalue()
     pubtest_ctx.attempt(listing)
 
@@ -126,7 +126,7 @@ def hold_rules(pubtest_ctx):
 @when("I compare pubdep's record of the copy with pubbase's")
 def compare_with_pubbase(pubtest_ctx):
     def same() -> str:
-        theirs = json.dumps(pubbase_items.computed(pubtest_ctx.copy), indent=2, sort_keys=True) + "\n"
+        theirs = json.dumps(pubbase_cublets.computed(pubtest_ctx.copy), indent=2, sort_keys=True) + "\n"
         ours = python.dump(_record(pubtest_ctx.copy))
         return "same" if theirs == ours else f"differs:\n{theirs}\n{ours}"
     pubtest_ctx.attempt(same)
@@ -135,7 +135,7 @@ def compare_with_pubbase(pubtest_ctx):
 @when("I compare the copy's ids with its record")
 def compare_ids(pubtest_ctx):
     def changed() -> str:
-        old, new = pubtest_ctx.written["items"], _record(pubtest_ctx.copy)["items"]
+        old, new = pubtest_ctx.written["cublets"], _record(pubtest_ctx.copy)["cublets"]
         out = []
         for name in sorted(old):
             moved = [kind for kind in KINDS if old[name][kind] != new[name][kind]]
@@ -159,7 +159,7 @@ def run_two(pubtest_ctx, first, second):
 def compare_surface(pubtest_ctx, name, lines):
     def same() -> str:
         surface = {"rust": sorted(line for line in lines.split(" | ") if line)}
-        got = _record(pubtest_ctx.copy)["items"][name]["interface"]
+        got = _record(pubtest_ctx.copy)["cublets"][name]["interface"]
         return "same" if got == pubbase_ids.interface_id(surface) else f"differs: {got}"
     pubtest_ctx.attempt(same)
 
@@ -168,16 +168,16 @@ def compare_surface(pubtest_ctx, name, lines):
 def read_slice(pubtest_ctx, path):
     def slice_of() -> dict:
         record = json.loads((pubtest_ctx.copy / path).read_text(encoding="utf-8"))
-        return {"package": record["package"]["name"], "items": str(sorted(record["items"]))}
+        return {"package": record["package"]["name"], "cublets": str(sorted(record["cublets"]))}
     pubtest_ctx.attempt(slice_of)
 
 
-@when("I check the copy's items as the program does")
+@when("I check the copy's cublets as the program does")
 def check_as_program(pubtest_ctx):
     def checked() -> str:
         said = io.StringIO()
         with contextlib.redirect_stderr(said), contextlib.redirect_stdout(io.StringIO()):
-            code = main(["items", "--check", "--root", str(pubtest_ctx.copy)])
+            code = main(["cublets", "--check", "--root", str(pubtest_ctx.copy)])
         return f"{code}: {said.getvalue()}"
     pubtest_ctx.attempt(checked)
 

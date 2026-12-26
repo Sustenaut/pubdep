@@ -1,14 +1,14 @@
-"""`pubdep`: a package's items record.
+"""`pubdep`: a package's cublets record.
 
-    pubdep items             each item, its tier and implementation id
-    pubdep items --json      the record, worked out from the source tree
-    pubdep items --check     fail when the record is out of date or a rule fails
-    pubdep items --write     write the record
+    pubdep cublets             each cublet, its tier and implementation id
+    pubdep cublets --json      the record, worked out from the source tree
+    pubdep cublets --check     fail when the record is out of date or a rule fails
+    pubdep cublets --write     write the record
     pubdep rules             each rule with an id, and the rules without one
     pubdep rules --check     fail unless a traced run bears the rules out
-    pubdep classify REF      each item that changed since REF, and the class of its change
+    pubdep classify REF      each cublet that changed since REF, and the class of its change
 
-`items` works on the Python package or Rust workspace in the working
+`cublets` works on the Python package or Rust workspace in the working
 directory, or --root, and so does `rules`; `classify` on a Python package. Exit
 codes: 0 done, 1 the check found problems, 2 a usage error.
 """
@@ -27,9 +27,9 @@ from pubdep.rules import unproven
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pubdep", allow_abbrev=False,
-                                     description="Items as the unit of dependency.")
+                                     description="Cublets as the unit of dependency.")
     commands = parser.add_subparsers(dest="command", required=True)
-    shown = commands.add_parser("items", allow_abbrev=False, help="a package's items record")
+    shown = commands.add_parser("cublets", allow_abbrev=False, help="a package's cublets record")
     mode = shown.add_mutually_exclusive_group()
     mode.add_argument("--json", action="store_true", help="the record, worked out from the source tree")
     mode.add_argument("--check", action="store_true", help="fail when the record is out of date or a rule fails")
@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     stated.add_argument("--check", action="store_true",
                         help="fail unless a traced run (coverage/links.json, from pubtest links) bears the rules out")
     stated.add_argument("--root", type=Path, default=Path.cwd(), help="the package's source tree (default: here)")
-    compared = commands.add_parser("classify", allow_abbrev=False, help="the class of each item's change since a commit")
+    compared = commands.add_parser("classify", allow_abbrev=False, help="the class of each cublet's change since a commit")
     compared.add_argument("ref", help="a branch, tag or commit; the changes are those since HEAD left it")
     compared.add_argument("--json", action="store_true", help="the changes as JSON")
     compared.add_argument("--root", type=Path, default=Path.cwd(), help="the package's source tree (default: here)")
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         for line in found:
             print(f"pubdep: {line}", file=sys.stderr)
         if not found:
-            print(f"{len(package.items)} items, {package.record_path.name} is current")
+            print(f"{len(package.cublets)} cublets, {package.record_path.name} is current")
         return 1 if found else 0
     if args.write:
         try:
@@ -84,10 +84,10 @@ def _rules(root: Path, check: bool) -> int:
         except rust.CargoFailed as failed:
             print(f"pubdep: {failed}", file=sys.stderr)
             return 1
-        tested = {name for name, crate in package.items.items() if rust.tests(crate, root)}
+        tested = {name for name, crate in package.cublets.items() if rust.tests(crate, root)}
     else:
         package = python.read(root)
-        tested = {name for name, item in package.items.items() if item.tests}
+        tested = {name for name, cublet in package.cublets.items() if cublet.tests}
     found = list(package.rules.problems)
     if check:
         found += unproven(package.rules, root)
@@ -100,9 +100,9 @@ def _rules(root: Path, check: bool) -> int:
                 if proof.rule == rule.id:
                     said = {"proofs": "proved", "models": "checked"}[proof.kind]
                     print(f"  {said} by {proof.name}  ({proof.where})")
-        kept = {rule.item for rule in package.rules.named} | tested
+        kept = {rule.cublet for rule in package.rules.named} | tested
         for title, lines in (("rules without an id", package.rules.unnamed),
-                             ("items with no rule and no test of their own", sorted(package.items.keys() - kept))):
+                             ("cublets with no rule and no test of their own", sorted(package.cublets.keys() - kept))):
             if lines:
                 print("\n".join([f"{title}:", *(f"  {line}" for line in lines)]))
     for line in found:
@@ -120,18 +120,18 @@ def _classify(root: Path, ref: str, as_json: bool) -> int:
         print(f"pubdep: {failed}", file=sys.stderr)
         return 1
     if as_json:
-        print(json.dumps([{"item": one.item, "class": one.kind, "code": one.code, "contract": one.contract,
+        print(json.dumps([{"cublet": one.cublet, "class": one.kind, "code": one.code, "contract": one.contract,
                            "interface": one.interface, "behaviour": one.behaviour, "moved": one.moved, "lost": one.lost}
                           for one in changes], indent=2))
         return 0
     if not changes:
-        print(f"no item changed since {ref}")
+        print(f"no cublet changed since {ref}")
     for kind in dict.fromkeys(one.kind for one in changes):
         print(f"{kind}: {SAYS[kind]}")
         for one in changes:
             if one.kind == kind:
                 names = f": {', '.join(one.lost)}" if one.lost else ""
-                print(f"  {one.item}  ({', '.join(one.moved)}){names}")
+                print(f"  {one.cublet}  ({', '.join(one.moved)}){names}")
     return 0
 
 
@@ -139,9 +139,9 @@ def _show(record: dict, as_json: bool) -> None:
     if as_json:
         print(python.dump(record), end="")
         return
-    for name, item in sorted(record["items"].items()):
-        contract = "" if item["contract"] else "  (no contract)"
-        print(f"{name}  tier {item['tier']}  {item['implementation'][:16]}{contract}")
+    for name, cublet in sorted(record["cublets"].items()):
+        contract = "" if cublet["contract"] else "  (no contract)"
+        print(f"{name}  tier {cublet['tier']}  {cublet['implementation'][:16]}{contract}")
 
 
 def _rust(root: Path, args: argparse.Namespace) -> int:
@@ -154,7 +154,7 @@ def _rust(root: Path, args: argparse.Namespace) -> int:
             for line in found:
                 print(f"pubdep: {line}", file=sys.stderr)
             if not found:
-                print(f"{len(workspace.items)} items, {workspace.record_path.name} and each crate's slice are current")
+                print(f"{len(workspace.cublets)} cublets, {workspace.record_path.name} and each crate's slice are current")
             return 1 if found else 0
         if args.write:
             for path in rust.write(workspace):

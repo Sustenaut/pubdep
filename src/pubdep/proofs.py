@@ -17,7 +17,7 @@ Each may name several, and several may name one. The id has to be a rule's
 (rules.py), so a proof whose rule is gone is found out, as a rule whose
 scenarios are gone is.
 
-A rule's proofs and models are part of its item's `behaviour`, by their names:
+A rule's proofs and models are part of its cublet's `behaviour`, by their names:
 one that goes or is renamed changes it, one that moves to another file does not.
 
 This reads the claim and nothing more. Lean says whether the theorem holds,
@@ -121,10 +121,10 @@ def read(root: Path, settings: dict[str, Any], rules: Rules) -> tuple[list[Proof
     return sorted(proofs, key=lambda proof: (proof.rule, proof.path, proof.line)), problems
 
 
-def speaking(rules: Rules, proofs: list[Proof], item: str) -> tuple[dict[str, bytes], dict[str, Any]]:
-    """What the rules of an item, and what proves or checks them, add to its
+def speaking(rules: Rules, proofs: list[Proof], cublet: str) -> tuple[dict[str, bytes], dict[str, Any]]:
+    """What the rules of a cublet, and what proves or checks them, add to its
     `behaviour`, and the lists of each its record shows."""
-    kept = {rule.id: rule.text for rule in rules.named if rule.item == item}
+    kept = {rule.id: rule.text for rule in rules.named if rule.cublet == cublet}
     said = {f"rule:{rule}": text for rule, text in kept.items()}
     listed: dict[str, Any] = {"rules": sorted(kept)} if kept else {}
     for kind, language in LANGUAGES.items():

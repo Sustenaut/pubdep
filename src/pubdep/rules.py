@@ -1,23 +1,23 @@
-"""The rules a package's features state, and the item each belongs to.
+"""The rules a package's features state, and the cublet each belongs to.
 
-A Gherkin `Rule` says what an item promises; the scenarios under it show it.
-The tag `@rule:ITEM.SLUG` on a Rule gives it an id, which its tests, and later
+A Gherkin `Rule` says what a cublet promises; the scenarios under it show it.
+The tag `@rule:CUBLET.SLUG` on a Rule gives it an id, which its tests, and later
 a proof or a model, name it by:
 
     @rule:rates.food
     Rule: Food is taxed at the lower rate
 
-In a Rust workspace the item is a crate, and the id names the module of it
+In a Rust workspace the cublet is a crate, and the id names the module of it
 that keeps the rule too, `@rule:CRATE.MODULE.SLUG`; `@rule:CRATE.SLUG` is a
 rule of the crate's root.
 
-A rule's text is part of its item's `behaviour`: its name, and the steps and
+A rule's text is part of its cublet's `behaviour`: its name, and the steps and
 examples of its scenarios and of the Backgrounds they run after. Prose, other
 tags, comments and layout are not, nor where the rule stands, so moving a rule
 to another file changes nothing.
 
 `unproven` holds the declaration against a run: the links pubtest makes of a
-traced suite (`pubtest links`) must show a rule's scenarios running its item,
+traced suite (`pubtest links`) must show a rule's scenarios running its cublet,
 and in Rust the module it names.
 """
 
@@ -38,7 +38,7 @@ LINKS = 1  # the format of links.json this reads
 class Place:
     """What an id may name before its slug."""
 
-    item: str
+    cublet: str
     module: str  # as pubtest's links name it
 
 
@@ -48,7 +48,7 @@ class Rule:
 
     id: str
     place: str  # the id without its slug
-    item: str
+    cublet: str
     module: str
     name: str
     where: str  # its feature and line
@@ -133,15 +133,15 @@ def _rule(found: Rules, rule: dict[str, Any], before: list[Any], where: str, pla
     name = tags[0].removeprefix(TAG)
     place, _, slug = name.rpartition(".")
     if not SLUG.fullmatch(slug) or not place:
-        found.problems.append(f"{where}: {tags[0]} is not {TAG}ITEM.SLUG, the slug in lower case with hyphens")
+        found.problems.append(f"{where}: {tags[0]} is not {TAG}CUBLET.SLUG, the slug in lower case with hyphens")
     elif place not in places:
-        found.problems.append(f"{where}: {tags[0]} names no item {place!r}, nor a module of one")
+        found.problems.append(f"{where}: {tags[0]} names no cublet {place!r}, nor a module of one")
     elif not _children(rule, "scenario"):
         found.problems.append(f"{where}: rule {name} has no scenario")
     elif taken := [other.where for other in found.named if other.id == name]:
         found.problems.append(f"{where}: rule {name} is already at {taken[0]}")
     else:
-        found.named.append(Rule(name, place, places[place].item, places[place].module, rule["name"], where, _text(rule, before)))
+        found.named.append(Rule(name, place, places[place].cublet, places[place].module, rule["name"], where, _text(rule, before)))
 
 
 def read(root: Path, directories: list[str], places: dict[str, Place]) -> Rules:
@@ -156,7 +156,7 @@ def read(root: Path, directories: list[str], places: dict[str, Place]) -> Rules:
 
 def unproven(rules: Rules, root: Path) -> list[str]:
     """What a traced run doesn't bear out: a rule none of whose tests ran, or
-    whose tests ran none of the functions of the item or module it names. One line each."""
+    whose tests ran none of the functions of the cublet or module it names. One line each."""
     path = root / "coverage" / "links.json"
     if not path.is_file():
         return ["there is no coverage/links.json: trace the suite and run `pubtest links`"]

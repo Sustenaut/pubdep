@@ -1,5 +1,5 @@
 Feature: The class of a change
-  `pubdep classify REF` compares each item with what it was where HEAD left
+  `pubdep classify REF` compares each cublet with what it was where HEAD left
   REF, and says what kind of change it is. The rules that decide are written in
   Lean (proofs/Classes.lean), where they are proved, and printed as Python.
 
@@ -37,7 +37,7 @@ Feature: The class of a change
       Then the result's "interface" is "broken"
 
   @rule:classes.quiet
-  Rule: A quiet class means the code moved and everything the item promises is as it was
+  Rule: A quiet class means the code moved and everything the cublet promises is as it was
 
     Scenario: What a quiet change may have moved
       When I look at the changes classed "implementation-only, dependency-only"
@@ -47,7 +47,7 @@ Feature: The class of a change
       And the result's "behaviour" is "same"
 
   @rule:classes.own-code
-  Rule: Dependency-only means the item's own code did not move
+  Rule: Dependency-only means the cublet's own code did not move
 
     Scenario: What a dependency-only change moved
       When I look at the changes classed "dependency-only"
@@ -73,9 +73,9 @@ Feature: The class of a change
       Then the result's "code" is "below, own"
 
   @rule:classes.unchanged
-  Rule: Unchanged means that nothing moved, on an item with rules or without
+  Rule: Unchanged means that nothing moved, on a cublet with rules or without
 
-    Scenario: What an unchanged item may have
+    Scenario: What an unchanged cublet may have
       When I look at the changes classed "unchanged"
       Then the result's "code" is "same"
       And the result's "contract" is "false"
@@ -83,7 +83,7 @@ Feature: The class of a change
       And the result's "behaviour" is "absent, same"
 
   @rule:change.classes
-  Rule: Each item's change is classed by what moved in it
+  Rule: Each cublet's change is classed by what moved in it
 
     Scenario Outline: <what>
       Given "<path>" has "<old>" replaced by "<new>" in the copy
@@ -92,14 +92,14 @@ Feature: The class of a change
 
       Examples: code
         | what                                          | path                | old           | new                  | classes                                    |
-        | A body, where the item has rules              | src/sample/tool.py  | same(1, 1)    | same(2, 2)           | tool: implementation-only                  |
-        | A body, and an item that uses it              | src/sample/core.py  | canonical(a) == | canonical(a) is not None and canonical(a) == | core: implementation-only, tool: dependency-only |
+        | A body, where the cublet has rules              | src/sample/tool.py  | same(1, 1)    | same(2, 2)           | tool: implementation-only                  |
+        | A body, and a cublet that uses it              | src/sample/core.py  | canonical(a) == | canonical(a) is not None and canonical(a) == | core: implementation-only, tool: dependency-only |
         | A module nothing speaks for                   | src/sample/__init__.py | Sample.    | A sample.            | __init__: unknown                          |
 
       Examples: promises
         | what                                          | path                | old           | new                  | classes                                    |
         | A rule, its code as it was                    | tests/features/tool.feature | it is true | it is false     | tool: promise                              |
-        | The first rule of an item, its code as it was | tests/features/tool.feature | tool.runs  | __init__.runs   | __init__: promise, tool: promise           |
+        | The first rule of a cublet, its code as it was | tests/features/tool.feature | tool.runs  | __init__.runs   | __init__: promise, tool: promise           |
         | A SPEC                                        | SPEC.md             | compares      | will compare         | core: promise                              |
         | A tier                                        | pyproject.toml      | tier = 0      | tier = 1             | core: promise                              |
 
@@ -109,7 +109,7 @@ Feature: The class of a change
       When I classify the copy since "main"
       Then the result is "tool: output-change"
 
-    Scenario: Code that moves with an item's first rule is unknown, for nothing says what it did
+    Scenario: Code that moves with a cublet's first rule is unknown, for nothing says what it did
       Given "src/sample/__init__.py" has "Sample." replaced by "A sample." in the copy
       And "tests/features/tool.feature" has "tool.runs" replaced by "__init__.runs" in the copy
       When I classify the copy since "main"
@@ -206,10 +206,10 @@ Feature: The class of a change
         | ref          | said                                    |
         | nowhere      | git has no commit that nowhere and HEAD share |
         | --output=out | git has no commit that --output=out and HEAD share |
-        | bare         | src/sample/items.json is not in         |
+        | bare         | src/sample/cublets.json is not in         |
 
   @rule:__main__.classify
-  Rule: The report groups the items by class, worst first, and says what moved
+  Rule: The report groups the cublets by class, worst first, and says what moved
 
     Scenario: What a person reads
       Given "src/sample/core.py" has "(a, b)" replaced by "(a)" in the copy
@@ -226,7 +226,7 @@ Feature: The class of a change
       Given "src/sample/tool.py" has "same(1, 1)" replaced by "same(2, 2)" in the copy
       When I run classify on the copy since "main" as JSON
       Then the result's "0.class" is "implementation-only"
-      And the result's "0.item" is "tool"
+      And the result's "0.cublet" is "tool"
 
     Scenario: A program reads what the class was made from, so an unknown hides no gain
       Given the copy's "src/sample/more.py" reads:
@@ -281,7 +281,7 @@ Feature: The class of a change
 
     Scenario: Nothing to say
       When I run classify on the copy since "main"
-      Then the result is "no item changed since main"
+      Then the result is "no cublet changed since main"
 
     Scenario: A Rust workspace has none yet
       Given a copy of the fixture "workspace"
