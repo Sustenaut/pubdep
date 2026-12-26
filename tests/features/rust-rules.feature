@@ -1,5 +1,5 @@
 Feature: The rules a crate keeps
-  In a Rust workspace a rule's id names the crate, which is the item, and the
+  In a Rust workspace a rule's id names the crate, which is the cublet, and the
   module of it that keeps the rule: `@rule:CRATE.MODULE.SLUG`. A rule of the
   crate's root is `@rule:CRATE.SLUG`. All else is as for a Python package.
 
@@ -30,8 +30,8 @@ Feature: The rules a crate keeps
     Scenario: The record names the rule, and so does the crate's slice
       Given the copy's record is written
       When I work out the copy's record
-      Then the result's "items.sample-tool.rules" is "['sample-tool.blade.edge.cuts']"
-      And the copy's "crates/tool/items.json" says "sample-tool.blade.edge.cuts"
+      Then the result's "cublets.sample-tool.rules" is "['sample-tool.blade.edge.cuts']"
+      And the copy's "crates/tool/cublets.json" says "sample-tool.blade.edge.cuts"
 
     Scenario Outline: <what> changes the behaviour of the rule's crate alone
       Given the copy's record is written
@@ -59,7 +59,7 @@ Feature: The rules a crate keeps
       Given the copy's "tests/features/tool.feature" is moved to "crates/tool/features/tool.feature"
       And "Cargo.toml" gains the line "features = ['crates/tool/features']" under "[workspace.metadata.pubdep]" in the copy
       When I work out the copy's record
-      Then the result's "items.sample-tool.rules" is "['sample-tool.blade.edge.cuts']"
+      Then the result's "cublets.sample-tool.rules" is "['sample-tool.blade.edge.cuts']"
 
   @rule:rust.places
   Rule: An id names a crate or a module of one
@@ -72,7 +72,7 @@ Feature: The rules a crate keeps
       And "tests/features/tool.feature" has "sample-tool.blade.edge" replaced by "<place>" in the copy
       When I list the copy's rules
       Then the result includes "<place>.cuts  It cuts"
-      And the result does not include "names no item"
+      And the result does not include "names no cublet"
 
       Examples:
         | what                              | file                         | place            |
@@ -83,7 +83,7 @@ Feature: The rules a crate keeps
     Scenario Outline: <what> is refused
       Given "tests/features/tool.feature" has "sample-tool.blade.edge" replaced by "<place>" in the copy
       When I list the copy's rules
-      Then the result includes "names no item '<place>', nor a module of one"
+      Then the result includes "names no cublet '<place>', nor a module of one"
       And the result includes "exit 1"
 
       Examples:
@@ -92,10 +92,10 @@ Feature: The rules a crate keeps
         | A module that isn't there            | sample-tool.grip  |
         | The main of a crate with no library  | sample-tool.main  |
 
-    Scenario: The items check refuses it too
+    Scenario: The cublets check refuses it too
       Given "tests/features/tool.feature" has "blade.edge" replaced by "grip" in the copy
-      When I check the copy's items
-      Then the result includes "names no item 'sample-tool.grip', nor a module of one"
+      When I check the copy's cublets
+      Then the result includes "names no cublet 'sample-tool.grip', nor a module of one"
 
   @rule:__main__.rust-rules
   Rule: Listing the rules builds nothing

@@ -1,10 +1,10 @@
-"""What changed in each item since a commit, and the class of each change.
+"""What changed in each cublet since a commit, and the class of each change.
 
 The old side is the record and the modules git has at the commit; the new side
 is the source tree. classes.py, printed from Lean, says the class; this module
 says what moved:
 
-- code: the item's own `source`; or only its `implementation`, which counts
+- code: the cublet's own `source`; or only its `implementation`, which counts
   what it uses, a third-party package's version included;
 - contract: its SPEC, or its tier;
 - interface: whether the old public surface is still there, with or without
@@ -37,9 +37,9 @@ class NoBase(ValueError):
 
 @dataclass
 class Change:
-    """One item's change."""
+    """One cublet's change."""
 
-    item: str
+    cublet: str
     moved: list[str]  # the ids that differ, for a person to read
     code: str
     contract: bool
@@ -154,7 +154,7 @@ def _surface(text: str | None) -> dict[str, Any] | None:
 
 
 def since(root: Path, ref: str) -> list[Change]:
-    """Every item that changed since HEAD left `ref`, worst class first."""
+    """Every cublet that changed since HEAD left `ref`, worst class first."""
     git = Git(root)
     commit = git.base(ref)
     package = python.read(root)
@@ -164,7 +164,7 @@ def since(root: Path, ref: str) -> list[Change]:
     record = json.loads(before)
     if record.get("format") != python.FORMAT:
         raise NoBase(f"the record in {commit[:12]} is of format {record.get('format')}, not {python.FORMAT}")
-    old, new = record["items"], python.computed(package)["items"]
+    old, new = record["cublets"], python.computed(package)["cublets"]
     out = [Change(name, ["new"], "own", False, "additive", "same" if new[name]["behaviour"] else "absent")
            for name in new.keys() - old.keys()]
     out += [Change(name, ["gone"], "own", False, "broken", _behaviour(old[name]["behaviour"], None))
@@ -173,7 +173,7 @@ def since(root: Path, ref: str) -> list[Change]:
         was, now = old[name], new[name]
         interface, broken = "same", []
         if was["interface"] != now["interface"]:
-            module = package.items[name].module
+            module = package.cublets[name].module
             # A record that does not fit its own commit's module says nothing of what is new.
             read = _surface(git.text(commit, module))
             fits = read is not None and ids.interface_id(read) == was["interface"]
@@ -185,4 +185,4 @@ def since(root: Path, ref: str) -> list[Change]:
         if found.kind != "unchanged":
             out.append(found)
     order = list(SAYS)
-    return sorted(out, key=lambda change: (order.index(change.kind), change.item))
+    return sorted(out, key=lambda change: (order.index(change.kind), change.cublet))

@@ -1,29 +1,28 @@
 {
-  "format": 2,
-  "items": {
+  "cublets": {
     "__init__": {
       "behaviour": null,
       "contract": null,
-      "implementation": "c5d2264df264e7a8a95078b71ef33bca0133465338bda81177d741e753409e7f",
-      "interface": "033cdcc3e7439a048bbeb59400ceabfee9aa34d47c51fa2e8ed91c872798c312",
-      "source": "e7255128749492a9f7a8595356f30a737f09051f9ba4bb11dda2e5b373e1c986",
+      "implementation": "90d951cec01fcd951e6105e3e236f7bcb2f9fcfa5c4786f014ca4f87eedd818a",
+      "interface": "a6aaf451bd22529e2bc1652c63ccf03ca6aa7434cd7263c4c9f76ed60b45f42e",
+      "source": "a64a2042263661dd163efbc7e52bc527be9fd9730aa8aa9430ac351492a84b40",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": []
     },
     "__main__": {
-      "behaviour": "3069ecbf8c6a616598cd7ababad4999c770ace05ab617ff2284840cf753b4a27",
+      "behaviour": "b1b13fb9ea040662603e9b2a6b0136964de0bd0f87286ce5b8a2ad30db0d4413",
       "contract": null,
-      "implementation": "c6a8f9943001f8325e7ff2b4c2800d32e485b309647cce309b4a1d833f25b186",
-      "interface": "4644e8adab29ce735080bedff14414275e2b6de1cf6d8d68f062235015478383",
+      "implementation": "7874539f97e26197c27d28fcc4ea0c3a27f67b800c5add0cd89545b2a55ca1cf",
+      "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
-        "__main__.items",
+        "__main__.cublets",
         "__main__.rules",
         "__main__.rust-rules"
       ],
-      "source": "81698283b496ccbaaf941498ec7a53624a1b88e85cf771ef5350c822b5c27419",
+      "source": "98ed5d423058db85d8dfaa0bce6becb2bac8039ff082318c50b20680d1c07c9f",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -36,16 +35,16 @@
       ]
     },
     "change": {
-      "behaviour": "8fd2e348189b6deac5c334d175d2d0ef28fdfdbdf91036c40b911c012d40ca04",
+      "behaviour": "5e1ce7a311c7242cdc7918cd779101d545ad7efffdbaeeadabe4f6c16cd9c206",
       "contract": null,
-      "implementation": "0c5e9234d4278828e90078e33a63a98a1dd81c297d95e10c1b970502b129625a",
-      "interface": "404f03dd74d1fc0a62550415e81c13ee52979fa10f17f8d6d05c97b8897c715a",
+      "implementation": "9c9b6a6d6513e995864ce9693fbb1ebb68ba7331b5e83c127f385deefba27b36",
+      "interface": "0ff336e279decd8a0934e925d215476fc1eeae82b9d1f3445e87a65696b3a504",
       "rules": [
         "change.base",
         "change.classes",
         "change.interface"
       ],
-      "source": "e7a023b37dff6ee345eaba842f1a19d654422f2c3fc746c6127cf104464c5920",
+      "source": "6ff7a0e20c5c968ee1d57bb04b283781e18bbb11856f1b239f0f437ef09aa329",
       "tests": [],
       "third_party": [
         "pypi:pubint"
@@ -59,10 +58,10 @@
       ]
     },
     "classes": {
-      "behaviour": "01b2a1071705a155e0cef5122ab548c2ae073444211acf2e6a8fd2333e4be92c",
-      "contract": "aac0615a3c83cd58d7e6808e663ee33db491a8e541bb1012d67979b8225735fb",
-      "implementation": "713e2e3b4bef800f00fc8c4ab45bf213048ea0fd4edca1df13203f64360f5027",
-      "interface": "74dc8f7cacf733611ab0e177243f4a4f1c91feaada92db9d3912e7401fd20983",
+      "behaviour": "73dbb1e9f7e1ab5fdbdcc52c660ba527798e0dcfec4352d42ed37d823a654338",
+      "contract": "07973c2c79a44c58af6a008798307a359435386c812eb27869c2a52c9484e496",
+      "implementation": "37746a8cce8f6b078b0b837cd98a2e084f0a7f78fc23469d54e73dfd4a6cd2be",
+      "interface": "678f6e956e7dfe899ac8d8ab91e01d3468c6292830f84f82f5d14396ea648afd",
       "proofs": {
         "classes.break-said": [
           "break_is_never_hidden"
@@ -95,7 +94,7 @@
         "classes.unchanged",
         "classes.unknown"
       ],
-      "source": "8ae3048ce88d3edde102359be77602ffcf4a55a42fb362250f07222c767542d4",
+      "source": "e12ab3a644280a988dae7a76d48cb0617e8e99ab7897b89ef49b17eb79e5d921",
       "tests": [
         "tests/vectors/classes.json"
       ],
@@ -104,16 +103,16 @@
       "uses": []
     },
     "proofs": {
-      "behaviour": "789d253930d5417d8cff1a8ff866267d0669956fafaee545aac80f1670a3243d",
+      "behaviour": "647192545d20dd242d714571759353f70e5b10b290a2c20e7f9eaa6a111f5b5b",
       "contract": null,
-      "implementation": "0e4253d44b75eb5f92e7c28f8a40bb6dcf2a037687482a3c30ad952fbfcef650",
-      "interface": "e2b3e11e2253cb92425e04a8327169dcc9c482ee74468563180942abcd58c4e7",
+      "implementation": "45366cc992ca5803238774e0ffb65e0c6cb2c25ccb5d33b758c59bba3b84c085",
+      "interface": "691b47fe557a6a495fa9114949ef181ec7e144a8881e71723e8cdd4c3541a920",
       "rules": [
         "proofs.models",
         "proofs.names",
         "proofs.where"
       ],
-      "source": "e21c3ea31a9bd4d3713b9708a57036dfbbda8de763fa23ce5cd0af0f50abcc93",
+      "source": "6165a8fb43834079c155a3f17fe79a938e3ab4eae4c307dfcef0c96abe63801a",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -122,10 +121,10 @@
       ]
     },
     "python": {
-      "behaviour": "1b2da69c566baa46749cf86bbb7514faabc2866b79ceedfdbb7721ba8ab65d38",
+      "behaviour": "7d74f979a497440ded404e5dbc05fd00c7152d84c05f8d383adddf6d8bdcb6b2",
       "contract": null,
-      "implementation": "32925154defa64fb5c26613be0b859c8b86ed155e754b645bce90fa6b810c32b",
-      "interface": "0a6ddd4fdfbbfce940403920b6eb42ee3a298fa08484bf93556baecbb97da9bf",
+      "implementation": "e4c429d6fef86a3b8625b8d1da2ac06e4d029a76a0352cc744e29ca53ff7a066",
+      "interface": "47fdc6056344c6498083019d25d97847eff36ef493de691755729e9939f79666",
       "rules": [
         "python.current",
         "python.ids",
@@ -134,7 +133,7 @@
         "python.tiers",
         "python.uses"
       ],
-      "source": "b97e6827f6a6653568a659c5f42a47ad01f73e59eabc895af1a0a68cbedd9286",
+      "source": "e8c4ed2b83bf0548e4cd2d0a1ef9a151259ad17f13c4dc2a407a5b215174c2c4",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -145,17 +144,17 @@
       ]
     },
     "rules": {
-      "behaviour": "2cb597329ea0a851766c9e6f89b9399161651c540d672fe2fc66cd70400d5ea9",
+      "behaviour": "bb9e4df52ad99660cea69cdbbb82f6ed5353a34536ecc000d08f09830c2fa93f",
       "contract": null,
-      "implementation": "15b191d165f37588c6bc8448beb3b21e55d0418fb438bece7efc3090f17d89a9",
-      "interface": "9648affd662f954218888ebd0a53f9f2e5106b548d8065cbfad9ca6bc2b7ca5c",
+      "implementation": "70dcbc7e83715df0f4963f73bd7d180a24a7aa5aef26af838561977da5355c5e",
+      "interface": "6654848a7578ed7831854949bd03c1e57afac0fc5db16fa08150249cd76f2480",
       "rules": [
         "rules.behaviour",
         "rules.borne-out",
         "rules.ids",
         "rules.module-borne-out"
       ],
-      "source": "cf3eea4e87b0f3e4db942ec27010c69f800556eb1c27d10e808b679f9bb11247",
+      "source": "6e1268bcdacac05db18ba7b4f7cbf51270701725181f70a43767ed0f17f61e25",
       "tests": [],
       "third_party": [
         "pypi:gherkin-official"
@@ -164,10 +163,10 @@
       "uses": []
     },
     "rust": {
-      "behaviour": "dc7d79823dfbdd6ddf73c83ed8d4b99479e36522044b9d4f27b4218a75fcc5f6",
+      "behaviour": "e53e1fe57f4ccf358a32647a5b645f111d359d670e236bee7cf9800ba07a22e1",
       "contract": null,
-      "implementation": "41eaa72ead107c4c09b1a5253d78e850ad57ad8067d00a7dfef1bfc296a632e4",
-      "interface": "358dcebc3d7e48392d538ab6141ad970126a06a3807b726917c96d979f834ad8",
+      "implementation": "c97d4c69dd9c8ada98f6925a762e349c82ea0b94158f89b67f7f79fb97180f4c",
+      "interface": "c09cf9cdf76e6efe45d280cbece5942fd51a8a2c25c33c918de30d4be25e09bd",
       "rules": [
         "rust.declared",
         "rust.interface",
@@ -178,7 +177,7 @@
         "rust.tiers",
         "rust.uses"
       ],
-      "source": "85f12f73996e69609f4ecaf9720c164b56f051d58dcc8ca5a9270326e74bffc1",
+      "source": "b0c5e17b5f7e069cc63a549a6b183c9f6636190cf9047ab5ae3e2785c9f28c25",
       "tests": [],
       "third_party": [
         "pypi:pubint"
@@ -192,6 +191,7 @@
       ]
     }
   },
+  "format": 3,
   "package": {
     "ecosystem": "pypi",
     "name": "pubdep",

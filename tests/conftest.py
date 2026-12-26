@@ -25,8 +25,8 @@ def _skipped(directory: str, names: list[str]) -> set[str]:
     """What a copy leaves out: caches, build output, and the records pubdep
     writes. A slice another workspace ships (fleet/) is the fixture's own."""
     left = {"__pycache__", "target"} & set(names)
-    if "items.json" in names and Path(directory).name != "fleet":
-        left.add("items.json")
+    if "cublets.json" in names and Path(directory).name != "fleet":
+        left.add("cublets.json")
     return left
 
 

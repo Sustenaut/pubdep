@@ -5,15 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pubdep"
 version = "0.1.3"
-description = "Items as the unit of dependency: each package's items.json (ids, tiers, uses), checked and compared."
+description = "Cublets as the unit of dependency: each package's cublets.json (ids, tiers, uses), checked and compared."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
-# pubdep is tier 2. The hash and surface rules are pubbase's item `ids`, so
-# pubdep and pubbase can never count an item differently.
-dependencies = ["pubbase>=0.2,<0.3", "pubint>=0.27.11", "gherkin-official>=29"]
+# pubdep is tier 2. The hash and surface rules are pubbase's cublet `ids`, so
+# pubdep and pubbase can never count a cublet differently.
+dependencies = ["pubbase>=0.3,<0.4", "pubint>=0.27.11", "gherkin-official>=29"]
 
 [project.urls]
 Repository = "https://github.com/Sustenaut/pubdep"
@@ -25,20 +25,20 @@ pubdep = "pubdep.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-pubdep = ["items.json"]
+pubdep = ["cublets.json"]
 
-# pubdep's own items: every module, tier 2.
+# pubdep's own cublets: every module, tier 2.
 [tool.pubdep]
 tier = 2
 
 # Printed from Lean, which is what it promises; its vectors are every change there is.
-[tool.pubdep.items.classes]
+[tool.pubdep.cublets.classes]
 spec = "proofs/Classes.lean"
 tests = ["tests/vectors/classes.json"]
 
-# The items record is made from the code, so an edit to it asks for no test.
+# The cublets record is made from the code, so an edit to it asks for no test.
 [tool.pubtest]
-derived = ["src/pubdep/items.json"]
+derived = ["src/pubdep/cublets.json"]
 
 [tool.coverage.run]
 source = ["pubdep"]

@@ -4,7 +4,7 @@ name = "sample"
 [tool.pubdep]
 tier = 2
 
-[tool.pubdep.items.core]
+[tool.pubdep.cublets.core]
 tier = 0
 spec = "SPEC.md"
 tests = ["vectors/core.json"]

@@ -1,59 +1,59 @@
 # pubdep
 
-Items as the unit of dependency. A package is the box its code ships in; an
-*item* (one module) is what other code depends on, tests against and is
-updated by. pubdep keeps each package's record of its items, so a tool can tell
+Cublets as the unit of dependency. A package is the box its code ships in; an
+*cublet* (one module) is what other code depends on, tests against and is
+updated by. pubdep keeps each package's record of its cublets, so a tool can tell
 whether a new release changes anything it uses, and so the fleet can see the
 blast radius of a change before it is released.
 
-The design is "Composable publets" (step 1: the item contract), decided by
+The design is "Composable publets" (step 1: the cublet contract), decided by
 David on 2026-12-19.
 
 ## The record
 
-`items.json` (format 2) sits in the package's directory and ships with it, so
-a package that uses this one can read it. For each item:
+`cublets.json` (format 3) sits in the package's directory and ships with it, so
+a package that uses this one can read it. For each cublet:
 
 | Field | What it is |
 |---|---|
-| `tier` | 0 to 4; an item uses only items of its own tier or lower |
-| `uses` | items it uses: its own package's by name, other packages' as `package:item` |
+| `tier` | 0 to 4; a cublet uses only cublets of its own tier or lower |
+| `uses` | cublets it uses: its own package's by name, other packages' as `package:cublet` |
 | `third_party` | other packages it imports, as `pypi:name` |
-| `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: what the item promises to do. `rules` is there only when it has some |
+| `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: what the cublet promises to do. `rules` is there only when it has some |
 | `proofs`, `models` | the theorems that prove its rules, and the properties of models that check them, by rule; counted in `behaviour` too, and each there only when it has some |
 | `contract` | its SPEC's id, or null when it has none |
 | `source` | its module's id |
 | `implementation` | its source and everything it uses, with third-party versions |
 | `interface` | its public surface: names and signatures |
 
-The ids follow pubbase's item `ids`, so pubdep and pubbase never count an item
+The ids follow pubbase's cublet `ids`, so pubdep and pubbase never count a cublet
 differently: pubdep reproduces pubbase's own record byte for byte.
 
-## Declaring items
+## Declaring cublets
 
-Every module of the package is an item. Give the tier in pyproject.toml, and
-per item a SPEC and tests where it has them:
+Every module of the package is a cublet. Give the tier in pyproject.toml, and
+per cublet a SPEC and tests where it has them:
 
 ```toml
 [tool.pubdep]
 tier = 2
-tier0_primitives = []          # third-party packages a tier-0 item may use
+tier0_primitives = []          # third-party packages a tier-0 cublet may use
 
-[tool.pubdep.items.core]
+[tool.pubdep.cublets.core]
 tier = 0
-spec = "items/core/SPEC.md"
-tests = ["items/core/vectors.json"]
+spec = "cublets/core/SPEC.md"
+tests = ["cublets/core/vectors.json"]
 ```
 
-A package laid out as pubbase is (`items/NAME/item.json` beside
-`items/NAME/SPEC.md`) is read that way instead, and only its declared modules
-are items.
+A package laid out as pubbase is (`cublets/NAME/cublet.json` beside
+`cublets/NAME/SPEC.md`) is read that way instead, and only its declared modules
+are cublets.
 
 ### Rules
 
-A Gherkin `Rule` in a package's features says what an item promises, and its
-scenarios show it. The tag `@rule:ITEM.SLUG` gives the rule an id and makes it
-part of the item's `behaviour`:
+A Gherkin `Rule` in a package's features says what a cublet promises, and its
+scenarios show it. The tag `@rule:CUBLET.SLUG` gives the rule an id and makes it
+part of the cublet's `behaviour`:
 
 ```gherkin
 @rule:rates.food
@@ -68,17 +68,17 @@ The behaviour covers the rule's name, and the steps and examples of its
 scenarios and of the Backgrounds they run after. Prose, comments, other tags
 and layout are not part of it, nor is the file the rule stands in. A scenario's
 name says which case it is, so renaming one changes the behaviour; writing
-`Given` where `And` meant the same does not. An item with
+`Given` where `And` meant the same does not. A cublet with
 no rule and no test of its own has the behaviour null: unknown, not unchanged.
 
-A Rule has one id, of an item that exists, and no two Rules share one: `items
+A Rule has one id, of a cublet that exists, and no two Rules share one: `cublets
 --check` fails otherwise. A Rule with no id is allowed, and `pubdep rules`
 lists it. The features are those under `tests/features`, or the directories
 `[tool.pubdep] features` lists.
 
 An id is a claim, which a traced run bears out: `pubdep rules --check`
 reads coverage/links.json, which pubtest makes (`pubtest links`, in its
-README), and fails when none of a rule's scenarios ran a function of its item.
+README), and fails when none of a rule's scenarios ran a function of its cublet.
 
 ### Proofs
 
@@ -91,15 +91,15 @@ theorem food_is_low ...
 ```
 
 `pubdep rules` then shows the proof under the rule, so a rule leads to its
-scenarios, the code they run, and its proof. `items --check` fails when a
+scenarios, the code they run, and its proof. `cublets --check` fails when a
 theorem names a rule that is gone, or the id is not in a theorem's doc comment.
 The proofs are the `.lean` files under `proofs`, or the directories
 `[tool.pubdep] proofs` lists.
 
 pubdep reads what a theorem claims. Whether it holds is Lean's to say, and
 whether it says what the rule says is for a person to read. A proof is part of
-what the item promises, as a scenario is: one that goes or is renamed changes the
-item's `behaviour`, and one that moves to another file does not.
+what the cublet promises, as a scenario is: one that goes or is renamed changes the
+cublet's `behaviour`, and one that moves to another file does not.
 
 A property of a [Quint](https://quint-lang.org) model says which rule it checks
 in the same way, in the comment lines right above its `val` or `temporal`:
@@ -117,12 +117,12 @@ searches the model to say; pubdep does not run Quint.
 
 ### A Rust workspace
 
-Every crate of the workspace is an item. A directory with a Cargo.toml and no
+Every crate of the workspace is a cublet. A directory with a Cargo.toml and no
 pyproject.toml is read as one. Give each crate its tier, and its SPEC and
 tests where it has them, in its own manifest:
 
 ```toml
-[package.metadata.item]
+[package.metadata.cublet]
 tier = 0
 spec = "SPEC.md"                  # beside Cargo.toml; none: no contract, a warning
 tests = ["tests/**/*", "vectors/**/*"] # the default: tests/**/*, testdata/**/*, vectors/**/*
@@ -147,7 +147,7 @@ crate's `behaviour`. A crate at the root of its repository, whose tests/ holds
 the features too, says `tests = []` (or names its vectors), so a feature is
 counted by its rules and not by its bytes as well.
 
-pubdep writes the root `items.json` and each crate's own slice, `items.json`
+pubdep writes the root `cublets.json` and each crate's own slice, `cublets.json`
 beside its manifest; a crate's `include` list, if it has one, must name it so
 the slice ships. A crate of another workspace that depends on it reads its ids
 from that slice. A path or git crate with no slice is named, never hashed as
@@ -172,45 +172,45 @@ a crate of the same workspace is.
 ## Commands
 
 ```sh
-pubdep items            # each item, its tier and implementation id
-pubdep items --json     # the record, worked out from the source tree
-pubdep items --write    # write the record
-pubdep items --check    # fail when it is out of date or a rule fails
+pubdep cublets            # each cublet, its tier and implementation id
+pubdep cublets --json     # the record, worked out from the source tree
+pubdep cublets --write    # write the record
+pubdep cublets --check    # fail when it is out of date or a rule fails
 pubdep rules            # each rule with an id, its proofs and models, and what has none
 pubdep rules --check    # fail unless a traced run bears the rules out
-pubdep classify REF     # each item that changed since REF, and the class of its change
+pubdep classify REF     # each cublet that changed since REF, and the class of its change
 ```
 
-The check fails when the record is out of date, an item has no tier, uses an
-item of a higher tier, is tier 0 and imports a third-party package that
+The check fails when the record is out of date, a cublet has no tier, uses an
+cublet of a higher tier, is tier 0 and imports a third-party package that
 `tier0_primitives` doesn't allow, or imports something pubdep cannot place
-(neither in the environment nor a fleet package with a record). Items that use
+(neither in the environment nor a fleet package with a record). Cublets that use
 each other in a cycle are named. pubdep reads other packages' records from the
 environment it runs in, so run it in the package's own environment.
 Third-party versions come from that environment too, so two environments can
-give two records until the used-items lock pins them. pubdep finds another
+give two records until the used-cublets lock pins them. pubdep finds another
 package's record and `__init__` without importing it, so a check never runs
 that package's code.
 
-An import of a fleet package resolves to the items it names: `from pubbase
-import canonical` to the item `canonical` (through `__init__`'s re-export), and
-a bare `import pubbase` to the package's `__init__` item if its record has one,
-otherwise to every item its `__init__` re-exports, since `pubbase.name` may
+An import of a fleet package resolves to the cublets it names: `from pubbase
+import canonical` to the cublet `canonical` (through `__init__`'s re-export), and
+a bare `import pubbase` to the package's `__init__` cublet if its record has one,
+otherwise to every cublet its `__init__` re-exports, since `pubbase.name` may
 reach any of them.
 
 ### The class of a change
 
-`pubdep classify main` compares each item's record with the one git has where
+`pubdep classify main` compares each cublet's record with the one git has where
 HEAD left `main`, and says what kind of change it is. The first that applies:
 
 | Class | What moved |
 |---|---|
 | `interface-break` | a public name is gone, or no longer takes or gives what it did; the module is gone |
 | `output-change` | code, and the rules or vectors with it |
-| `unknown` | code, of an item with no rule or vector to say what it does, before or after; a new module without one |
+| `unknown` | code, of a cublet with no rule or vector to say what it does, before or after; a new module without one |
 | `additive` | the interface only gained; a new module with a rule or vector |
 | `promise` | rules, vectors, SPEC or tier, with no output known to change |
-| `implementation-only` | the item's own code, and nothing it promises |
+| `implementation-only` | the cublet's own code, and nothing it promises |
 | `dependency-only` | only what it uses, a third-party version included |
 
 ```
@@ -222,7 +222,7 @@ dependency-only: only what it uses moved
 
 It reports and decides nothing. The last two classes say that no promise was
 edited, so they mean the outputs are the same only with a passing suite, and
-only as far as the item's rules go. An interface is read strictly: a changed
+only as far as the cublet's rules go. An interface is read strictly: a changed
 annotation, or a new field on a dataclass, is a break.
 
 A `promise` says that the promise moved, a renamed scenario included; whether the
@@ -235,7 +235,7 @@ outputs did, nothing says. That and `unknown` always need a person to look.
 The rules are written and proved in Lean ([proofs/](proofs/README.md)), and
 `src/pubdep/classes.py` is printed from them.
 
-The used-items lock and the blast radius come in later releases.
+The used-cublets lock and the blast radius come in later releases.
 
 ## Development
 

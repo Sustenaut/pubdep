@@ -1,9 +1,9 @@
-"""The items of a Rust workspace, and its items.json.
+"""The cublets of a Rust workspace, and its cublets.json.
 
-An item is one crate of the workspace. Each crate declares itself in its
+A cublet is one crate of the workspace. Each crate declares itself in its
 manifest:
 
-    [package.metadata.item]
+    [package.metadata.cublet]
     tier = 1                      # required, 0 to 4
     spec = "SPEC.md"              # its contract, beside Cargo.toml; none: no contract
     tests = ["tests/**"]          # its behaviour (default tests/**, testdata/**, vectors/**)
@@ -17,8 +17,8 @@ and the workspace in the root manifest:
     proofs = ["proofs"]           # whose Lean theorems prove them (proofs.py; this is the default)
     models = ["models"]           # whose Quint models check them (this is the default)
 
-The root record is `items.json` beside the root manifest. Each crate also
-ships its own slice, `items.json` beside its manifest, so a crate of another
+The root record is `cublets.json` beside the root manifest. Each crate also
+ships its own slice, `cublets.json` beside its manifest, so a crate of another
 workspace that depends on it finds its ids in the crate as cargo fetched it
 (spec R3).
 
@@ -85,14 +85,14 @@ class Workspace:
     root: Path
     name: str
     primitives: list[str]
-    items: dict[str, Crate]
+    cublets: dict[str, Crate]
     problems: list[str] = field(default_factory=list)
     rules: rules.Rules = field(default_factory=rules.Rules)
     proofs: list[proofs.Proof] = field(default_factory=list)
 
     @property
     def record_path(self) -> Path:
-        return self.root / "items.json"
+        return self.root / "cublets.json"
 
 
 class Cargo:
@@ -124,7 +124,7 @@ class Cargo:
 
     def public_api(self, root: Path, crate: str, lib_name: str, target: Path) -> list[str]:
         """The library's public surface: rustdoc's JSON, written by the pinned
-        toolchain, then rendered by the pinned reader, one line per item."""
+        toolchain, then rendered by the pinned reader, one line per cublet."""
         self._run([*DOC, "--package", crate], root, DOC_ENV)
         text = self._run([*PUBLIC_API, "--rustdoc-json", str(target / "doc" / f"{lib_name}.json")], root)
         return sorted(line for line in text.splitlines() if line.strip())
@@ -140,8 +140,8 @@ def _rel(root: Path, path: Path) -> str:
 
 
 def _record_beside(manifest: str) -> dict[str, Any] | None:
-    """The format 2 slice a crate of another workspace ships beside its manifest."""
-    path = Path(manifest).parent / "items.json"
+    """The format 3 slice a crate of another workspace ships beside its manifest."""
+    path = Path(manifest).parent / "cublets.json"
     if not path.is_file():
         return None
     record = json.loads(path.read_text(encoding="utf-8"))
@@ -153,7 +153,7 @@ def places(workspace: Workspace) -> dict[str, rules.Place]:
     for each file under its src/. The root is lib.rs, or main.rs in a crate with
     no library; beside one, main.rs is `CRATE.main`."""
     found = {}
-    for crate in workspace.items.values():
+    for crate in workspace.cublets.values():
         code = (crate.lib_name or crate.name).replace("-", "_")
         source = crate.directory / "src"
         for path in sorted(source.rglob("*.rs")):
@@ -170,9 +170,9 @@ def read(root: Path, cargo: Cargo | None = None) -> Workspace:
     cargo = cargo or Cargo()
     meta = cargo.metadata(root)
     workspace = _declared(root, meta)
-    if any(crate.library for crate in workspace.items.values()):
+    if any(crate.library for crate in workspace.cublets.values()):
         cargo.reader(root)
-    for crate in workspace.items.values():
+    for crate in workspace.cublets.values():
         crate.surface = (cargo.public_api(root, crate.name, crate.lib_name, Path(meta["target_directory"]))
                          if crate.library else [])
     return workspace
@@ -190,15 +190,15 @@ def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
     members = set(meta["workspace_members"])
     for member in sorted(members, key=lambda m: packages[m]["name"]):
         package = packages[member]
-        item = ((package.get("metadata") or {}).get("item")) or {}
+        cublet = ((package.get("metadata") or {}).get("cublet")) or {}
         libs = [target["name"] for target in package["targets"]
                 if any(kind in ("lib", "rlib", "proc-macro") for kind in target["kind"])]
-        workspace.items[package["name"]] = Crate(
-            package["name"], Path(package["manifest_path"]).parent, item.get("tier"),
-            list(item.get("tests", TESTS)), item.get("spec"), bool(libs), libs[0] if libs else "")
+        workspace.cublets[package["name"]] = Crate(
+            package["name"], Path(package["manifest_path"]).parent, cublet.get("tier"),
+            list(cublet.get("tests", TESTS)), cublet.get("spec"), bool(libs), libs[0] if libs else "")
     nodes = {node["id"]: node for node in (meta.get("resolve") or {}).get("nodes", [])}
     for member in members:
-        crate = workspace.items[packages[member]["name"]]
+        crate = workspace.cublets[packages[member]["name"]]
         for dep in nodes.get(member, {}).get("deps", []):
             if not any(kind.get("kind") is None for kind in dep.get("dep_kinds", [])):
                 continue  # dev and build dependencies are not uses
@@ -207,8 +207,8 @@ def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
                 crate.uses[used["name"]] = ""  # filled in by its own implementation id
                 continue
             record = _record_beside(used["manifest_path"])
-            if record is not None and used["name"] in record.get("items", {}):
-                entry = record["items"][used["name"]]
+            if record is not None and used["name"] in record.get("cublets", {}):
+                entry = record["cublets"][used["name"]]
                 crate.uses[f"{record['package']['name']}:{used['name']}"] = entry["implementation"]
                 crate.used_tiers[f"{record['package']['name']}:{used['name']}"] = entry.get("tier")
             elif (used.get("source") or "").startswith("registry+"):
@@ -256,15 +256,15 @@ def _unversioned(table: dict[str, Any]) -> dict[str, Any]:
 
 
 def computed(workspace: Workspace) -> dict[str, Any]:
-    """The root items.json's content for the workspace."""
+    """The root cublets.json's content for the workspace."""
     root = workspace.root
     done: dict[str, str] = {}
 
     def implementation(name: str, seen: tuple[str, ...] = ()) -> str:
         if name in seen:
-            raise Cycle(f"items use each other in a cycle: {' -> '.join([*seen, name])}")
+            raise Cycle(f"cublets use each other in a cycle: {' -> '.join([*seen, name])}")
         if name not in done:
-            crate = workspace.items[name]
+            crate = workspace.cublets[name]
             uses = {used: (implementation(used, (*seen, name)) if ":" not in used else used_id)
                     for used, used_id in crate.uses.items()}
             third = dict(crate.third_party)
@@ -274,7 +274,7 @@ def computed(workspace: Workspace) -> dict[str, Any]:
         return done[name]
 
     out = {}
-    for name, crate in workspace.items.items():
+    for name, crate in workspace.cublets.items():
         vectors = tests(crate, root)
         said, listed = proofs.speaking(workspace.rules, workspace.proofs, name)
         spec = crate.directory / crate.spec if crate.spec else None
@@ -293,14 +293,14 @@ def computed(workspace: Workspace) -> dict[str, Any]:
             entry["unresolved"] = sorted(crate.unresolved)
         out[name] = entry
     block = {"name": workspace.name, "ecosystem": ECOSYSTEM, "tier0_primitives": workspace.primitives}
-    return {"format": FORMAT, "package": block, "items": out}
+    return {"format": FORMAT, "package": block, "cublets": out}
 
 
 def slices(workspace: Workspace, record: dict[str, Any]) -> dict[Path, dict[str, Any]]:
     """Each crate's own slice of the record, by where it is written."""
-    return {workspace.items[name].directory / "items.json":
-            {"format": FORMAT, "package": record["package"], "items": {name: entry}}
-            for name, entry in record["items"].items()}
+    return {workspace.cublets[name].directory / "cublets.json":
+            {"format": FORMAT, "package": record["package"], "cublets": {name: entry}}
+            for name, entry in record["cublets"].items()}
 
 
 def _written(workspace: Workspace, record: dict[str, Any]) -> dict[Path, str]:
@@ -315,52 +315,52 @@ def _includes_record(crate: Crate) -> bool:
     """Whether `cargo package` ships the slice: no `include` list, or one naming it."""
     manifest = tomllib.loads((crate.directory / "Cargo.toml").read_text(encoding="utf-8"))
     include = manifest.get("package", {}).get("include")
-    return include is None or any(pattern in ("items.json", "/items.json") for pattern in include)
+    return include is None or any(pattern in ("cublets.json", "/cublets.json") for pattern in include)
 
 
 def warnings(workspace: Workspace) -> list[str]:
     """What the check names but does not fail on: crates with no contract yet (spec R1)."""
-    return [f"item {name} has no contract (spec in [package.metadata.item])"
-            for name, crate in workspace.items.items()
+    return [f"cublet {name} has no contract (spec in [package.metadata.cublet])"
+            for name, crate in workspace.cublets.items()
             if not crate.spec or not (crate.directory / crate.spec).is_file()]
 
 
 def problems(workspace: Workspace) -> list[str]:
-    """What is wrong with the workspace's items: one line each. Empty when the
+    """What is wrong with the workspace's cublets: one line each. Empty when the
     records are current and every rule holds."""
     found = list(workspace.problems)
-    for name, crate in workspace.items.items():
+    for name, crate in workspace.cublets.items():
         if crate.tier not in TIERS or isinstance(crate.tier, bool):
-            found.append(f"item {name} has no tier from 0 to 4 ([package.metadata.item] tier)")
+            found.append(f"cublet {name} has no tier from 0 to 4 ([package.metadata.cublet] tier)")
         if not _includes_record(crate):
-            found.append(f"item {name}'s include list leaves out items.json, so its slice would not ship")
+            found.append(f"cublet {name}'s include list leaves out cublets.json, so its slice would not ship")
     if found:
         return found
     try:
         wanted = computed(workspace)
     except Cycle as cycle:
         return [str(cycle)]
-    for name, entry in wanted["items"].items():
+    for name, entry in wanted["cublets"].items():
         for used in entry["uses"]:
             if ":" in used:  # another workspace's crate: the tier its slice gives
-                tier = workspace.items[name].used_tiers.get(used)
+                tier = workspace.cublets[name].used_tiers.get(used)
                 if isinstance(tier, bool) or tier not in TIERS:
-                    found.append(f"item {name} uses {used}, whose slice gives no tier from 0 to 4")
+                    found.append(f"cublet {name} uses {used}, whose slice gives no tier from 0 to 4")
                     continue
             else:
-                tier = wanted["items"][used]["tier"]
+                tier = wanted["cublets"][used]["tier"]
             if tier > entry["tier"]:
-                found.append(f"item {name} (tier {entry['tier']}) uses {used}, which is tier {tier}")
+                found.append(f"cublet {name} (tier {entry['tier']}) uses {used}, which is tier {tier}")
         if entry["tier"] == 0:
             for third in entry["third_party"]:
                 if third.split(":", 1)[1] not in workspace.primitives:
-                    found.append(f"item {name} is tier 0 but uses {third}, which tier0_primitives does not allow")
+                    found.append(f"cublet {name} is tier 0 but uses {third}, which tier0_primitives does not allow")
         for missing in entry.get("unresolved", []):
-            found.append(f"item {name} depends on {missing}, which pubdep cannot place: "
-                         "a path or git crate needs its items.json slice")
+            found.append(f"cublet {name} depends on {missing}, which pubdep cannot place: "
+                         "a path or git crate needs its cublets.json slice")
     for path, text in sorted(_written(workspace, wanted).items()):
         if not path.is_file() or path.read_text(encoding="utf-8") != text:
-            found.append(f"{_rel(workspace.root, path)} is out of date: run `pubdep items --write`")
+            found.append(f"{_rel(workspace.root, path)} is out of date: run `pubdep cublets --write`")
     return found
 
 

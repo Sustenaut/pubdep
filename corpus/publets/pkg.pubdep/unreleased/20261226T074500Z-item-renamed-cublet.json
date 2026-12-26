@@ -1,0 +1,4 @@
+{
+  "category": "changed",
+  "change": "An item is now a cublet (a code publet), everywhere: `pubdep cublets [--json|--check|--write]` replaces `pubdep items`, the record is cublets.json (format 3, key `cublets`), Rust crates declare `[package.metadata.cublet]`, `[tool.pubdep]` names its per-cublet settings under `cublets`, and classify, rules and explain say cublet. pubdep reads pubbase 0.3's ids (tags cublet-*/3), so every id changes and each record is written again. A record of format 2 is not read: classify against a base from before the rename says it has no base."
+}
