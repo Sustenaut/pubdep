@@ -1,4 +1,0 @@
-{
-  "category": "added",
-  "change": "`pubdep rules` and the items record read the rules and proofs of a Rust workspace: an id names the crate and the module that keeps the rule, `@rule:CRATE.MODULE.SLUG`, and `rules --check` wants its scenarios to run that module"
-}

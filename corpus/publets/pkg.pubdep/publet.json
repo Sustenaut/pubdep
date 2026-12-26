@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.1.2 is released as v0.1.2 from commit 545cf4ee4d50086dee93a38bfe925d6eb9cf0458.",
+      "content": "pubdep 0.1.3 is released as v0.1.3 from commit 4a67cda37cb404c98eced4c41fa16c9d4a992e3c.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.1.2",
+            "0.1.3",
             "",
             "",
-            "v0.1.2",
-            "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
+            "v0.1.3",
+            "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
           ]
         ]
       },
-      "scope": "the published release v0.1.2 of pubdep",
+      "scope": "the published release v0.1.3 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
+          "revision": "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.1.2 was released on 2026-12-25 from commit 545cf4ee4d50086dee93a38bfe925d6eb9cf0458 with these changes.",
+      "content": "pubdep 0.1.3 was released on 2026-12-26 from commit 4a67cda37cb404c98eced4c41fa16c9d4a992e3c with these changes.",
       "data": {
         "columns": [
           {
@@ -58,28 +58,28 @@
         "rows": [
           [
             "added",
-            "`pubdep classify REF` says what kind of change each item had since REF, from interface-break down to dependency-only, by rules proved in Lean"
+            "`pubdep rules` and the items record read the rules and proofs of a Rust workspace: an id names the crate and the module that keeps the rule, `@rule:CRATE.MODULE.SLUG`, and `rules --check` wants its scenarios to run that module"
           ],
           [
             "added",
-            "A Lean theorem can name the rule it proves (`@rule:ITEM.SLUG` in its doc comment): `pubdep rules` lists it, and `items --check` fails when the rule is gone"
+            "A property of a Quint model names the rule it checks, in the comment above its `val` or `temporal`; `pubdep rules` shows it, and it counts in the item's behaviour as `models`"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.1.2 of pubdep",
+      "scope": "the published release v0.1.3 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
+          "revision": "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.1.2 passed these security checks before release on 2026-12-25.",
+      "content": "pubdep 0.1.3 passed these security checks before release on 2026-12-26.",
       "data": {
         "columns": [
           {
@@ -111,44 +111,44 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/51795444598"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/51911348380"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "756a1ed8ccd8e7f464b772e04aba7876fbef2bf45f8f56b6f1ce01399717da93"
+            "1ed5dd8b5069d1fccd4e5939f9212a326b74e9bef84f92fb58b4f15849bf256f"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
+            "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
+            "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.1.2 of pubdep",
+      "scope": "the published release v0.1.3 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "545cf4ee4d50086dee93a38bfe925d6eb9cf0458"
+          "revision": "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
         }
       ]
     }
   },
-  "created": "2026-12-25T00:00:00Z",
+  "created": "2026-12-26T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
