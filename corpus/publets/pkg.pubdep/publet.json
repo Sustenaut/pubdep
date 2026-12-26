@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.1.3 is released as v0.1.3 from commit 4a67cda37cb404c98eced4c41fa16c9d4a992e3c.",
+      "content": "pubdep 0.2.0 is released as v0.2.0 from commit e6bf03be095f29bba8387251b87cb3f1f137da71.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.1.3",
+            "0.2.0",
             "",
             "",
-            "v0.1.3",
-            "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
+            "v0.2.0",
+            "e6bf03be095f29bba8387251b87cb3f1f137da71"
           ]
         ]
       },
-      "scope": "the published release v0.1.3 of pubdep",
+      "scope": "the published release v0.2.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
+          "revision": "e6bf03be095f29bba8387251b87cb3f1f137da71"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.1.3 was released on 2026-12-26 from commit 4a67cda37cb404c98eced4c41fa16c9d4a992e3c with these changes.",
+      "content": "pubdep 0.2.0 was released on 2026-12-26 from commit e6bf03be095f29bba8387251b87cb3f1f137da71 with these changes.",
       "data": {
         "columns": [
           {
@@ -57,29 +57,25 @@
         ],
         "rows": [
           [
-            "added",
-            "`pubdep rules` and the items record read the rules and proofs of a Rust workspace: an id names the crate and the module that keeps the rule, `@rule:CRATE.MODULE.SLUG`, and `rules --check` wants its scenarios to run that module"
-          ],
-          [
-            "added",
-            "A property of a Quint model names the rule it checks, in the comment above its `val` or `temporal`; `pubdep rules` shows it, and it counts in the item's behaviour as `models`"
+            "changed",
+            "An item is now a cublet (a code publet), everywhere: `pubdep cublets [--json|--check|--write]` replaces `pubdep items`, the record is cublets.json (format 3, key `cublets`), Rust crates declare `[package.metadata.cublet]`, `[tool.pubdep]` names its per-cublet settings under `cublets`, and classify, rules and explain say cublet. pubdep reads pubbase 0.3's ids (tags cublet-*/3), so every id changes and each record is written again. A record of format 2 is not read: classify against a base from before the rename says it has no base."
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.1.3 of pubdep",
+      "scope": "the published release v0.2.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
+          "revision": "e6bf03be095f29bba8387251b87cb3f1f137da71"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.1.3 passed these security checks before release on 2026-12-26.",
+      "content": "pubdep 0.2.0 passed these security checks before release on 2026-12-26.",
       "data": {
         "columns": [
           {
@@ -111,39 +107,39 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/51911348380"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/52003121457"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "1ed5dd8b5069d1fccd4e5939f9212a326b74e9bef84f92fb58b4f15849bf256f"
+            "8ccbd29bb7762fdafe90c5a65d20a4c6c5ec5744c0bfcdd4cec94405e332f5ad"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
+            "e6bf03be095f29bba8387251b87cb3f1f137da71"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
+            "e6bf03be095f29bba8387251b87cb3f1f137da71"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.1.3 of pubdep",
+      "scope": "the published release v0.2.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "4a67cda37cb404c98eced4c41fa16c9d4a992e3c"
+          "revision": "e6bf03be095f29bba8387251b87cb3f1f137da71"
         }
       ]
     }
