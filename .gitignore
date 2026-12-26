@@ -10,3 +10,6 @@ __pycache__/
 /corpus/.publet/
 # The Lean `make proofs` downloads.
 /proofs/.lean/
+
+# Python's coverage, run by hand.
+.coverage
