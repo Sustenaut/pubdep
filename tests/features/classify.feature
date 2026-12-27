@@ -272,6 +272,7 @@ Feature: The class of a change
           tool  (behaviour, proof gone)
             changed: It runs  (tool.runs)
               shown for: Once
+              no longer proved or checked by: it_runs
         """
 
     Scenario: So is a model
@@ -289,6 +290,7 @@ Feature: The class of a change
           tool  (behaviour, model gone)
             changed: It runs  (tool.runs)
               shown for: Once
+              no longer proved or checked by: runs
         """
 
     Scenario: Nothing to say
@@ -370,6 +372,30 @@ Feature: The class of a change
         | kind     | path             | comment | end | claim   | is | known              |
         | theorem  | proofs/Tool.lean | /--     | -/  | theorem | :  | proved             |
         | property | models/tool.qnt  | //      |     | val     | =  | checked in a model |
+
+    Scenario Outline: A <kind> that <went> is named, and the rule is known by what is left
+      Given the copy's "<path>" reads:
+        """
+        <comment> @rule:tool.runs <end>
+        <claim> runs <is> 1 = 1 := rfl
+        """
+      And the copy is committed again with its record
+      And "<path>" has "<before>" replaced by "<after>" in the copy
+      When I run classify on the copy since "HEAD"
+      Then the result is:
+        """
+        promise: what it promises moved, and no output is known to have
+          tool  (behaviour, <what> gone)
+            changed: It runs  (tool.runs)
+              <known>
+              no longer proved or checked by: runs
+        """
+
+      Examples:
+        | what  | kind     | went                   | path             | comment | end | claim   | is | before     | after      | known                     |
+        | proof | theorem  | names the rule no more | proofs/Tool.lean | /--     | -/  | theorem | :  | @rule:     | rule       | shown for: Once           |
+        | proof | theorem  | has another name       | proofs/Tool.lean | /--     | -/  | theorem | :  | runs :     | goes :     | proved by goes            |
+        | model | property | has another name       | models/tool.qnt  | //      |     | val     | =  | val runs   | val goes   | checked in a model by goes |
 
     Scenario: What a rule takes for granted is said, and is a change when it moves
       Given the copy's "tests/features/tool.feature" reads:

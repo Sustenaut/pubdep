@@ -28,14 +28,15 @@ _TOKEN = re.compile(r"""
   | (?P<close> [)\]}] )
 """, re.DOTALL | re.VERBOSE)
 _NESTED = re.compile(r"/\*|\*/")
-# `name!`, or `macro_rules! name`, before the bracket of what it is given.
-_CALLED = re.compile(r"((?:\w+\s*::\s*)*)(\w+)\s*!\s*(?:(?:r\#)?\w+\s*)?\Z")
+_PUNCTUATION = re.compile(r" ?([^\w ]) ?")
+_NAMED = re.compile(r"(?:r#)?\w* ?")  # what may stand between `macro_rules!` and its bracket
 _NO_NAMES = set("as break else if in match return while".split())  # `return !(a)` calls nothing
 
-_ATTRIBUTE = re.compile(r"#\s*!?\s*\[\s*([\w:]+)")
-_DERIVE = re.compile(r"\bderive\s*\(([^)]*)\)")
-_USE = re.compile(r"\buse\s+(?:::\s*)?(\w*)([^;]*);")
-_OWN = re.compile(r"\bmacro_rules\s*!\s*(\w+)")
+# These read code that `_tight` has taken the spaces out of.
+_ATTRIBUTE = re.compile(r"#!?\[([\w:]+)")
+_DERIVE = re.compile(r"\bderive\(([^)]*)\)")
+_USE = re.compile(r"\buse(?: |::|(?={))(\w*)([^;]*)")
+_OWN = re.compile(r"\bmacro_rules!(?:r#)?(\w+)")
 _STD = {"std", "core", "alloc"}
 # Those that read neither documentation nor layout: the language's own, tokio's two, and what the derives below take.
 _ATTRIBUTES = set("""allow cfg cold default deny deprecated derive doc error expect feature forbid from global_allocator
@@ -48,7 +49,7 @@ _MACROS = set("""assert assert_eq assert_ne cfg compile_error concat dbg debug_a
     env eprint eprintln format format_args include_bytes include_str matches option_env panic print println
     thread_local todo unimplemented unreachable vec write writeln""".split())
 # `cfg_attr` may give any attribute: only one that gives a single known one is.
-_GIVEN = re.compile(rf"#\s*!?\s*\[\s*cfg_attr\s*\(\s*\w+\s*,\s*(?:{'|'.join(sorted(_ATTRIBUTES))})\s*(?:\([^()]*\))?\s*\)\s*\]")
+_GIVEN = re.compile(rf"#!?\[cfg_attr\(\w+,(?:{'|'.join(sorted(_ATTRIBUTES))})(?:\([^()]*\))?\)\]")
 
 _PATH = re.compile(r"""\s*(?:r\#*)?"([^"]*)"\#*\s*,?\s*[)\]}]""")  # what `include_str!` is given, where that is one string
 
@@ -58,6 +59,7 @@ class _File:
     """What a file says, as it is read."""
 
     code: str = ""  # with a mark for each piece that counts as it is written
+    tight: str = ""  # that code without the spaces that part no words
     texts: list[str] = field(default_factory=list)  # those pieces
     called: set[str] = field(default_factory=set)  # the listed macros it calls
     taken: set[str] = field(default_factory=set)  # the names of the files it takes in as text; "": one it doesn't name
@@ -69,23 +71,26 @@ def said(files: Mapping[str, bytes]) -> dict[str, bytes]:
     file counts as it is written when it isn't UTF-8, or when the crate takes
     it in as text, as a program may print that."""
     read = {path: _read(data) for path, data in files.items()}
+    # A macro of the crate may reach each of its files, as one that lib.rs writes above its modules does.
+    own = {name for file in read.values() if file for name in _OWN.findall(file.tight)}
     taken = {name for file in read.values() if file for name in file.taken}
     out = {}
     for path, data in files.items():
         file = read[path]
-        written = file is None or "" in taken or path.rsplit("/", 1)[-1] in taken or not _known(file)
+        written = file is None or "" in taken or path.rsplit("/", 1)[-1] in taken or not _known(file, own)
         out[path] = data if written or file is None else json.dumps([" ".join(file.code.split()), file.texts]).encode()
     return out
 
 
-def _known(file: _File) -> bool:
-    """Whether every derive, attribute and listed macro of the file is the one its name says."""
-    code = file.code
-    derived = {name.strip() for names in _DERIVE.findall(code) for name in names.split(",") if name.strip()}
+def _known(file: _File, own: set[str]) -> bool:
+    """Whether every derive, attribute and listed macro of the file is the one
+    its name says; `own` are the macros its crate writes itself."""
+    code = file.tight
+    derived = {name for names in _DERIVE.findall(code) for name in names.split(",") if name}
     bare = derived - {f"{home}::{name}" for name, home in _IMPORTED.items()}
     if not (bare <= _DERIVES | set(_IMPORTED) and set(_ATTRIBUTE.findall(_GIVEN.sub("", code))) <= _ATTRIBUTES):
         return False
-    if file.called & set(_OWN.findall(code)):
+    if file.called & own:
         return False
     imports = [(root, set(re.findall(r"\w+", rest))) for root, rest in _USE.findall(code)]
     for name in bare | file.called:
@@ -126,10 +131,9 @@ def _read(data: bytes) -> _File | None:
             if not whole:
                 texts.append(token[0])
         elif token["open"]:
-            call = _CALLED.search(before + piece)
-            name = call[2] if call and call[2] not in _NO_NAMES else ""
+            home, name = _called(before + piece)
             if name and not whole:
-                if name in _MACROS and re.sub(r"[\s:]", "", call[1] if call else "") in {"", *_STD}:
+                if name in _MACROS and home in {"", *_STD}:
                     file.called.add(name)
                 else:
                     whole = len(around), token.start()
@@ -156,9 +160,24 @@ def _read(data: bytes) -> _File | None:
     else:
         code.append(text[at:])
     file.code = "".join(code)
-    if any(re.search(r"\binclude_(?:str|bytes)\b", names) for _, names in _USE.findall(file.code)):
+    file.tight = _tight(file.code)
+    if any(re.search(r"\binclude_(?:str|bytes)\b", names) for _, names in _USE.findall(file.tight)):
         file.taken.add("")  # it may call it by another name
     return file
+
+
+def _tight(code: str) -> str:
+    """The code with one space between two words, and none beside anything else."""
+    return _PUNCTUATION.sub(r"\1", " ".join(code.split()))
+
+
+def _called(code: str) -> tuple[str, str]:
+    """The macro that code which ends before a bracket calls, or writes: where it says it comes from, and its name."""
+    path, _, rest = _tight(code + "\0")[:-1].rpartition("!")
+    if not _NAMED.fullmatch(rest):
+        return "", ""
+    home, _, name = re.split(r"[^\w:]|(?<!:):(?!:)", path)[-1].rpartition("::")
+    return home.removeprefix("::"), "" if name in _NO_NAMES else name
 
 
 def _closed(text: str, start: int) -> int:
