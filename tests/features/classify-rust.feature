@@ -59,6 +59,12 @@ Feature: The class of a change in a Rust workspace
       When I classify the copy since "main" and look at its files
       Then the result is ""
 
+    Scenario: A sparse checkout hides nothing of the commit
+      Given the copy's checkout leaves out "SPEC.md"
+      And "crates/core/SPEC.md" is written again in the copy
+      When I classify the copy since "main"
+      Then the result is ""
+
     Scenario: A commit with no Rust workspace is nothing to compare with
       Given the copy's branch "bare" has no workspace
       When I run classify on the copy since "bare"
@@ -67,6 +73,10 @@ Feature: The class of a change in a Rust workspace
 
   @rule:rust.lost
   Rule: A crate's interface only gained when no line of it went and nobody has to name what is new
+
+    Scenario: A line of an interface that cannot be read is a break
+      When I compare the surface "pub fn c::f()" with "pub fn c::f(), pub <c::S>::g()"
+      Then the result is "['new: pub <c::S>::g()']"
 
     Scenario Outline: <old> becoming <new> is <class>
       Given the core crate of the copy was committed as "<old>" and is now "<new>"
@@ -78,7 +88,8 @@ Feature: The class of a change in a Rust workspace
         | pub fn f() {}                       | pub fn f() {} pub fn g() {}                                  | additive |
         | pub struct S;                       | pub struct S; impl S { pub fn new() -> S { S } }             | additive |
         | pub enum E { A }                    | pub enum E { A } impl E { pub const Z: E = E::A; }           | additive |
-        | #[non_exhaustive] pub enum E { A }  | #[non_exhaustive] pub enum E { A, B }                        | additive |
+        | #[non_exhaustive] pub enum E { A }  | #[non_exhaustive] pub enum E { A, B { x: u8 } }              | additive |
+        | pub enum E { #[non_exhaustive] A { x: u8 } } | pub enum E { #[non_exhaustive] A { x: u8, y: u8 } } | additive |
 
       Examples: something was lost, or has to be named
         | old                                 | new                                                          | class           |
@@ -88,4 +99,8 @@ Feature: The class of a change in a Rust workspace
         | pub enum E<T> { A(T) }              | pub enum E<T> { A(T), B }                                    | interface-break |
         | pub struct S { pub a: u8 }          | pub struct S { pub a: u8, pub b: u8 }                        | interface-break |
         | pub enum E { A }                    | #[non_exhaustive] pub enum E { A }                           | interface-break |
+        | pub enum E { A { x: u8 } }          | pub enum E { A { x: u8, y: u8 } }                            | interface-break |
+        | #[non_exhaustive] pub enum E { A { x: u8 } } | #[non_exhaustive] pub enum E { A { x: u8, y: u8 } } | interface-break |
         | pub trait T { fn a(&self); }        | pub trait T { fn a(&self); fn b(&self); }                    | interface-break |
+        | pub unsafe trait T { fn a(&self); } | pub unsafe trait T { fn a(&self); fn b(&self); }             | interface-break |
+        | pub trait T { fn a(&self); }        | pub trait T { fn a(&self); unsafe extern "C" fn k(&self); }  | interface-break |

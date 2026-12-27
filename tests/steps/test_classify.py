@@ -109,6 +109,21 @@ def no_workspace(pubtest_ctx, branch):
     (root / "Cargo.toml").write_text((TESTS / "fixtures/workspace/Cargo.toml").read_text(encoding="utf-8"), encoding="utf-8")
 
 
+@given(phrase('the copy\'s checkout leaves out "{name}"'))
+def sparse(pubtest_ctx, name):
+    _git(pubtest_ctx.copy, "sparse-checkout", "set", "--no-cone", "/*", f"!{name}")
+
+
+@given(phrase('"{path}" is written again in the copy'))
+def written_again(pubtest_ctx, path):
+    (pubtest_ctx.copy / path).write_text((TESTS / "fixtures/workspace" / path).read_text(encoding="utf-8"), encoding="utf-8")
+
+
+@when(phrase('I compare the surface "{old}" with "{new}"'))
+def compare_surfaces(pubtest_ctx, old, new):
+    pubtest_ctx.attempt(lambda: str(rust.lost(old.split(", "), new.split(", "))))
+
+
 @when(phrase('I class every change of "{path}"'))
 def every_change(pubtest_ctx, path):
     def run() -> str:

@@ -192,30 +192,39 @@ def surfaces(workspace: Workspace, cargo: Cargo, names: list[str]) -> None:
                          if crate.library else [])
 
 
-# What a public item is, without what it is called or takes, and its path.
-OWNER = re.compile(r"(?:#\[\w+\] )*pub (?P<kind>enum|struct|union|trait) (?P<path>[\w:]+)")
-MEMBER = re.compile(r"(?:#\[\w+\] )*pub (?:(?:async|const|unsafe|fn|type|mut|static) )*(?P<path>[\w:]+)")
+# A public item as the surface shows it: what kind it is, in words (none for a
+# variant or a field), and its path.
+ITEM = re.compile(r"(?:#\[[^\]]*\] )*pub (?P<words>(?:[^\s:(<]+ )*)(?P<path>\w+(?:::\w+)*)")
+OPEN = "#[non_exhaustive]"
 
 
 def lost(old: list[str], new: list[str]) -> list[str]:
     """What a surface no longer gives its users, one line for each: a line that
     is gone or reads differently, and a line that is new where a user may have to
-    name all there are. That is a variant or a field, unless the type is
-    `#[non_exhaustive]`, and an item of a trait, which whoever implements it may
-    have to write: the surface does not say which have a default."""
-    closed = {}
+    name all there are. That is a variant or a field, unless what it is added to
+    is `#[non_exhaustive]` itself, and an item of a trait, which whoever
+    implements it may have to write: the surface does not say which have a
+    default. A new line that cannot be read counts as one."""
+    kinds = {}  # what the old surface has, by path: enum, struct, union, trait or variant
+    closed = set()
     for line in old:
-        owner = OWNER.match(line)
-        if owner and "#[non_exhaustive]" not in line:
-            closed[owner["path"]] = owner["kind"]
+        item = ITEM.match(line)
+        kind = item and (item["words"].split() or ["variant"])[-1]
+        if not item or kind not in ("enum", "struct", "union", "trait", "variant"):
+            continue
+        if kind == "variant" and kinds.get(item["path"].rpartition("::")[0]) != "enum":
+            continue  # a field
+        kinds[item["path"]] = kind
+        if OPEN not in line:
+            closed.add(item["path"])
     out = set(old) - set(new)
     for line in set(new) - set(old):
-        member = MEMBER.match(line)
-        inside = member and member["path"].rpartition("::")[0]
-        if inside not in closed:
-            continue
+        if not line.startswith(("pub ", "#[")):
+            continue  # an impl
+        item = ITEM.match(line)
+        inside = item["path"].rpartition("::")[0] if item else ""
         # A function or a constant beside a type is no part of it; in a trait it is.
-        if closed[inside] == "trait" or line.replace("#[non_exhaustive] ", "").startswith(f"pub {inside}::"):
+        if not item or (inside in closed and (kinds[inside] == "trait" or not item["words"])):
             out.add(f"new: {line}")
     return sorted(out)
 

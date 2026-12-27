@@ -85,7 +85,7 @@ class Git:
         index is one of its own, so the repository's is left as it is."""
         to.mkdir()
         tree = self._run("rev-parse", "--verify", "--quiet", f"{commit}:./")
-        if not tree or self._run(f"--work-tree={to}", "read-tree", "--reset", "-u", tree.strip(),
+        if not tree or self._run(f"--work-tree={to}", "read-tree", "--reset", "-u", "--no-sparse-checkout", tree.strip(),
                                  env={"GIT_INDEX_FILE": str(to.with_suffix(".index"))}) is None:
             raise NoBase(f"git cannot write out {commit[:12]}")
 

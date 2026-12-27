@@ -259,11 +259,20 @@ workspace needs none: its files at that commit are written out under the target
 directory, and what each crate was is worked out from them. Only a crate whose
 own code moved has its interface read, which takes a build of its documentation
 before and after. A line of the interface that is gone or reads differently is a
-break, and so is a new variant or field of a type that is not
-`#[non_exhaustive]`, and anything new in a trait, since the interface does not
-say which methods have a default. A lost automatic or derived implementation
-(`Send`, `Clone`) is not seen, for the interface leaves those out:
-cargo-semver-checks looks for them.
+break. So is a new variant or field, unless the type, or the variant it is a field
+of, is itself `#[non_exhaustive]`; anything new in a trait, since the interface
+does not say which methods have a default; and a new line pubdep cannot read.
+
+Three breaks have no line in the interface, so they are not seen:
+
+- a lost automatic or derived implementation (`Send`, `Clone`);
+- a private field added to a struct whose fields were all public and named, which
+  stops whoever wrote `S { a: 1 }`;
+- a change in an exported macro's body, which can also change the public items of
+  a crate that calls it, though that crate reads as `uses` only.
+
+So no class says by itself that nothing broke for users of a Rust crate.
+cargo-semver-checks looks for the first two; run it beside this.
 
 The rules are written and proved in Lean ([proofs/](proofs/README.md)), and
 `src/pubdep/classes.py` is printed from them.
