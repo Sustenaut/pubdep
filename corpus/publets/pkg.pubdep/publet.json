@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.2.0 is released as v0.2.0 from commit e6bf03be095f29bba8387251b87cb3f1f137da71.",
+      "content": "pubdep 0.2.1 is released as v0.2.1 from commit a5ba655cd1ecd83a8d88ade4cb27b424c427514e.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.2.0",
+            "0.2.1",
             "",
             "",
-            "v0.2.0",
-            "e6bf03be095f29bba8387251b87cb3f1f137da71"
+            "v0.2.1",
+            "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
           ]
         ]
       },
-      "scope": "the published release v0.2.0 of pubdep",
+      "scope": "the published release v0.2.1 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "e6bf03be095f29bba8387251b87cb3f1f137da71"
+          "revision": "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.2.0 was released on 2026-12-26 from commit e6bf03be095f29bba8387251b87cb3f1f137da71 with these changes.",
+      "content": "pubdep 0.2.1 was released on 2026-12-27 from commit a5ba655cd1ecd83a8d88ade4cb27b424c427514e with these changes.",
       "data": {
         "columns": [
           {
@@ -57,25 +57,29 @@
         ],
         "rows": [
           [
-            "changed",
-            "An item is now a cublet (a code publet), everywhere: `pubdep cublets [--json|--check|--write]` replaces `pubdep items`, the record is cublets.json (format 3, key `cublets`), Rust crates declare `[package.metadata.cublet]`, `[tool.pubdep]` names its per-cublet settings under `cublets`, and classify, rules and explain say cublet. pubdep reads pubbase 0.3's ids (tags cublet-*/3), so every id changes and each record is written again. A record of format 2 is not read: classify against a base from before the rename says it has no base."
+            "added",
+            "`pubdep classify REF` reads Rust workspaces, with no committed record: what each crate was is worked out from the files of the commit it compares with. For a Python package and a Rust workspace alike, it names each rule that moved by its sentence, and says how far it is known: proved, checked in a model, or shown for the cases its scenarios name (`promises` in `--json`). A rule can say what it takes for granted in its description, `Assumes: ...`, which is part of what it promises."
+          ],
+          [
+            "added",
+            "`pubdep classify` names what each cublet's interface gained, beside what it lost (`gained` in `--json`)"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.2.0 of pubdep",
+      "scope": "the published release v0.2.1 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "e6bf03be095f29bba8387251b87cb3f1f137da71"
+          "revision": "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.2.0 passed these security checks before release on 2026-12-26.",
+      "content": "pubdep 0.2.1 passed these security checks before release on 2026-12-27.",
       "data": {
         "columns": [
           {
@@ -107,44 +111,44 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/52003121457"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/52065358368"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "8ccbd29bb7762fdafe90c5a65d20a4c6c5ec5744c0bfcdd4cec94405e332f5ad"
+            "b428ef74b50bdd1cbfeaa2a5efe33dc2f8feb7a61e27a0a07c59fceb890002c6"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "e6bf03be095f29bba8387251b87cb3f1f137da71"
+            "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "e6bf03be095f29bba8387251b87cb3f1f137da71"
+            "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.2.0 of pubdep",
+      "scope": "the published release v0.2.1 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "e6bf03be095f29bba8387251b87cb3f1f137da71"
+          "revision": "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
         }
       ]
     }
   },
-  "created": "2026-12-26T00:00:00Z",
+  "created": "2026-12-27T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
