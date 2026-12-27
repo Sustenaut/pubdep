@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -182,6 +183,28 @@ def classified_and_looked(pubtest_ctx, ref):
 @when(phrase('I run classify on the copy since "{ref}"'))
 def run_classify(pubtest_ctx, ref):
     pubtest_ctx.attempt(lambda: said("classify", "--root", str(pubtest_ctx.copy), "--", ref))
+
+
+@given(phrase('a traced run of the copy says of rule "{rule}":'))
+def traced(pubtest_ctx, rule, docstring):
+    """The links pubtest makes, as far as classify reads them."""
+    feature = "tests/features/tool.feature"
+    tests = [{"feature": feature, "tags": [f"rule:{rule}"], **test} for test in json.loads(docstring)]
+    path = pubtest_ctx.copy / "coverage/links.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps({
+        "format": 1, "tests": tests, "modules": {},
+        "files": {feature: hashlib.sha256((pubtest_ctx.copy / feature).read_bytes()).hexdigest()}}), encoding="utf-8")
+
+
+@when(phrase('I run classify on the copy since "{ref}" with its links'))
+def run_classify_links(pubtest_ctx, ref):
+    pubtest_ctx.attempt(lambda: said("classify", "--links", "--root", str(pubtest_ctx.copy), "--", ref))
+
+
+@when(phrase('I run classify on the copy since "{ref}" with its links as JSON'))
+def run_classify_links_json(pubtest_ctx, ref):
+    pubtest_ctx.attempt(lambda: json.loads(said("classify", "--json", "--links", "--root", str(pubtest_ctx.copy), "--", ref)))
 
 
 @when(phrase('I run classify on the copy since "{ref}" as JSON'))
