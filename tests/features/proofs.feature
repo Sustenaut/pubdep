@@ -104,6 +104,7 @@ Feature: The proofs of the rules
         | a hypothesis with a default          | (n : Nat := 1) :                     |
         | a comment inside a comment           | : /- x /- y -/ a := b -/             |
         | a string                             | : ":=" = ":=" ∧                      |
+        | a bracket as a character             | (c : Char) (_ : c = ')' := h) :      |
         | a quoted name                        | («a := b» : Nat) : «a := b» = 1 →    |
 
     Scenario: Moving a proof to another file changes nothing

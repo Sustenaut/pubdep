@@ -54,7 +54,7 @@ class Language:
     suffix: str
     comment: re.Pattern[str]
     claim: re.Pattern[str]  # what follows the comment, up to the name
-    skipped: re.Pattern[str]  # a comment, a string or a quoted name, in which nothing else is read
+    skipped: re.Pattern[str]  # a comment, a string, a character or a quoted name, in which nothing else is read
     ends: re.Pattern[str]  # what may end what is stated, outside any bracket
     place: str  # where an id has to stand
     verb: str
@@ -67,13 +67,13 @@ LANGUAGES = {
     "proofs": Language(
         ".lean", re.compile(r"/--.*?-/", re.DOTALL),
         re.compile(r"\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|nonrec)\s+)*(?:theorem|lemma)\s+([^\s:({\[]+)"),
-        re.compile(r'/-|--[^\n]*|"(?:\\.|[^"\\])*"|«[^»\n]*»', re.DOTALL), re.compile(r":="),
+        re.compile(r'/-|--[^\n]*|"(?:\\.|[^"\\])*"|«[^»\n]*»|(?<![\w\'])\'(?:\\.|[^\'\\])\'', re.DOTALL), re.compile(r":="),
         "the doc comment of a theorem", "proves", "proof"),
     "models": Language(
         ".qnt", re.compile(r"^(?:[ \t]*//[^\n]*\n)+", re.MULTILINE),
         re.compile(r"[ \t]*(?:pure\s+)?(?:val|temporal)\s+(\w+)"),
         re.compile(r'/\*.*?\*/|//[^\n]*|"[^"]*"', re.DOTALL),
-        re.compile(r"^[ \t]*(?:pure|val|def|action|temporal|run|var|const|assume|type|import|export|module)\b|\}", re.MULTILINE),
+        re.compile(r"(?:^[ \t]*(?:pure|val|def|action|temporal|run|var|const|assume|type|import|export|module)\b)|\}", re.MULTILINE),
         "the comment above a val or a temporal", "checks", "model"),
 }
 
@@ -121,7 +121,7 @@ def _states(text: str, claim: re.Match[str], language: Language) -> str:
     own = len(claim[0]) - len(claim[0].lstrip(" \t"))
     while at < len(text):
         if skipped := language.skipped.match(text, at):
-            said.append(skipped[0] if skipped[0][0] in '"«' else " ")
+            said.append(skipped[0] if skipped[0][0] in "\"«'" else " ")
             outside.append(" ")
             at = _closed(text, at) if skipped[0] == "/-" else skipped.end()
             continue
