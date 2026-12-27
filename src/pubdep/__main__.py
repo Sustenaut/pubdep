@@ -7,9 +7,11 @@
     pubdep rules             each rule with an id, and the rules without one
     pubdep rules --check     fail unless a traced run bears the rules out
     pubdep classify REF      each cublet that changed since REF, and the class of its change
+    pubdep external NEW      what a third-party release can do that the one we HAVE can't
 
 `cublets` works on the Python package or Rust workspace in the working
-directory, or --root, and so do `rules` and `classify`. Exit codes: 0 done,
+directory, or --root, and so do `rules` and `classify`. `external` reads two
+archives, and needs the parsers `pubdep[external]` installs. Exit codes: 0 done,
 1 the check found problems, 2 a usage error.
 """
 
@@ -44,7 +46,13 @@ def main(argv: list[str] | None = None) -> int:
     compared.add_argument("ref", help="a branch, tag or commit; the changes are those since HEAD left it")
     compared.add_argument("--json", action="store_true", help="the changes as JSON")
     compared.add_argument("--root", type=Path, default=Path.cwd(), help="the package's source tree (default: here)")
+    outside = commands.add_parser("external", allow_abbrev=False, help="what a third-party release gained")
+    outside.add_argument("new", type=Path, metavar="NEW", help="its archive: .whl, .tar.gz, .tgz (npm) or .crate")
+    outside.add_argument("--have", type=Path, metavar="OLD", help="the archive of the version we have (default: none, all is new)")
+    outside.add_argument("--json", action="store_true", help="the report as JSON")
     args = parser.parse_args(argv)
+    if args.command == "external":
+        return _external(args.new, args.have, args.json)
     root = args.root.resolve()
     if args.command == "classify":
         return _classify(root, args.ref, args.json)
@@ -141,6 +149,24 @@ def _classify(root: Path, ref: str, as_json: bool) -> int:
                     print(f"      {_known(promise)}")
                     if promise.assumes:
                         print(f"      assumes: {promise.assumes}")
+    return 0
+
+
+def _external(new: Path, have: Path | None, as_json: bool) -> int:
+    try:
+        from pubdep import external, release  # noqa: PLC0415  (its parsers are an extra)
+    except ModuleNotFoundError as missing:
+        print(f"pubdep: {missing.name} is not installed: install pubdep[external]", file=sys.stderr)
+        return 2
+    archive = have or new
+    try:
+        had = release.read(have) if have else None
+        archive = new
+        report = external.compared(release.read(new, had), had)
+    except (release.Refused, ValueError) as refused:
+        print(f"pubdep: {archive.name}: {refused}", file=sys.stderr)
+        return 1
+    print(json.dumps(external.as_json(report), indent=2) if as_json else external.as_text(report))
     return 0
 
 

@@ -12,25 +12,28 @@
       "uses": []
     },
     "__main__": {
-      "behaviour": "65127c54d6f14ea90a02a49185eac64c6045374f164efe618f73a3cc7e83de5b",
+      "behaviour": "d5db4d40d976b67bbcff2c6c8200b44a4249ddbbad9afb941620be4ed5f79aab",
       "contract": null,
-      "implementation": "cd241f2d31bb16f0dd206e016df50094b4a355a540894be714153b35c93ccb5f",
+      "implementation": "54c692c178a78e2581b03ccd3a456c9668813605f6460283d900c582e6e2692f",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
         "__main__.cublets",
+        "__main__.extra",
         "__main__.rules",
         "__main__.rust-rules"
       ],
-      "source": "92e378e8cda70249efdb5685dd36ce5139b350768aff235586d73b2ef59ed269",
+      "source": "f149635bf6f0279e22fa5429e87d238df1f554bcd899f28a177d5f8aeb58bb32",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
         "change",
         "classes",
+        "external",
         "promises",
         "python",
+        "release",
         "rules",
         "rust"
       ]
@@ -106,6 +109,23 @@
       "tier": 2,
       "uses": []
     },
+    "external": {
+      "behaviour": "83a73f784e08f092afa70032fc4f9af3616649da582fd321f4cb1a517958c933",
+      "contract": null,
+      "implementation": "f7690ea680da25908d3b8f860b5db1541147254bf758293c59766a77ff3c518d",
+      "interface": "b1859bdf3051485b3ea79c3f150f04264309b8b9e45c600bdf96ed840383d961",
+      "rules": [
+        "external.gains"
+      ],
+      "source": "44a044e78c957865953db74c03dd06de5b2e42751dab6f498bc793fc229b02f5",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": [
+        "release",
+        "syntax"
+      ]
+    },
     "promises": {
       "behaviour": "2aa07123483a03ecfbcc1f9ef7bb27b5cae84eed37043f73603c48ce1649ca61",
       "contract": null,
@@ -164,6 +184,78 @@
         "rules"
       ]
     },
+    "reads_javascript": {
+      "behaviour": "32a212de9bbb84cd5e3c7734f978cff2c605a2c36cb6189e10bc63a4745690df",
+      "contract": null,
+      "implementation": "331d60a9b14ad806e7335c83f95f6f68001e55c9792830b395b923aa11b3bbc8",
+      "interface": "d6e99a8bba6e545dc7f5ed616809d6e278ca80ddb71a3baede354c853f20c4eb",
+      "rules": [
+        "reads_javascript.names"
+      ],
+      "source": "430e3ec8299bc63fdb9ad4bdb21a8a98fd486c277f0ec6c6396e7b07b3646051",
+      "tests": [],
+      "third_party": [
+        "pypi:tree-sitter"
+      ],
+      "tier": 2,
+      "uses": [
+        "syntax"
+      ]
+    },
+    "reads_python": {
+      "behaviour": "9fe2daf5200972ac7904694cefa418519f020ee774d4e8581b474e42275456d8",
+      "contract": null,
+      "implementation": "e9dcdf93f5428807fe39e5cdd0b788edb5fe1803d6f9f0632a9e2a03db43d2c9",
+      "interface": "252c543a837580f39e82e89d791e1254e879f6b536bb8430bd9ffd10336ca025",
+      "rules": [
+        "reads_python.names"
+      ],
+      "source": "231f85f6500fc5452f94d6ed7e7c5e17b46c6f7d8f164ef304f9dc8f7c6527c6",
+      "tests": [],
+      "third_party": [
+        "pypi:tree-sitter"
+      ],
+      "tier": 2,
+      "uses": [
+        "syntax"
+      ]
+    },
+    "reads_rust": {
+      "behaviour": "140b4315afcd9c7a8b13dd2e0c5a3bedf2c9eb9d8ecf8fa81db21b5dba774a07",
+      "contract": null,
+      "implementation": "78a14d0a6300beeede7e6ec8cd446d784e0c38e431ce9451ba954364ebda317f",
+      "interface": "252c543a837580f39e82e89d791e1254e879f6b536bb8430bd9ffd10336ca025",
+      "rules": [
+        "reads_rust.names"
+      ],
+      "source": "37634e710a5c3d29185fdbb2fae1a6df7ef3057c3031e8fc6292ead85f283fd7",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": [
+        "syntax"
+      ]
+    },
+    "release": {
+      "behaviour": "6f1290f93457116269d7ba8b3974244467faa495181eb5a85786d6d5ce9d95b3",
+      "contract": null,
+      "implementation": "8399b53b493e50c0f7ad6f3eb362d0c5efc78cd7da61c5541d49fddf9957dd3e",
+      "interface": "da1e2c3cafd28abd34a004900d63b0c366474c92225c776177d1c99fbe67bcea",
+      "rules": [
+        "release.kinds",
+        "release.refused"
+      ],
+      "source": "9c4c552a9e53e99b7db09d4ad5938213413ed49b183ca36a4379da46c51d037f",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": [
+        "reads_javascript",
+        "reads_python",
+        "reads_rust",
+        "syntax"
+      ]
+    },
     "rules": {
       "behaviour": "a8d086d46e60d486be19803516b15d549743156b6a17b8589b04dcbd0b62b327",
       "contract": null,
@@ -211,6 +303,26 @@
         "python",
         "rules"
       ]
+    },
+    "syntax": {
+      "behaviour": "924a68c11ece7b2f3c60d36d07493dda7d54757b5bf06f5c626f32076d7f840e",
+      "contract": null,
+      "implementation": "4463c8a94e5ae04535856025be5c07ccf11bb464a395a485c97668d5171a7010",
+      "interface": "99b83837874adc61574c8f328ff123531a5d0c620431117cfd63df1a0ae94780",
+      "rules": [
+        "syntax.same"
+      ],
+      "source": "40a7f7d5e95c97bf3c57f9c548e250fe9fffe73e3dbc1e38d9ac7c03a29beb18",
+      "tests": [],
+      "third_party": [
+        "pypi:tree-sitter",
+        "pypi:tree-sitter-javascript",
+        "pypi:tree-sitter-python",
+        "pypi:tree-sitter-rust",
+        "pypi:tree-sitter-typescript"
+      ],
+      "tier": 2,
+      "uses": []
     }
   },
   "format": 3,

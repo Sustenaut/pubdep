@@ -182,6 +182,7 @@ pubdep cublets --check    # fail when it is out of date or a rule fails
 pubdep rules            # each rule with an id, its proofs and models, and what has none
 pubdep rules --check    # fail unless a traced run bears the rules out
 pubdep classify REF     # each cublet that changed since REF, and the class of its change
+pubdep external NEW --have OLD   # what a third-party release gained (needs pubdep[external])
 ```
 
 The check fails when the record is out of date, a cublet has no tier, uses an
@@ -282,6 +283,50 @@ The rules are written and proved in Lean ([proofs/](proofs/README.md)), and
 `src/pubdep/classes.py` is printed from them.
 
 The used-cublets lock and the blast radius come in later releases.
+
+### What a third-party release gained
+
+`pubdep external NEW --have OLD` reads two archives of someone else's package, the
+release we would take and the version we have: a wheel, a Python source archive, an
+npm package or a crate. Without `--have` the package is new to us, and all it can do
+is reported. `--json` gives the same as data, with every place.
+
+```
+left 1.3.0 (npm), against 1.0.0: 1 of 3 files as they were
+  runs by itself: postinstall: node setup.js
+  network: lib/more.js (line 1: http)
+  programs: index.js (line 1: child_process)  (the package's first)
+  needs: easy-day ^1.0
+```
+
+Each file that can run is one cublet. Its id leaves out comments and layout, and its
+abilities are what the names in it reach: programs, network, load code (run text or
+a file as code), native, files, environment, unsafe. The report names:
+
+- each file that has an ability it did not have, and whether it is the package's first;
+- what runs by itself, new or changed: npm's install scripts and the files they name, a
+  wheel's `.pth` files and plugins, a source archive's `setup.py`, a crate's build script
+  and macros;
+- packages it did not need, names it was not imported by, internet addresses no string of
+  the old version holds, lines over 1,000 characters, and compiled files.
+
+**What can't be read is said, never passed over.** A name is followed through imports,
+aliases and assignment. One made at run time (`getattr(os, "sys" + "tem")`,
+`require(name)`), a module handed on whole, a file that doesn't parse, one in another
+encoding and one larger than 3 MB are `unread`, which counts as an ability like the
+others. Compiled files can't be read at all.
+
+**It never says a release is safe.** Code can do harm with the abilities it already had:
+a package that used the network may send something else over it. It says what to look at.
+
+Nothing in an archive is run or written to disk. One with a link or a path out of its
+folder, more than 60,000 files, or more than 600 MB unpacked is refused (exit 1). Read
+archives in a job that holds no secrets all the same: the parsers are compiled code. They
+are tree-sitter's, and only the extra installs them:
+
+```sh
+pip install 'pubdep[external]'
+```
 
 ## Development
 
