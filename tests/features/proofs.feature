@@ -73,12 +73,39 @@ Feature: The proofs of the rules
         | what               | old              | new               |
         | A proof that goes  | @rule:tool.cuts  | Nothing.          |
         | A theorem's name   | theorem it_cuts  | theorem it_saws   |
+        | What it states     | : tool = 1       | : tool = tool     |
+        | What it takes for granted | it_cuts : | it_cuts (h : False) : |
+        | What it states after a name it gives | : tool = 1 | : let n := 1; tool = n |
 
-    Scenario: How it is proved changes nothing
+    Scenario Outline: <what> changes nothing
       Given the copy's record is written
-      And "proofs/Tool.lean" has ":= rfl" replaced by ":= by decide" in the copy
+      And "proofs/Tool.lean" has "<old>" replaced by "<new>" in the copy
       When I check the copy's cublets
       Then the result is "[]"
+
+      Examples:
+        | what                       | old        | new                                |
+        | How it is proved           | := rfl     | := by decide                       |
+        | A comment in the statement | : tool = 1 | : /- a := b -/ tool = 1 -- as said\n |
+        | How it is laid out         | : tool = 1 | :\n    tool = 1                    |
+
+    Scenario Outline: What it states after <what> is read to its end
+      Given "proofs/Tool.lean" has ": tool = 1" replaced by "<before> tool = 1" in the copy
+      And the copy's record is written
+      And "proofs/Tool.lean" has "tool = 1" replaced by "tool = tool" in the copy
+      When I compare the copy's ids with its record
+      Then the result is "__init__: same, core: same, tool: behaviour"
+
+      Examples:
+        | what                                 | before                               |
+        | a name it gives                      | : let n := 1;                        |
+        | a name it gives over two lines       | : let n :\n    Nat := 1\n           |
+        | two names it gives                   | : let n := 1; have m : n = 1 := rfl; |
+        | a hypothesis with a default          | (n : Nat := 1) :                     |
+        | a comment inside a comment           | : /- x /- y -/ a := b -/             |
+        | a string                             | : ":=" = ":=" ∧                      |
+        | a bracket as a character             | (c : Char) (_ : c = ')' := h) :      |
+        | a quoted name                        | («a := b» : Nat) : «a := b» = 1 →    |
 
     Scenario: Moving a proof to another file changes nothing
       Given the copy's record is written
@@ -99,6 +126,8 @@ Feature: The proofs of the rules
           // @rule:tool.cuts
           // It cuts whatever it is given.
           val alwaysCuts = pieces == two
+          // How many it had.
+          val before = 1
         }
         """
 
@@ -122,6 +151,20 @@ Feature: The proofs of the rules
         | what                 | old              | new             |
         | A property that goes | @rule:tool.cuts  | Nothing.        |
         | A property's name    | val alwaysCuts   | val neverFails  |
+        | What a property says | pieces == two    | pieces == pieces |
+        | Its last line        | pieces == two    | { val n = two\n pieces == n } |
+
+    Scenario Outline: <what> is none of what a property says
+      Given the copy's record is written
+      And "models/tool.qnt" has "<old>" replaced by "<new>" in the copy
+      When I check the copy's cublets
+      Then the result is "[]"
+
+      Examples:
+        | what                    | old              | new                                  |
+        | The next definition     | val before = 1   | val before = 3                       |
+        | A comment beside it     | pieces == two    | pieces == two // or more             |
+        | How it is laid out      | pieces == two    | pieces ==\n            two           |
 
     Scenario Outline: <what> is refused
       Given "models/tool.qnt" has "<old>" replaced by "<new>" in the copy

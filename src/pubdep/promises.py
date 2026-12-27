@@ -1,7 +1,7 @@
 """Which rules moved between two trees of a package, and how far each is known.
 
 A rule moved when its text did, what it takes for granted included, or what
-proves or checks it. What moved is told by the rule's own sentence, so a person, or a
+proves or checks it, or what that states. What moved is told by the rule's own sentence, so a person, or a
 change note, reads what is promised and not which ids differ.
 
 How far a rule is known, the furthest first:
@@ -22,7 +22,7 @@ none may still have run on a stand-in's, so that says nothing.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +43,7 @@ class Promise:
     by: list[str]  # the theorems, or the model's properties
     cases: list[str]  # what its scenarios show it for
     assumes: str  # what it takes for granted, or nothing
+    restated: list[str] = field(default_factory=list)  # those of its theorems or properties that state something else
     # Its scenarios that ran on a recorded answer or a fault, as the links have them;
     # None when the links were not asked.
     answers: list[dict[str, Any]] | None = None
@@ -63,19 +64,27 @@ def moved(before: tuple[Rules, list[Proof]], now: tuple[Rules, list[Proof]]) -> 
     for name in sorted(old.keys() | new.keys()):
         rule = new.get(name) or old[name]
         proofs = now[1] if name in new else before[1]
+        restated: list[str] = []
         if name in old and name in new:
-            if _said(old[name], before[1]) == _said(rule, proofs):
+            was, is_now = _stated(name, before[1]), _stated(name, proofs)
+            if old[name].text == rule.text and was == is_now:
                 continue
             how = "changed"
+            restated = sorted({one for kind, one in was.keys() & is_now.keys() if was[kind, one] != is_now[kind, one]})
         else:
             how = "added" if name in new else "gone"
         out.setdefault(rule.cublet, []).append(
-            Promise(name, rule.name, how, *known(rule, proofs), rule.cases, rule.assumes))
+            Promise(name, rule.name, how, *known(rule, proofs), rule.cases, rule.assumes, restated))
     return out
 
 
-def _said(rule: Rule, proofs: list[Proof]) -> tuple[bytes, list[tuple[str, str]]]:
-    return rule.text, sorted((proof.kind, proof.name) for proof in proofs if proof.rule == rule.id)
+def _stated(rule: str, proofs: list[Proof]) -> dict[tuple[str, str], list[str]]:
+    """What the proofs and models of a rule state, by their kind and name: two may share one."""
+    out: dict[tuple[str, str], list[str]] = {}
+    for proof in sorted(proofs, key=lambda proof: proof.states):
+        if proof.rule == rule:
+            out.setdefault((proof.kind, proof.name), []).append(proof.states)
+    return out
 
 
 def answered(promises: list[Promise], root: Path) -> None:

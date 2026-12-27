@@ -348,6 +348,29 @@ Feature: The class of a change
         | a theorem now names | proved  | proofs/Tool.lean | /--     | -/  | theorem |
         | a model now names   | checked | models/tool.qnt  | //      |     | val     |
 
+    Scenario Outline: A <kind> that states something else is named
+      Given the copy's "<path>" reads:
+        """
+        <comment> @rule:tool.runs <end>
+        <claim> runs <is> 1 = 1 := rfl
+        """
+      And the copy is committed again with its record
+      And "<path>" has "1 = 1" replaced by "0 = 0" in the copy
+      When I run classify on the copy since "HEAD"
+      Then the result is:
+        """
+        promise: what it promises moved, and no output is known to have
+          tool  (behaviour)
+            changed: It runs  (tool.runs)
+              <known> by runs
+              states something else than it did: runs
+        """
+
+      Examples:
+        | kind     | path             | comment | end | claim   | is | known              |
+        | theorem  | proofs/Tool.lean | /--     | -/  | theorem | :  | proved             |
+        | property | models/tool.qnt  | //      |     | val     | =  | checked in a model |
+
     Scenario: What a rule takes for granted is said, and is a change when it moves
       Given the copy's "tests/features/tool.feature" reads:
         """
