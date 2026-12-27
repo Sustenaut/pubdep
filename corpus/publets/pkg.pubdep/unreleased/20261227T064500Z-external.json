@@ -1,0 +1,4 @@
+{
+  "category": "added",
+  "change": "`pubdep external NEW --have OLD` says what a third-party release gained over the version we have: abilities, what runs by itself, new packages and addresses, and what can't be read. Its parsers are the extra `pubdep[external]`"
+}
