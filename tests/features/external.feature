@@ -366,6 +366,27 @@ Feature: What a third-party release gained
       When I run external on 1.0.1, having 1.0.0
       Then the result includes "programs: notes.txt (line 1: child_process)"
 
+    Scenario Outline: Text loaded by a package's name is code: <what>
+      Given its version 1.0.1 also has:
+        | file                          | holds                                               |
+        | package.json                  | {"name": "left", "version": "1.0.1"<settings>}      |
+        | lib/index.js                  | require('<name>')                                   |
+        | <file>                        | require('child_process')                            |
+        | node_modules/dep/package.json | {"name": "dep", "exports": {"./x/*": "./y/*.txt"}}  |
+      When I run external on 1.0.1, having 1.0.0
+      Then the result includes "programs: <file> (line 1: child_process)"
+
+      Examples:
+        | what                             | settings                            | name         | file                          |
+        | a package inside this one        |                                     | dep/a.txt    | node_modules/dep/a.txt        |
+        | one with a scope                 |                                     | @s/dep/a.txt | node_modules/@s/dep/a.txt     |
+        | one beside the file              |                                     | dep/a.txt    | lib/node_modules/dep/a.txt    |
+        | one that names files by a star   |                                     | dep/x/a      | node_modules/dep/y/a.txt      |
+        | this one, by a star              | , "exports": {"./*": {"node": ["./*.txt"]}} | left/a | a.txt                       |
+        | this one's own short name        | , "imports": {"#*": "./b/*.txt"}    | #a           | b/a.txt                       |
+        | another's, by a short name       | , "imports": {"#a": "dep/a.txt"}    | #a           | node_modules/dep/a.txt        |
+        | another's, by a star             | , "imports": {"#*": "dep/x/*"}      | #a           | node_modules/dep/y/a.txt      |
+
     Scenario Outline: What a folder's own package.json names is code: <folder>
       Given its version 1.0.1 also has:
         | file                  | holds                                      |
@@ -523,6 +544,20 @@ Feature: What a third-party release gained
         | calls | 40     | javascript | (1)   | .call(1) | 5000  |
         | names | 200    | javascript | a     | .a       | 5000  |
         | names | 200    | python     | a     | .a       | 5000  |
+
+    Scenario Outline: A list gone through again for each thing in it is too tangled: <what>
+      When I read a "<language>" file that is `<start>` and <length> times `<link>` and `<end>`
+      Then it was not read whole
+
+      Examples:
+        | what       | language   | length | start                    | link       | end |
+        | arguments  | javascript | 20000  | (function () {})(process | ,process   | )   |
+        | parameters | python     | 4000   | f = lambda a             | ,a=globals | : 1 |
+
+    Scenario: An archive outside the working directory and the temporary ones is refused
+      When I run external on "/etc/passwd.tgz"
+      Then the result includes "NEW (/etc/passwd.tgz) must be in the working directory or a temporary directory"
+      And it exits 2
 
     Scenario: A file the reader fails on is unread, and the rest is still read
       Given an npm archive whose "index.js" breaks the reader, beside one that starts programs

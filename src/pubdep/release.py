@@ -308,17 +308,58 @@ def _loaded(files: dict[str, bytes], codes: dict[str, Code], packages: dict[str,
     """Reads as JavaScript what is loaded as JavaScript, whatever it is called:
     node runs `require("./notes.txt")` like any other file. Each folder's own
     package.json, in `packages`, says what loading that folder loads."""
+    starred = {folder: [pair for key in ("exports", "imports") for pair in _starred(said.get(key))] for folder, said in packages.items()}
     waiting = [posixpath.normpath(posixpath.join(folder, one)) for folder, said in packages.items()
                for key in ("main", "module", "browser", "bin", "exports", "imports") for one in _texts(said.get(key))]
-    waiting += [posixpath.normpath(posixpath.join(posixpath.dirname(name), one))
-                for name, found in codes.items() for one in found.loads]
+    waiting += [file for folder, said in packages.items() for one in _texts(said.get("imports")) if one[:1] != "."
+                for file in _meant(one, folder, packages, starred)]
+    waiting += [file for name, found in codes.items() for one in found.loads
+                for file in _meant(one, posixpath.dirname(name), packages, starred)]
     while waiting:
         name = waiting.pop()
         if name in files and name not in codes and not name.endswith(".json"):
             one = _read_code(name, files[name], "javascript")
             if one is not None:
                 codes[name] = one
-                waiting += [posixpath.normpath(posixpath.join(posixpath.dirname(name), other)) for other in one.loads]
+                waiting += [file for other in one.loads for file in _meant(other, posixpath.dirname(name), packages, starred)]
+
+
+def _meant(name: str, folder: str, packages: dict[str, dict[str, Any]], starred: dict[str, list[tuple[str, str]]]) -> Iterator[str]:
+    """Each file that node may load for a name, asked for by a file in `folder`."""
+    if name.startswith("."):
+        yield posixpath.normpath(posixpath.join(folder, name))
+        return
+    package = "/".join(name.split("/")[:2 if name.startswith("@") else 1])
+    around = [folder]
+    while around[-1]:
+        around.append(posixpath.dirname(around[-1]))
+    own = next((one for one in around if one in packages), "")  # a package may ask for itself by its name
+    within = [own] if name.startswith("#") or packages[own].get("name") == package else []
+    for one in around:
+        yield posixpath.normpath(posixpath.join(one, "node_modules", name))
+        within.append(posixpath.join(one, "node_modules", package))
+    asked = name if name.startswith("#") else f".{name[len(package):]}"
+    for one in within:
+        for key, target in starred.get(one, []):
+            start, _, end = key.partition("*")
+            if asked.startswith(start) and asked.endswith(end) and len(asked) >= len(key):
+                file = target.replace("*", asked[len(start):len(asked) - len(end)])
+                if target.startswith("."):
+                    yield posixpath.normpath(posixpath.join(one, file))
+                elif name.startswith("#") and not target.startswith("#"):  # another package's
+                    yield from _meant(file, one, packages, starred)
+
+
+def _starred(value: object, key: str = "") -> Iterator[tuple[str, str]]:
+    """The names a package gives many files at once, such as `./*`, each with the files it stands for."""
+    if isinstance(value, str) and "*" in key:
+        yield key, value
+    elif isinstance(value, list):
+        for one in value:
+            yield from _starred(one, key)
+    elif isinstance(value, dict):
+        for name, one in value.items():
+            yield from _starred(one, name if name.startswith((".", "#")) else key)
 
 
 def _texts(value: object) -> Iterator[str]:

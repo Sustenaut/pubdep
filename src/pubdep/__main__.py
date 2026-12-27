@@ -11,7 +11,8 @@
 
 `cublets` works on the Python package or Rust workspace in the working
 directory, or --root, and so do `rules` and `classify`. `external` reads two
-archives, and needs the parsers `pubdep[external]` installs. Exit codes: 0 done,
+archives in the working directory or a temporary one, and needs the parsers
+`pubdep[external]` installs. Exit codes: 0 done,
 1 the check found problems, 2 a usage error.
 """
 
@@ -22,6 +23,8 @@ import json
 import sys
 from dataclasses import asdict
 from pathlib import Path
+
+from pubbase import Outside, confined
 
 from pubdep import change, promises, python, rust
 from pubdep.classes import SAYS
@@ -157,6 +160,11 @@ def _external(new: Path, have: Path | None, as_json: bool) -> int:
         from pubdep import external, release  # noqa: PLC0415  (its parsers are an extra)
     except ModuleNotFoundError as missing:
         print(f"pubdep: {missing.name} is not installed: install pubdep[external]", file=sys.stderr)
+        return 2
+    try:
+        new, have = confined(new, "NEW"), confined(have, "--have") if have else None
+    except Outside as outside:
+        print(f"pubdep: {outside}", file=sys.stderr)
         return 2
     archive = have or new
     try:

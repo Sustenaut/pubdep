@@ -288,8 +288,9 @@ The used-cublets lock and the blast radius come in later releases.
 
 `pubdep external NEW --have OLD` reads two archives of someone else's package, the
 release we would take and the version we have: a wheel, a Python source archive, an
-npm package or a crate. Without `--have` the package is new to us, and all it can do
-is reported. `--json` gives the same as data, with every place.
+npm package or a crate, each in the working directory or a temporary one. Without
+`--have` the package is new to us, and all it can do is reported. `--json` gives the
+same as data, with every place.
 
 ```
 left 1.3.0 (npm), against 1.0.0: 1 of 3 files as they were

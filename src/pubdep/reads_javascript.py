@@ -415,6 +415,7 @@ class _Reader:
         if function is None or function.type not in _FUNCTIONS:
             return False
         listed = function.child_by_field_name("parameters")
+        self.tree.step(arguments.child_count)  # they are listed again for each of them
         at = [one.id for one in _written(arguments)].index(node.id)
         return function.child_by_field_name("parameter") is not None or (
             listed is not None and at < len(_written(listed)) and "arguments" not in self.tree.text(function))
@@ -456,8 +457,8 @@ class _Reader:
         styles = name.endswith(".css")
         if styles and (node.type != "call_expression" or node.child_by_field_name("function").type == "import"):
             return  # node refuses these, so only a bundler takes them
+        self.code.loads.append(name)
         if name.startswith("."):
-            self.code.loads.append(name)
             return
         if styles:
             self._unread(node, f"{name} as code")

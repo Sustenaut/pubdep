@@ -69,7 +69,7 @@ def read_many(outcome, count):
     outcome["code"] = _read("python", "\n".join(f"import module{at} as one" for at in range(count)))
 
 
-@when(parsers.re(r'I read a "(?P<language>\w+)" file that is `(?P<start>.+)` and (?P<length>\d+) times `(?P<link>.+)`'))
+@when(parsers.re(r'I read a "(?P<language>\w+)" file that is `(?P<start>.+)` and (?P<length>\d+) times `(?P<link>[^`]+)`$'))
 def read_chain(outcome, language, start, length, link):
     trees = []
     module = reads_python if language == "python" else reads_javascript
@@ -84,6 +84,16 @@ def read_chain(outcome, language, start, length, link):
         patched.setattr(module, "begin", watched)
         _read(language, start + link * int(length))
     outcome["steps"] = trees[0].steps
+
+
+@when(parsers.re(r'I read a "(?P<language>\w+)" file that is `(?P<start>.+)` and (?P<length>\d+) times `(?P<link>.+)` and `(?P<end>.+)`'))
+def read_list(outcome, language, start, length, link, end):
+    outcome["code"] = _read(language, start + link * int(length) + end)
+
+
+@then("it was not read whole")
+def not_whole(outcome):
+    assert not outcome["code"].whole
 
 
 @then(parsers.parse("it took fewer than {steps:d} steps"))
@@ -297,6 +307,11 @@ def run_one(made, outcome, new):
     outcome["said"] = said("external", str(made["archives"]["last" if new == "it" else new]))
     if "exit" not in outcome["said"]:
         assert json.loads(said("external", str(made["archives"]["last" if new == "it" else new]), "--json"))["format"] == 1
+
+
+@when(parsers.parse('I run external on "{path}"'))
+def run_path(outcome, path):
+    outcome["said"] = said("external", path)
 
 
 @given("the parsers are not installed")

@@ -48,7 +48,7 @@ class Code:
     abilities: dict[str, str] = field(default_factory=dict)  # each with the first place that gives it
     long: bool = False  # it has a line nobody reads
     hosts: set[str] = field(default_factory=set)  # the internet addresses its strings hold
-    loads: list[str] = field(default_factory=list)  # files of its own package it loads by name
+    loads: list[str] = field(default_factory=list)  # what it loads, by the names it gives: files of its own package and others
     whole: bool = True  # it was read to its end; one that wasn't can change to anything unseen
 
     def able(self, ability: str, what: str, line: int = 0) -> None:

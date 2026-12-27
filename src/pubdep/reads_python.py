@@ -257,6 +257,7 @@ class _Reader:
         for above in self.tree.above(node):
             if above.type in ("function_definition", "lambda"):
                 listed = above.child_by_field_name("parameters")
+                self.tree.step(listed.child_count if listed is not None else 0)  # they are listed again for each name
                 if listed is not None and any(self._name(one) == name for one in _parameters(listed)):
                     return True
         return False
@@ -309,7 +310,7 @@ class _Reader:
             if above.type == "argument_list":
                 call = self.tree.parent(above)
                 asked = call.type == "call" and any(self._is(call, name) for name in ("getattr", "hasattr"))
-                return not (asked and same(above.named_children[0], node))
+                return not (asked and same(above.named_child(0), node))
             return above.type != "expression_statement"
         return True
 
