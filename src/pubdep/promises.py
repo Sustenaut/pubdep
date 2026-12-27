@@ -12,14 +12,22 @@ How far a rule is known, the furthest first:
   for another. A scenario that replays an answer a server once gave is such a case.
 
 Each is what the rule and its proofs claim (proofs.py); this checks none of it.
+
+`answered` adds, from the links of a traced run, whose answers a rule's scenarios
+ran on: those recorded of a server, or written by hand, and the faults the suite put on
+a call. The rule is then shown for these answers, and no other. A scenario that names
+none may still have run on a stand-in's, so that says nothing.
 """
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from pubdep.proofs import Proof
-from pubdep.rules import Rule, Rules
+from pubdep.rules import NoLinks, Rule, Rules, links, shows
 
 KNOWN = {"proofs": "proved", "models": "checked"}  # by a proof's kind
 
@@ -35,6 +43,9 @@ class Promise:
     by: list[str]  # the theorems, or the model's properties
     cases: list[str]  # what its scenarios show it for
     assumes: str  # what it takes for granted, or nothing
+    # Its scenarios that ran on a recorded answer or a fault, as the links have them;
+    # None when the links were not asked.
+    answers: list[dict[str, Any]] | None = None
 
 
 def known(rule: Rule, proofs: list[Proof]) -> tuple[str, list[str]]:
@@ -65,3 +76,25 @@ def moved(before: tuple[Rules, list[Proof]], now: tuple[Rules, list[Proof]]) -> 
 
 def _said(rule: Rule, proofs: list[Proof]) -> tuple[bytes, list[tuple[str, str]]]:
     return rule.text, sorted((proof.kind, proof.name) for proof in proofs if proof.rule == rule.id)
+
+
+def answered(promises: list[Promise], root: Path) -> None:
+    """Say of each rule whose answers its scenarios ran on. Raises `NoLinks` when the
+    links are of another tree than this one, as far as these rules go."""
+    ran = links(root)
+    for promise in promises:
+        promise.answers = []
+        if promise.moved == "gone":
+            continue
+        tests = [test for test in ran["tests"] if shows(test, promise.rule)]
+        if not tests:
+            raise NoLinks(f"no test of rule {promise.rule} is in the links: make them again")
+        # Its scenarios, and the steps beside them: one can borrow a cassette or put a fault.
+        for name in sorted({test[key] for test in tests for key in ("feature", "module")}):
+            path = root / name
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != ran["files"].get(name):
+                raise NoLinks(f"{name} is not as it was when the links were made: make them again")
+        for test in tests:
+            said = {key: test[key] for key in ("scenario", "replays", "faults") if key in test}
+            if len(said) > 1 and said not in promise.answers:
+                promise.answers.append(said)

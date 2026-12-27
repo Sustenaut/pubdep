@@ -380,3 +380,91 @@ Feature: The class of a change
       Given "src/sample/tool.py" has "same(1, 1)" replaced by "same(2, 2)" in the copy
       When I run classify on the copy since "main" as JSON
       Then the result's "0.promises" is "[]"
+
+  @rule:promises.answered
+  Rule: With --links, a moved rule names the answers its scenarios ran on
+
+    Background:
+      Given the copy's "tests/features/tool.feature" reads:
+        """
+        Feature: Tool
+
+          @rule:tool.runs
+          Rule: It runs as the office says
+
+            Scenario: The office answers
+              When I run it
+
+            Scenario: The office as it was before 2020
+              When I run it
+
+            Scenario: The office is down at first
+              When I run it
+
+            Scenario: Alone
+              When I run it
+        """
+
+    Scenario: Recorded answers, those written by hand, and faults
+      Given a traced run of the copy says of rule "tool.runs":
+        """
+        [{"scenario": "The office answers", "replays": {"cassette": "tool/answers.json", "source": "recorded", "at": "2026-12-02T10:00:00Z"}},
+         {"scenario": "The office as it was before 2020", "replays": {"cassette": "tool/old.json", "source": "written"}},
+         {"scenario": "The office is down at first", "replays": {"cassette": "tool/answers.json", "source": "recorded", "at": "2026-12-02T10:00:00Z"},
+          "faults": [{"on": "office", "effect": "status 503", "nth": "first"}, {"on": "gh", "effect": "timeout"},
+                     {"on": "gh", "effect": "exit 1", "nth": "2"}, {"on": "office", "effect": "malformed", "nth": "after 3"}]},
+         {"scenario": "Alone"}]
+        """
+      When I run classify on the copy since "main" with its links
+      Then the result is:
+        """
+        promise: what it promises moved, and no output is known to have
+          tool  (behaviour)
+            changed: It runs as the office says  (tool.runs)
+              shown for: The office answers; The office as it was before 2020; The office is down at first; Alone
+              answered from: The office answers (tool/answers.json, recorded 2026-12-02); The office as it was before 2020 (tool/old.json, written by hand); The office is down at first (tool/answers.json, recorded 2026-12-02)
+              with faults: The office is down at first (status 503 on the first call to office, timeout on gh, exit 1 on call 2 to gh, malformed on calls after 3 to office)
+        """
+
+    Scenario: As JSON they are as the links have them, and null when the links were not asked
+      Given a traced run of the copy says of rule "tool.runs":
+        """
+        [{"scenario": "The office answers", "faults": [{"on": "office", "effect": "no-answer"}]}, {"scenario": "Alone"}]
+        """
+      When I run classify on the copy since "main" with its links as JSON
+      Then the result's "0.promises.0.answers.0.scenario" is "The office answers"
+      And the result's "0.promises.0.answers.0.faults.0.effect" is "no-answer"
+      When I run classify on the copy since "main" as JSON
+      Then the result's "0.promises.0.answers" is "null"
+
+    Scenario: A rule that is gone names none
+      Given a traced run of the copy says of rule "tool.runs":
+        """
+        []
+        """
+      And the copy's "tests/features/tool.feature" reads:
+        """
+        Feature: Tool
+        """
+      When I run classify on the copy since "main" with its links as JSON
+      Then the result's "0.promises.0.moved" is "gone"
+      And the result's "0.promises.0.answers" is "[]"
+
+    Scenario Outline: <what> are refused
+      Given a traced run of the copy says of rule "<rule>":
+        """
+        [{"scenario": "Alone"}]
+        """
+      And "tests/<file>" has "<old>" replaced by "<new>" in the copy
+      When I run classify on the copy since "main" with its links
+      Then the result includes "pubdep: <said>: make them again"
+
+      Examples:
+        | what                                   | rule       | file                  | old   | new    | said                                                                  |
+        | Links older than the rule's id         | tool.other | features/tool.feature | Alone | Alone  | no test of rule tool.runs is in the links                             |
+        | Links older than what the feature says | tool.runs  | features/tool.feature | Alone | Lonely | tests/features/tool.feature is not as it was when the links were made |
+        | Links older than its steps             | tool.runs  | steps/test_tool.py    | its   | their  | tests/steps/test_tool.py is not as it was when the links were made    |
+
+    Scenario: No links are refused
+      When I run classify on the copy since "main" with its links
+      Then the result includes "there is no coverage/links.json"

@@ -247,6 +247,22 @@ Rule: A rate the tax office gives is used as it is
 
 It is part of what the rule promises, on a proved rule too.
 
+With `--links`, a rule also names the answers that its scenarios ran on, as
+`pubtest links` kept them in coverage/links.json: those recorded of a server,
+those written by hand, and the faults the suite put on a call.
+
+```
+      shown for: The office gives a rate; The office does not answer
+      answered from: The office gives a rate (rates/the-office-gives-a-rate.json, recorded 2026-12-02)
+      with faults: The office does not answer (no-answer on tax-office)
+```
+
+So the rule is shown for these answers, and for no other that the office may
+give. A scenario that is on neither line may have run on a fake service, which
+the links do not name: don't read it as one that depends on nobody's answer.
+Links made before a moved rule's feature, or the test module that runs it, was
+edited are refused.
+
 It reports and decides nothing. The last two classes say that no promise was
 edited, so they mean the outputs are the same only with a passing suite, and
 only as far as the cublet's rules go. An interface is read strictly: a changed
@@ -257,7 +273,8 @@ outputs did, nothing says. That and `unknown` always need a person to look.
 
 `--json` gives each class with the `code`, `contract`, `interface` and
 `behaviour` it was made from, so an interface that gained still shows under an
-`unknown`, and the rules as `promises`.
+`unknown`, and the rules as `promises`. With `--links` each has
+`answers`, its scenarios with their `replays` and `faults` as in links.json; without, null.
 
 A Python package is compared with the record committed at that commit. A Rust
 workspace needs none: its files at that commit are written out under the target

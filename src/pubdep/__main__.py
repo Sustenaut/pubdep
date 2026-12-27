@@ -28,7 +28,7 @@ from pubbase import Outside, confined
 
 from pubdep import change, promises, python, rust
 from pubdep.classes import SAYS
-from pubdep.rules import unproven
+from pubdep.rules import NoLinks, unproven
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -48,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
     compared = commands.add_parser("classify", allow_abbrev=False, help="the class of each cublet's change since a commit")
     compared.add_argument("ref", help="a branch, tag or commit; the changes are those since HEAD left it")
     compared.add_argument("--json", action="store_true", help="the changes as JSON")
+    compared.add_argument("--links", action="store_true",
+                          help="name the recorded answers and the faults that each moved rule's scenarios ran on, "
+                               "from a traced run (coverage/links.json, from pubtest links)")
     compared.add_argument("--root", type=Path, default=Path.cwd(), help="the package's source tree (default: here)")
     outside = commands.add_parser("external", allow_abbrev=False, help="what a third-party release gained")
     outside.add_argument("new", type=Path, metavar="NEW", help="its archive: .whl, .tar.gz, .tgz (npm) or .crate")
@@ -58,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         return _external(args.new, args.have, args.json)
     root = args.root.resolve()
     if args.command == "classify":
-        return _classify(root, args.ref, args.json)
+        return _classify(root, args.ref, args.json, args.links)
     if args.command == "rules":
         return _rules(root, args.check)
     if rust.is_workspace(root):
@@ -124,10 +127,12 @@ def _rules(root: Path, check: bool) -> int:
     return 1 if found else 0
 
 
-def _classify(root: Path, ref: str, as_json: bool) -> int:
+def _classify(root: Path, ref: str, as_json: bool, linked: bool) -> int:
     try:
         changes = change.since(root, ref)
-    except (change.NoBase, python.Cycle, rust.CargoFailed) as failed:
+        if linked:
+            promises.answered([promise for one in changes for promise in one.promises], root)
+    except (change.NoBase, python.Cycle, rust.CargoFailed, NoLinks) as failed:
         print(f"pubdep: {failed}", file=sys.stderr)
         return 1
     if as_json:
@@ -150,6 +155,8 @@ def _classify(root: Path, ref: str, as_json: bool) -> int:
                 for promise in one.promises:
                     print(f"    {promise.moved}: {promise.says}  ({promise.rule})")
                     print(f"      {_known(promise)}")
+                    for line in _answers(promise):
+                        print(f"      {line}")
                     if promise.assumes:
                         print(f"      assumes: {promise.assumes}")
     return 0
@@ -183,6 +190,27 @@ def _known(promise: promises.Promise) -> str:
     if promise.known == "shown":
         return f"shown for: {'; '.join(promise.cases)}"
     return {"proved": "proved by ", "checked": "checked in a model by "}[promise.known] + ", ".join(promise.by)
+
+
+def _answers(promise: promises.Promise) -> list[str]:
+    """Whose answers a rule's scenarios ran on, in words."""
+    answers = promise.answers or []
+    recorded = [f"{one['scenario']} ({_source(one['replays'])})" for one in answers if "replays" in one]
+    faults = [f"{one['scenario']} ({', '.join(map(_fault, one['faults']))})" for one in answers if "faults" in one]
+    return [f"{what}: {'; '.join(said)}" for what, said in (("answered from", recorded), ("with faults", faults)) if said]
+
+
+def _source(replays: dict[str, str]) -> str:
+    if replays["source"] == "written":
+        return f"{replays['cassette']}, written by hand"
+    return f"{replays['cassette']}, recorded {replays['at'][:10]}"
+
+
+def _fault(fault: dict[str, str]) -> str:
+    nth = fault.get("nth", "")
+    calls = "" if not nth else "the first call to " if nth == "first" else \
+        f"calls {nth} to " if nth.startswith("after ") else f"call {nth} to "
+    return f"{fault['effect']} on {calls}{fault['on']}"
 
 
 def _show(record: dict, as_json: bool) -> None:
