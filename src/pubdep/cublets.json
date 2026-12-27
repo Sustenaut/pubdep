@@ -12,7 +12,7 @@
       "uses": []
     },
     "__main__": {
-      "behaviour": "85635c282d8488c3fd81397f7e94f6d8e009c9bfd99471bcee4051c3eb2a6685",
+      "behaviour": "db38d3c3f07fab2b59fd99b2f7bff7c415c0f97ecdca70cd9de636129ce01496",
       "contract": null,
       "implementation": "9768cc714bbed9cad86742c1262ecc7caf3ec9cb1498dc61bc8e9cbe34bd09cc",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
