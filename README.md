@@ -169,7 +169,15 @@ nothing; a registry crate is third-party (`crates:NAME`, at its locked
 version).
 
 A crate's source is its `src/**/*.rs`, `build.rs`, and its `[dependencies]`
-and `[target.*.dependencies]` tables without version keys. Its interface is
+and `[target.*.dependencies]` tables without version keys. Comments and layout
+are left out, and so is documentation (`///`, `//!`), except where a macro can
+make something of them, as clap prints documentation for `--help`. These count as
+they are written: a file with a derive or an attribute that `rust_text.py` doesn't
+list, what a macro is given that isn't one of the standard library's, and a file
+that the crate takes in with `include_str!`. Two things go unseen: a comment
+that moves the line numbers which `line!()` and a panic report, and another
+crate's macro that gets a standard name by a glob import or `#[macro_use]`.
+A crate's interface is
 the sorted lines cargo-public-api renders from rustdoc's JSON (a binary's is
 empty). The workspace's own toolchain writes that JSON, `cargo doc --no-deps
 --lib --all-features` with `RUSTC_BOOTSTRAP=1` and `RUSTDOCFLAGS="-Zunstable-options
