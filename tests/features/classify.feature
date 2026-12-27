@@ -455,14 +455,15 @@ Feature: The class of a change
         """
         [{"scenario": "Alone"}]
         """
-      And "tests/features/tool.feature" has "<old>" replaced by "<new>" in the copy
+      And "tests/<file>" has "<old>" replaced by "<new>" in the copy
       When I run classify on the copy since "main" with its links
       Then the result includes "pubdep: <said>: make them again"
 
       Examples:
-        | what                                   | rule       | old   | new    | said                                                                |
-        | Links older than the rule's id         | tool.other | Alone | Alone  | no test of rule tool.runs is in the links                           |
-        | Links older than what the feature says | tool.runs  | Alone | Lonely | tests/features/tool.feature is not as it was when the links were made |
+        | what                                   | rule       | file                  | old   | new    | said                                                                  |
+        | Links older than the rule's id         | tool.other | features/tool.feature | Alone | Alone  | no test of rule tool.runs is in the links                             |
+        | Links older than what the feature says | tool.runs  | features/tool.feature | Alone | Lonely | tests/features/tool.feature is not as it was when the links were made |
+        | Links older than its steps             | tool.runs  | steps/test_tool.py    | its   | their  | tests/steps/test_tool.py is not as it was when the links were made    |
 
     Scenario: No links are refused
       When I run classify on the copy since "main" with its links

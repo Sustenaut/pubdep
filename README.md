@@ -260,7 +260,8 @@ those written by hand, and the faults the suite put on a call.
 So the rule is shown for these answers, and for no other that the office may
 give. A scenario that is on neither line may have run on a fake service, which
 the links do not name: don't read it as one that depends on nobody's answer.
-Links made before a moved rule's feature was edited are refused.
+Links made before a moved rule's feature, or the test module that runs it, was
+edited are refused.
 
 It reports and decides nothing. The last two classes say that no promise was
 edited, so they mean the outputs are the same only with a passing suite, and

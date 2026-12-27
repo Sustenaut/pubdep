@@ -89,10 +89,11 @@ def answered(promises: list[Promise], root: Path) -> None:
         tests = [test for test in ran["tests"] if shows(test, promise.rule)]
         if not tests:
             raise NoLinks(f"no test of rule {promise.rule} is in the links: make them again")
-        for feature in sorted({test["feature"] for test in tests}):
-            path = root / feature
-            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != ran["files"].get(feature):
-                raise NoLinks(f"{feature} is not as it was when the links were made: make them again")
+        # Its scenarios, and the steps beside them: one can borrow a cassette or put a fault.
+        for name in sorted({test[key] for test in tests for key in ("feature", "module")}):
+            path = root / name
+            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != ran["files"].get(name):
+                raise NoLinks(f"{name} is not as it was when the links were made: make them again")
         for test in tests:
             said = {key: test[key] for key in ("scenario", "replays", "faults") if key in test}
             if len(said) > 1 and said not in promise.answers:

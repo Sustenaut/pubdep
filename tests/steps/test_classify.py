@@ -188,13 +188,15 @@ def run_classify(pubtest_ctx, ref):
 @given(phrase('a traced run of the copy says of rule "{rule}":'))
 def traced(pubtest_ctx, rule, docstring):
     """The links pubtest makes, as far as classify reads them."""
-    feature = "tests/features/tool.feature"
-    tests = [{"feature": feature, "tags": [f"rule:{rule}"], **test} for test in json.loads(docstring)]
+    feature, module = "tests/features/tool.feature", "tests/steps/test_tool.py"
+    (pubtest_ctx.copy / module).parent.mkdir(parents=True, exist_ok=True)
+    (pubtest_ctx.copy / module).write_text("# its steps\n", encoding="utf-8")
+    tests = [{"feature": feature, "module": module, "tags": [f"rule:{rule}"], **test} for test in json.loads(docstring)]
     path = pubtest_ctx.copy / "coverage/links.json"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps({
         "format": 1, "tests": tests, "modules": {},
-        "files": {feature: hashlib.sha256((pubtest_ctx.copy / feature).read_bytes()).hexdigest()}}), encoding="utf-8")
+        "files": {name: hashlib.sha256((pubtest_ctx.copy / name).read_bytes()).hexdigest() for name in (feature, module)}}), encoding="utf-8")
 
 
 @when(phrase('I run classify on the copy since "{ref}" with its links'))
