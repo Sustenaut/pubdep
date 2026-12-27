@@ -34,6 +34,7 @@ build: it would build with `cargo +nightly`, whichever nightly a machine has.
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -83,6 +84,7 @@ class Workspace:
     """A Rust workspace's crates, and what pubdep found wrong while reading them."""
 
     root: Path
+    target: Path  # where cargo builds it
     name: str
     primitives: list[str]
     cublets: dict[str, Crate]
@@ -111,8 +113,10 @@ class Cargo:
             raise CargoFailed(f"{' '.join(argv)} failed: {said if isinstance(said, str) else said[0]}")
         return result.text()
 
-    def metadata(self, root: Path) -> dict[str, Any]:
-        return json.loads(self._run(["cargo", "metadata", "--format-version", "1", "--locked"], root))
+    def metadata(self, root: Path, target: Path | None = None) -> dict[str, Any]:
+        """The workspace as cargo reads it, built in `target` where one is given."""
+        env = {"CARGO_TARGET_DIR": str(target)} if target else {}
+        return json.loads(self._run(["cargo", "metadata", "--format-version", "1", "--locked"], root, env))
 
     def reader(self, root: Path) -> None:
         """Refuse a cargo-public-api other than the pinned one."""
@@ -125,7 +129,7 @@ class Cargo:
     def public_api(self, root: Path, crate: str, lib_name: str, target: Path) -> list[str]:
         """The library's public surface: rustdoc's JSON, written by the pinned
         toolchain, then rendered by the pinned reader, one line per cublet."""
-        self._run([*DOC, "--package", crate], root, DOC_ENV)
+        self._run([*DOC, "--package", crate], root, DOC_ENV | {"CARGO_TARGET_DIR": str(target)})
         text = self._run([*PUBLIC_API, "--rustdoc-json", str(target / "doc" / f"{lib_name}.json")], root)
         return sorted(line for line in text.splitlines() if line.strip())
 
@@ -168,24 +172,58 @@ def read(root: Path, cargo: Cargo | None = None) -> Workspace:
     """The workspace at `root`, its crates, the edges between them, the rules
     they keep and the proofs of those, and each library's surface."""
     cargo = cargo or Cargo()
-    meta = cargo.metadata(root)
-    workspace = _declared(root, meta)
-    if any(crate.library for crate in workspace.cublets.values()):
-        cargo.reader(root)
-    for crate in workspace.cublets.values():
-        crate.surface = (cargo.public_api(root, crate.name, crate.lib_name, Path(meta["target_directory"]))
-                         if crate.library else [])
+    workspace = declared(root, cargo)
+    surfaces(workspace, cargo, list(workspace.cublets))
     return workspace
 
 
-def declared(root: Path, cargo: Cargo | None = None) -> Workspace:
+def declared(root: Path, cargo: Cargo | None = None, target: Path | None = None) -> Workspace:
     """The workspace as `read` gives it but for the surfaces, which take a build."""
-    return _declared(root, (cargo or Cargo()).metadata(root))
+    return _declared(root, (cargo or Cargo()).metadata(root, target))
+
+
+def surfaces(workspace: Workspace, cargo: Cargo, names: list[str]) -> None:
+    """Read the public surface of each crate named. One with no library has none."""
+    crates = [workspace.cublets[name] for name in names]
+    if any(crate.library for crate in crates):
+        cargo.reader(workspace.root)
+    for crate in crates:
+        crate.surface = (cargo.public_api(workspace.root, crate.name, crate.lib_name, workspace.target)
+                         if crate.library else [])
+
+
+# What a public item is, without what it is called or takes, and its path.
+OWNER = re.compile(r"(?:#\[\w+\] )*pub (?P<kind>enum|struct|union|trait) (?P<path>[\w:]+)")
+MEMBER = re.compile(r"(?:#\[\w+\] )*pub (?:(?:async|const|unsafe|fn|type|mut|static) )*(?P<path>[\w:]+)")
+
+
+def lost(old: list[str], new: list[str]) -> list[str]:
+    """What a surface no longer gives its users, one line for each: a line that
+    is gone or reads differently, and a line that is new where a user may have to
+    name all there are. That is a variant or a field, unless the type is
+    `#[non_exhaustive]`, and an item of a trait, which whoever implements it may
+    have to write: the surface does not say which have a default."""
+    closed = {}
+    for line in old:
+        owner = OWNER.match(line)
+        if owner and "#[non_exhaustive]" not in line:
+            closed[owner["path"]] = owner["kind"]
+    out = set(old) - set(new)
+    for line in set(new) - set(old):
+        member = MEMBER.match(line)
+        inside = member and member["path"].rpartition("::")[0]
+        if inside not in closed:
+            continue
+        # A function or a constant beside a type is no part of it; in a trait it is.
+        if closed[inside] == "trait" or line.replace("#[non_exhaustive] ", "").startswith(f"pub {inside}::"):
+            out.add(f"new: {line}")
+    return sorted(out)
 
 
 def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
     tool = ((meta.get("metadata") or {}).get("pubdep")) or {}
-    workspace = Workspace(root, tool.get("name") or root.name, list(tool.get("tier0_primitives", [])), {})
+    workspace = Workspace(root, Path(meta["target_directory"]), tool.get("name") or root.name,
+                          list(tool.get("tier0_primitives", [])), {})
     packages = {package["id"]: package for package in meta["packages"]}
     members = set(meta["workspace_members"])
     for member in sorted(members, key=lambda m: packages[m]["name"]):
@@ -248,6 +286,11 @@ def _source_files(crate: Crate, root: Path) -> dict[str, bytes]:
             files[f"{_rel(root, crate.directory / 'Cargo.toml')}#target.{cfg}.dependencies"] = \
                 json.dumps(_unversioned(table["dependencies"]), sort_keys=True, separators=(",", ":")).encode()
     return files
+
+
+def source(workspace: Workspace, name: str) -> str:
+    """The id of a crate's own code."""
+    return ids.source_id(_source_files(workspace.cublets[name], workspace.root))
 
 
 def _unversioned(table: dict[str, Any]) -> dict[str, Any]:

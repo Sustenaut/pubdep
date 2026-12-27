@@ -10,10 +10,10 @@ from commands import said
 from pubtest.steps import phrase
 from pytest_bdd import given, scenarios, when
 
-from pubdep import change, python
+from pubdep import change, python, rust
 from pubdep.classes import classify
 
-scenarios("classify.feature")
+scenarios("classify.feature", "classify-rust.feature")
 
 TESTS = Path(__file__).resolve().parents[1]
 SRC = "src/sample"
@@ -25,7 +25,8 @@ def _git(root: Path, *argv: str) -> None:
 
 
 def _commit(root: Path) -> None:
-    python.write(python.read(root))
+    if not rust.is_workspace(root):
+        python.write(python.read(root))
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "a commit")
 
@@ -40,6 +41,7 @@ def _module(text: str) -> str:
     return "\n".join(text.split(" ; ")) + "\n"
 
 
+@given("the copy is committed")
 @given("the copy is committed with its record")
 def committed(pubtest_ctx):
     _git(pubtest_ctx.copy, "init", "-q", "-b", "main")
@@ -58,6 +60,19 @@ def was_and_is(pubtest_ctx, path, old, new):
     _commit(root)
     _git(root, "checkout", "-q", "-B", "work")
     (root / path).write_text(_module(new), encoding="utf-8")
+
+
+CORE = "crates/core/src/lib.rs"
+
+
+@given(phrase('the core crate of the copy was committed as "{old}" and is now "{new}"'))
+def core_was_and_is(pubtest_ctx, old, new):
+    root = pubtest_ctx.copy
+    _git(root, "checkout", "-q", "main")
+    (root / CORE).write_text(old + "\n", encoding="utf-8")
+    _commit(root)
+    _git(root, "checkout", "-q", "-B", "work")
+    (root / CORE).write_text(new + "\n", encoding="utf-8")
 
 
 @given(phrase('the copy\'s committed record has "{name}" at another version'))
@@ -82,6 +97,16 @@ def no_record(pubtest_ctx, branch):
     _git(root, "rm", "-q", f"{SRC}/cublets.json")
     _git(root, "commit", "-q", "-m", "no record")
     _git(root, "checkout", "-q", "-B", "work")
+
+
+@given(phrase('the copy\'s branch "{branch}" has no workspace'))
+def no_workspace(pubtest_ctx, branch):
+    root = pubtest_ctx.copy
+    _git(root, "checkout", "-q", "-b", branch)
+    _git(root, "rm", "-q", "Cargo.toml")
+    _git(root, "commit", "-q", "-m", "no workspace")
+    _git(root, "checkout", "-q", "-B", "work")
+    (root / "Cargo.toml").write_text((TESTS / "fixtures/workspace/Cargo.toml").read_text(encoding="utf-8"), encoding="utf-8")
 
 
 @when(phrase('I class every change of "{path}"'))
@@ -127,6 +152,16 @@ def by_class(pubtest_ctx, classes):
 def classified(pubtest_ctx, ref):
     pubtest_ctx.attempt(lambda: ", ".join(
         f"{one.cublet}: {one.kind}" for one in sorted(change.since(pubtest_ctx.copy, ref), key=lambda one: one.cublet)))
+
+
+@when(phrase('I classify the copy since "{ref}" and look at its files'))
+def classified_and_looked(pubtest_ctx, ref):
+    def run() -> str:
+        change.since(pubtest_ctx.copy, ref)
+        # What cargo and Python leave behind is ignored; anything else of ours is not.
+        return subprocess.run(["git", "status", "--short"], cwd=pubtest_ctx.copy, check=True,
+                              capture_output=True, text=True).stdout.strip()
+    pubtest_ctx.attempt(run)
 
 
 @when(phrase('I run classify on the copy since "{ref}"'))

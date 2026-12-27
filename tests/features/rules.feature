@@ -55,6 +55,7 @@ Feature: The rules a cublet keeps
         | what                       | old            | new          |
         | The rule's name            | It cuts        | It saws      |
         | A scenario's name          | Wood           | Timber       |
+        | What it assumes            | It cuts        | It cuts\nAssumes: the tool is ours |
         | A step                     | 2 pieces       | 3 pieces     |
         | A step's table             | \| wood \|   | \| tree \| |
         | An example                 | \| oak  \|   | \| elm  \| |
@@ -103,6 +104,7 @@ Feature: The rules a cublet keeps
         | A feature with an id       | Feature: Tool    | @rule:tool.all\nFeature: Tool | @rule:tool.all is on a Feature; it names a Rule                    |
         | A scenario with an id      | Scenario: In     | @rule:tool.sun\nScenario: In  | @rule:tool.sun is on a Scenario; it names a Rule                   |
         | An id two rules have       | Rule: It shines  | @rule:tool.cuts\nRule: It shines | rule tool.cuts is already at tests/features/tool.feature:8      |
+        | An assumption not said     | Rule: It cuts    | Rule: It cuts\nAssumes:\n\n | rule tool.cuts does not say what it assumes     |
         | A rule with no scenario    | Rule: It shines  | @rule:tool.hums\nRule: It hums\nRule: It shines | rule tool.hums has no scenario                  |
         | A file that isn't Gherkin  | Feature: Tool    | Tool                        | tests/features/tool.feature is not Gherkin                            |
 
@@ -124,6 +126,11 @@ Feature: The rules a cublet keeps
         cublets with no rule and no test of their own:
           __init__
         """
+
+    Scenario: What a rule assumes stands under it
+      Given "tests/features/tool.feature" gains the line "Assumes: the tool is ours" under "Rule: It cuts" in the copy
+      When I list the copy's rules
+      Then the result includes "  assumes: the tool is ours"
 
   @rule:rules.borne-out
   Rule: A traced run has to bear a rule out
