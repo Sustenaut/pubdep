@@ -74,6 +74,12 @@ Feature: The class of a change in a Rust workspace
   @rule:rust.lost
   Rule: A crate's interface only gained when no line of it went and nobody has to name what is new
 
+    Scenario: What a crate's interface gained is said as the interface writes it
+      Given the core crate of the copy was committed as "pub fn f() {} pub fn g() {}" and is now "pub fn f() {} pub fn g(_: u8) {} pub fn h() {}"
+      When I run classify on the copy since "main"
+      Then the result includes "sample-core  (source, interface): pub fn sample_core::g()"
+      And the result includes "    gained: pub fn sample_core::g(u8), pub fn sample_core::h()"
+
     Scenario: A line of an interface that cannot be read is a break
       When I compare the surface "pub fn c::f()" with "pub fn c::f(), pub <c::S>::g()"
       Then the result is "['new: pub <c::S>::g()']"

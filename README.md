@@ -228,7 +228,11 @@ dependency-only: only what it uses moved
   invoice  (uses)
 ```
 
-Under each cublet are the rules that moved, by their own sentences, and how far
+Beside a cublet are the public names it lost, and under it those it gained (or
+that do more than they did), as its interface writes them. A signature that
+changed in a Rust crate is in both. A cublet that is new names none.
+
+Then come the rules that moved, by their own sentences, and how far
 each is known. *Proved* holds for every case. *Checked in a model* holds as far
 as the model goes. *Shown* holds for the cases it lists, which are the rule's
 scenarios, and says nothing of another. `assumes` is what the code cannot find

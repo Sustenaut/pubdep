@@ -122,6 +122,7 @@ def _classify(root: Path, ref: str, as_json: bool) -> int:
     if as_json:
         print(json.dumps([{"cublet": one.cublet, "class": one.kind, "code": one.code, "contract": one.contract,
                            "interface": one.interface, "behaviour": one.behaviour, "moved": one.moved, "lost": one.lost,
+                           "gained": one.gained,
                            "promises": [asdict(promise) for promise in one.promises]}
                           for one in changes], indent=2))
         return 0
@@ -133,6 +134,8 @@ def _classify(root: Path, ref: str, as_json: bool) -> int:
             if one.kind == kind:
                 names = f": {', '.join(one.lost)}" if one.lost else ""
                 print(f"  {one.cublet}  ({', '.join(one.moved)}){names}")
+                if one.gained:
+                    print(f"    gained: {', '.join(one.gained)}")
                 for promise in one.promises:
                     print(f"    {promise.moved}: {promise.says}  ({promise.rule})")
                     print(f"      {_known(promise)}")
