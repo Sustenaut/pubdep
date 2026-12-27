@@ -155,6 +155,8 @@ def _classify(root: Path, ref: str, as_json: bool, linked: bool) -> int:
                 for promise in one.promises:
                     print(f"    {promise.moved}: {promise.says}  ({promise.rule})")
                     print(f"      {_known(promise)}")
+                    if promise.restated:
+                        print(f"      states something else than it did: {', '.join(promise.restated)}")
                     for line in _answers(promise):
                         print(f"      {line}")
                     if promise.assumes:

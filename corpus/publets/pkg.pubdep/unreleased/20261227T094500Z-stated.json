@@ -1,0 +1,4 @@
+{
+  "category": "changed",
+  "change": "A proof or a model's property counts in its cublet's `behaviour` by what it states too, so one weakened under the same name is seen; `pubdep classify` names it (`states something else than it did`, `restated` in `--json`). The `behaviour` of a cublet with proofs or models moves once: write the record again"
+}

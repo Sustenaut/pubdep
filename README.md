@@ -101,8 +101,12 @@ The proofs are the `.lean` files under `proofs`, or the directories
 
 pubdep reads what a theorem claims. Whether it holds is Lean's to say, and
 whether it says what the rule says is for a person to read. A proof is part of
-what the cublet promises, as a scenario is: one that goes or is renamed changes the
-cublet's `behaviour`, and one that moves to another file does not.
+what the cublet promises, as a scenario is: one that goes, is renamed or states
+something else changes the cublet's `behaviour`. One that moves to another file,
+or is proved another way, does not. What a theorem states is its text from the
+name to the `:=` before the proof, comments and spacing aside. pubdep does not
+follow the definitions it uses, so one of those can change what is stated and
+`behaviour` stays the same.
 
 A property of a [Quint](https://quint-lang.org) model says which rule it checks
 in the same way, in the comment lines right above its `val` or `temporal`:
@@ -117,6 +121,9 @@ The models are the `.qnt` files under `models`, or the directories
 `[tool.pubdep] models` lists. A model checks the design, not the code, so the
 record keeps the two apart. Whether the property holds is for the suite that
 searches the model to say; pubdep does not run Quint.
+
+What a property states is its whole body. Indent a definition inside it further
+than the property: one that is not is read as the next definition.
 
 ### A Rust workspace
 
@@ -246,6 +253,10 @@ Rule: A rate the tax office gives is used as it is
 ```
 
 It is part of what the rule promises, on a proved rule too.
+
+A theorem or a property that is still there and states something else than before
+is named under its rule, `states something else than it did: food_is_low`, and in
+`--json` as `restated`. Whether it now says less is for a person to read.
 
 With `--links`, a rule also names the answers that its scenarios ran on, as
 `pubtest links` kept them in coverage/links.json: those recorded of a server,
