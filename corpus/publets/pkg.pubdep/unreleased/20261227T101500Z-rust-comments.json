@@ -1,4 +1,0 @@
-{
-  "category": "changed",
-  "change": "A Rust crate's `source` leaves out comments, layout, and documentation that no macro may read, so `pubdep classify` reports nothing for a crate whose comments alone moved. Every Rust crate's `source` and `implementation` move once: write the record again where one is kept"
-}

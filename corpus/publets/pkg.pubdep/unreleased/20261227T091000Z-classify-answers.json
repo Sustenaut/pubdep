@@ -1,4 +1,0 @@
-{
-  "category": "added",
-  "change": "`pubdep classify --links` names the answers each moved rule's scenarios ran on, as pubtest's links have them: those recorded of a server or written by hand, and the faults put on a call"
-}
