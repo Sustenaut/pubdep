@@ -48,7 +48,7 @@ _COMPILED_STARTS = (b"\x7fELF", b"\0asm", b"MZ", b"\xcf\xfa\xed\xfe", b"\xce\xfa
 _PACKED = {".zip", ".gz", ".tgz", ".xz", ".bz2", ".7z", ".whl", ".tar", ".zst", ".br"}
 _PACKED_STARTS = (b"PK\x03\x04", b"\x1f\x8b", b"\xfd7zXZ", b"7z\xbc\xaf", b"BZh")
 _AT_INSTALL = ("preinstall", "install", "postinstall")
-_AT_START = {"sitecustomize.py", "usercustomize.py"}
+_AT_START = re.compile(r"(^|/)(site|user)customize(/__init__)?\.[^/]*(py|pyc|so|pyd)$")
 
 
 # What each file read so far is, by its name and bytes: two releases of a package share most.
@@ -96,13 +96,17 @@ def _named(name: str, seen: dict[str, bytes]) -> str:
     parts = name.split("/")
     if name.startswith("/") or "\\" in name or "\0" in name or ".." in parts:
         raise Refused(f"it names a file outside its own folder: {name!r}")
+    if name.endswith("/"):
+        raise Refused(f"it holds a file named like a folder: {name!r}")
     name = posixpath.normpath(name)
-    if name in seen:  # the later one is what gets unpacked; the earlier is read as well
-        stem, suffix = posixpath.splitext(name)
-        seen[f"{stem} (copy {len(seen)}){suffix}"] = seen.pop(name)
     if len(seen) >= FILES:
         raise Refused(f"it holds more than {FILES} files")
     return name
+
+
+def _keep(found: dict[str, bytes], name: str, data: bytes) -> None:
+    if found.setdefault(name, data) != data:  # which of them is installed depends on the installer
+        raise Refused(f"it holds {name!r} twice, and they differ")
 
 
 def _zip(data: bytes) -> dict[str, bytes]:
@@ -110,12 +114,13 @@ def _zip(data: bytes) -> dict[str, bytes]:
     left = BYTES
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         for one in archive.infolist():
-            if one.is_dir():
+            if one.is_dir() and not one.file_size:
                 continue
             name = _named(one.filename, found)
             with archive.open(one) as file:
-                found[name] = _within(file.read(left + 1), left)
-            left -= len(found[name])
+                content = _within(file.read(left + 1), left)
+            _keep(found, name, content)
+            left -= len(content)
     return found
 
 
@@ -139,7 +144,10 @@ def _tar(data: bytes, npm: bool = False) -> dict[str, bytes]:
     tops: set[str] = set()
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
         for one in archive:
-            if one.isdir():
+            header = data[one.offset_data - 512:one.offset_data]
+            if header[257:265] != b"ustar\x0000" and header[345:500].strip(b"\0"):
+                raise Refused(f"it has a header that its installer may read differently, for {one.name!r}")
+            if one.isdir() and not one.size:
                 continue
             top, _, rest = (one.name if npm else one.name.removeprefix("./")).partition("/")
             tops.add(top)
@@ -149,10 +157,11 @@ def _tar(data: bytes, npm: bool = False) -> dict[str, bytes]:
                 continue
             name = _named(rest, found)
             if not one.isfile():
-                raise Refused(f"it holds a link, {name!r}")
+                raise Refused(f"it holds a link or a folder with content, {name!r}")
             file = archive.extractfile(one)
-            found[name] = _within(file.read(left + 1) if file else b"", left)
-            left -= len(found[name])
+            content = _within(file.read(left + 1) if file else b"", left)
+            _keep(found, name, content)
+            left -= len(content)
         if data[archive.offset:].strip(b"\0"):  # another reader may go on where this one stops
             raise Refused("it goes on after its end")
     return found
@@ -235,16 +244,27 @@ def _id(*texts: str) -> str:
 def _npm(files: dict[str, bytes], seen: Seen) -> Release:
     said = _json(files.get("package.json"))
     codes = _codes(files, seen)
-    _loaded(files, codes, said)
+    inside = {posixpath.dirname(name): _inside(name, data, codes) for name, data in files.items()
+              if posixpath.basename(name) == "package.json" and name != "package.json"}
+    _loaded(files, codes, {"": said, **inside})
     found = Release("npm", str(said.get("name", "")), str(said.get("version", "")), codes, seen=seen)
     _at_install(found, files, said, "")
-    for name, data in files.items():  # npm runs the scripts of the packages inside this one as well
-        folder, last = posixpath.split(name)
-        if last == "package.json" and re.search(r"(^|/)node_modules/(@[^/]+/)?[^/]+$", folder):
-            _at_install(found, files, _json(data, name), f"{folder}/")
+    for folder, own in inside.items():  # npm runs the scripts of the packages inside this one as well
+        if re.search(r"(^|/)node_modules/(@[^/]+/)?[^/]+$", folder):
+            _at_install(found, files, own, f"{folder}/")
     for kind in ("optionalDependencies", "dependencies"):
         found.needs |= {name: str(version) for name, version in _table(said, kind).items()}
     return found
+
+
+def _inside(name: str, data: bytes, codes: dict[str, Code]) -> dict[str, Any]:
+    """What a folder's own package.json says. One that can't be read is unread, as test folders hold broken ones."""
+    try:
+        return _json(data, name)
+    except Refused:
+        codes[name] = Code("json", "")
+        codes[name].not_whole(data, "it can't be read")
+        return {}
 
 
 def _at_install(found: Release, files: dict[str, bytes], said: dict[str, Any], folder: str) -> None:
@@ -284,31 +304,32 @@ def _table(said: dict[str, Any], key: str) -> dict[str, Any]:
     return dict(found) if isinstance(found, dict) else {}
 
 
-def _loaded(files: dict[str, bytes], codes: dict[str, Code], said: dict[str, Any]) -> None:
+def _loaded(files: dict[str, bytes], codes: dict[str, Code], packages: dict[str, dict[str, Any]]) -> None:
     """Reads as JavaScript what is loaded as JavaScript, whatever it is called:
-    node runs `require("./notes.txt")` like any other file."""
-    waiting = [posixpath.normpath(one) for key in ("main", "module", "browser", "bin", "exports", "imports")
-               for one in _texts(said.get(key))]
+    node runs `require("./notes.txt")` like any other file. Each folder's own
+    package.json, in `packages`, says what loading that folder loads."""
+    waiting = [posixpath.normpath(posixpath.join(folder, one)) for folder, said in packages.items()
+               for key in ("main", "module", "browser", "bin", "exports", "imports") for one in _texts(said.get(key))]
     waiting += [posixpath.normpath(posixpath.join(posixpath.dirname(name), one))
                 for name, found in codes.items() for one in found.loads]
     while waiting:
         name = waiting.pop()
         if name in files and name not in codes and not name.endswith(".json"):
             one = _read_code(name, files[name], "javascript")
-            if one is None or (name.endswith(".css") and not one.whole and b"require" not in files[name]):
-                continue  # styles, which only a bundler loads
-            codes[name] = one
-            waiting += [posixpath.normpath(posixpath.join(posixpath.dirname(name), other)) for other in one.loads]
+            if one is not None:
+                codes[name] = one
+                waiting += [posixpath.normpath(posixpath.join(posixpath.dirname(name), other)) for other in one.loads]
 
 
 def _texts(value: object) -> Iterator[str]:
-    """The files a part of package.json names, but for those only a type checker reads."""
+    """The files a part of package.json names, but for those only a type checker or a bundler reads."""
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict | list):
         named = value.items() if isinstance(value, dict) else enumerate(value)
         for key, one in named:
-            if key != "types" and not str(key).startswith("types@"):
+            styles = str(one).endswith(".css") and (key == "style" or str(key).endswith(".css"))
+            if key != "types" and not str(key).startswith("types@") and not styles:
                 yield from _texts(one)
 
 
@@ -323,7 +344,8 @@ def _wheel(files: dict[str, bytes], seen: Seen) -> Release:
     found = _python(files[f"{folder}/METADATA"], codes, seen)
     placed = {re.sub(r"^[^/]+\.data/(purelib|platlib)/", "", name): name for name in files}
     for name, full in placed.items():
-        if "/" not in name or re.match(r"[^/]+\.data/data/", full):  # the second lands wherever it says
+        placed_anywhere = re.match(r"[^/]+\.data/data/", full)
+        if "/" not in name or name.split("/")[0] in ("sitecustomize", "usercustomize") or placed_anywhere:
             _at_start(found, name, files[full])
     for group, ones in _entry_points(files.get(f"{folder}/entry_points.txt", b"")).items():
         found.runs[f"plugin of {group}"] = (ones, _id(ones))
@@ -334,8 +356,9 @@ def _wheel(files: dict[str, bytes], seen: Seen) -> Release:
 
 def _at_start(found: Release, name: str, data: bytes) -> None:
     """What Python runs whenever it starts, once this file is beside its packages."""
-    if name.endswith(".pth") or posixpath.basename(name) in _AT_START:
-        found.runs[name] = (data.decode("utf-8", "replace"), hashlib.sha256(data).hexdigest())
+    if name.endswith(".pth") or _AT_START.search(name):
+        text = "compiled" if b"\0" in data else data.decode("utf-8", "replace")
+        found.runs[name] = (text, hashlib.sha256(data).hexdigest())
 
 
 def _entry_points(data: bytes) -> dict[str, str]:

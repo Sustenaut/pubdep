@@ -79,6 +79,7 @@ class _Reader:
     def __init__(self, code: Code, tree: Tree) -> None:
         self.code, self.tree = code, tree
         self.names: dict[str, set[str]] = {}  # what each name of the file may stand for
+        self.known: dict[int, set[str]] = {}  # what each expression may stand for, as far as the names are known
 
     def read(self) -> None:
         for node in self.tree.nodes:
@@ -110,7 +111,9 @@ class _Reader:
         if len(found) >= MEANINGS or path.count(".") > _DEEP:
             self._unread(node, "a name that stands for too much")
             return
-        found.add(path)
+        if path not in found:
+            found.add(path)
+            self.known.clear()
         if path in _PARTLY and name.strip("_") != path:  # another file may take it by this name
             self._unread(node, f"{path} under the name {name}")
 
@@ -154,6 +157,12 @@ class _Reader:
         """What an expression may stand for: the dotted names it leads to."""
         if node is None:
             return set()
+        if node.id not in self.known:
+            self.tree.step()
+            self.known[node.id] = self._led_to(node)
+        return self.known[node.id]
+
+    def _led_to(self, node: Node) -> set[str]:
         if node.type == "identifier":
             name = self._name(node)
             found = set(self.names.get(name, ()))

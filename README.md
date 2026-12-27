@@ -324,9 +324,10 @@ this doesn't know: a Rust macro given a path in pieces (`$a::$b::new`), or a pro
 a name that is worked out (`f[name](text)`), are not seen. It says what to look at.
 
 Nothing in an archive is run or written to disk. One with a link or a path out of its
-folder, more than 60,000 files, more than 600 MB unpacked, more in it after its end, or (for
-a source archive or a crate) a file beside its one folder is refused (exit 1), because
-its installer could take it for something else. A caller must report a release that is refused,
+folder, more than 60,000 files or more than 600 MB unpacked is refused (exit 1). So is one
+its installer could read differently: with more in it after its end, two different files of
+one name, a header without its mark, or (for a source archive or a crate) a file beside its
+one folder. A caller must report a release that is refused,
 or that takes too long, as not read. npm takes a package's dependencies from the registry's
 own record, which can differ from the `package.json` read here. Read
 archives in a job that holds no secrets all the same: the parsers are compiled code. They

@@ -65,6 +65,7 @@ class _Reader:
         self.scope: list[int] = []  # each node's scope, by the node that makes it
         self.outer: dict[int, int] = {}
         self.names: dict[int, dict[str, set[str]]] = {}  # what each declared name of a scope may stand for
+        self.known: dict[int, set[str]] = {}  # what each expression may stand for, as far as the names are known
         self.declared: set[int] = set()  # the nodes that declare a name, and so reach nothing
         self.binding: list[tuple[Node, Node | None, set[str]]] = []  # pattern, value, and what a module gave
 
@@ -200,7 +201,9 @@ class _Reader:
             if len(found | paths) > MEANINGS:
                 self._unread(pattern, "a name that stands for too much")
                 return
-            found |= paths
+            if not paths <= found:
+                found |= paths
+                self.known.clear()
             for path in paths:
                 self._mention(path, pattern)
         elif pattern.type == "object_pattern":
@@ -240,6 +243,12 @@ class _Reader:
         """What an expression may stand for: the names it leads to."""
         if node is None:
             return set()
+        if node.id not in self.known:
+            self.tree.step()
+            self.known[node.id] = self._led_to(node)
+        return self.known[node.id]
+
+    def _led_to(self, node: Node) -> set[str]:
         kind = node.type
         if kind in _NAMED:
             name = self.tree.text(node)
@@ -444,9 +453,14 @@ class _Reader:
                 self._module(plain, node)
 
     def _module(self, name: str, node: Node) -> None:
+        styles = name.endswith(".css")
+        if styles and (node.type != "call_expression" or node.child_by_field_name("function").type == "import"):
+            return  # node refuses these, so only a bundler takes them
         if name.startswith("."):
             self.code.loads.append(name)
             return
+        if styles:
+            self._unread(node, f"{name} as code")
         if name.startswith(("http:", "https:", "data:", "blob:", "file:", "/")):
             self.code.able("load code", f"a module from {name}", line(node))
             return

@@ -108,12 +108,13 @@ class Tree:
             waiting += [(child, here, depth + 1) for child in reversed(children)]
         return said.hexdigest()
 
-    def step(self) -> None:
-        self.steps += 1
+    def step(self, of: int = 1) -> None:
+        self.steps += of
         if self.steps > STEPS:
             raise Tangled
 
     def text(self, node: tree_sitter.Node) -> str:
+        self.step(1 + (node.end_byte - node.start_byte) // 256)
         return self.data[node.start_byte:node.end_byte].decode("utf-8", "replace")
 
     def parent(self, node: tree_sitter.Node) -> tree_sitter.Node | None:

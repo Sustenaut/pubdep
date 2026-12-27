@@ -8,6 +8,7 @@ macro counts as well. `use … as` is followed. A path that a macro finishes
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from pubdep.syntax import MEANINGS, UNREAD, Code, Tree, begin, follow, line
@@ -44,7 +45,7 @@ def read(data: bytes, renamed: dict[str, str] | None = None) -> Code:
     """`renamed` holds the packages its crate takes under another name, each name with the package's own."""
     code, tree = begin("rust", data)
     if tree:
-        follow(code, data, _Reader(code, _words(tree), renamed or {}).read)
+        follow(code, data, _Reader(code, _words(tree), renamed or {}, tree.step).read)
     used = sorted((name, own) for name, own in (renamed or {}).items() if name.encode() in data)
     if used:  # the same words mean something else when a name does
         code.id = hashlib.sha256(f"{code.id} {used}".encode()).hexdigest()
@@ -74,8 +75,8 @@ def _is_name(text: str) -> bool:
 
 
 class _Reader:
-    def __init__(self, code: Code, words: list[_Word], renamed: dict[str, str]) -> None:
-        self.code, self.words = code, words
+    def __init__(self, code: Code, words: list[_Word], renamed: dict[str, str], step: Callable[[], None]) -> None:
+        self.code, self.words, self.step = code, words, step
         self.names: dict[str, set[tuple[str, ...]]] = {name: {(own,)} for name, own in renamed.items()}
 
     def _text(self, at: int) -> str:
@@ -150,6 +151,7 @@ class _Reader:
     def _paths(self, path: tuple[str, ...]) -> set[tuple[str, ...]]:
         found = {path} if path else set()
         for _ in range(3):  # an alias of an alias of an alias
+            self.step()
             found = {(*full, *one[1:]) for one in list(found)[:MEANINGS] for full in self.names.get(one[0], {one[:1]})}
         return found
 

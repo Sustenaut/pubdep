@@ -69,6 +69,28 @@ def read_many(outcome, count):
     outcome["code"] = _read("python", "\n".join(f"import module{at} as one" for at in range(count)))
 
 
+@when(parsers.re(r'I read a "(?P<language>\w+)" file that is `(?P<start>.+)` and (?P<length>\d+) times `(?P<link>.+)`'))
+def read_chain(outcome, language, start, length, link):
+    trees = []
+    module = reads_python if language == "python" else reads_javascript
+    begin = module.begin
+
+    def watched(*given):
+        code, tree = begin(*given)
+        trees.append(tree)
+        return code, tree
+
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(module, "begin", watched)
+        _read(language, start + link * int(length))
+    outcome["steps"] = trees[0].steps
+
+
+@then(parsers.parse("it took fewer than {steps:d} steps"))
+def few_steps(outcome, steps):
+    assert outcome["steps"] < steps
+
+
 @then(parsers.parse("it is able to: {abilities}"))
 def able(outcome, abilities):
     found = outcome["code"].abilities
@@ -216,10 +238,31 @@ def no_archive(made):
     path.write_bytes(gzip.compress(b"not a tar" * 200))
 
 
-@given('an npm archive with "index.js" held twice, the first starting programs')
+@given("an npm archive with a file held twice, and different")
 def twice(made):
     made["archives"]["last"] = _tar(made["at"] / "a.tgz", [
         PACKAGE, ("index.js", b"require('child_process')"), ("index.js", b"f()")], "package")
+
+
+@given("an npm archive with a file named like a folder")
+def like_a_folder(made):
+    _edited(made, slice(0, 100), b"package/package.json/".ljust(100, b"\0"))
+
+
+@given("an npm archive with a header without its mark")
+def unmarked(made):
+    _edited(made, slice(257, 348), bytes(88) + b"zzz")
+
+
+def _edited(made: dict, where: slice, holds: bytes) -> None:
+    """An archive whose first header holds something else in one place."""
+    path = _tar(made["at"] / "part.tar", [PACKAGE], "package", "")
+    data = bytearray(path.read_bytes())
+    data[where] = holds
+    data[148:156] = b" " * 8
+    data[148:156] = b"%06o\0 " % sum(data[:512])
+    path = made["archives"]["last"] = made["at"] / "a.tgz"
+    path.write_bytes(gzip.compress(data))
 
 
 @given(parsers.parse('an npm archive whose "{file}" breaks the reader, beside one that starts programs'))

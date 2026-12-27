@@ -352,7 +352,10 @@ Feature: What a third-party release gained
         | a shell script                     |                                         | a.sh       | x                       | programs: a.sh                         |
         | a command called "types"           | , "bin": {"types-of": "./a.txt"}        | a.txt      | require('http')         | network: a.txt                         |
         | styles that are code               | , "main": "./a.css"                     | a.css      | require('http')         | network: a.css                         |
-        | styles that are styles             | , "main": "./a.css"                     | a.css      | a { color: red }        | gained nothing                         |
+        | styles that are styles             | , "exports": {"./a.css": "./a.css"}     | a.css      | a { color: red }        | gained nothing                         |
+        | styles that a bundler takes        |                                         | index.js   | import './a.css'        | gained nothing                         |
+        | another package's styles, as code  |                                         | index.js   | require('b/a.css')      | unread: index.js (line 1: b/a.css as code) |
+        | a folder's package.json, broken    |                                         | lib/package.json | {                 | unread: lib/package.json (it can't be read) |
 
     Scenario: Text loaded as code is read as code
       Given its version 1.0.1 also has:
@@ -362,6 +365,29 @@ Feature: What a third-party release gained
         | notes.txt    | require('child_process')                   |
       When I run external on 1.0.1, having 1.0.0
       Then the result includes "programs: notes.txt (line 1: child_process)"
+
+    Scenario Outline: What a folder's own package.json names is code: <folder>
+      Given its version 1.0.1 also has:
+        | file                  | holds                                      |
+        | package.json          | {"name": "left", "version": "1.0.1"}       |
+        | <folder>/package.json | {"main": "a.txt"}                          |
+        | <folder>/a.txt        | require('child_process')                   |
+      When I run external on 1.0.1, having 1.0.0
+      Then the result includes "programs: <folder>/a.txt (line 1: child_process)"
+
+      Examples:
+        | folder           |
+        | lib              |
+        | node_modules/dep |
+
+    Scenario: Styles that are required are code, and unread when they don't parse
+      Given its version 1.0.1 also has:
+        | file         | holds                                      |
+        | package.json | {"name": "left", "version": "1.0.1"}       |
+        | index.js     | require('./a.css')                         |
+        | a.css        | a { color: red }                           |
+      When I run external on 1.0.1, having 1.0.0
+      Then the result includes "unread: a.css (doesn't parse)"
 
     Scenario: Types a checker reads run nothing, unless the package loads them as code
       Given its version 1.0.1 also has:
@@ -402,6 +428,18 @@ Feature: What a third-party release gained
           runs by itself: plugin of pytest11: left = left.plugin
           imported as: requests
         """
+
+    Scenario Outline: What Python runs at every start: <file>
+      Given a wheel "left" 1.1 with:
+        | file   | holds |
+        | <file> | x = 1 |
+      When I run external on it
+      Then the result includes "runs by itself: <file>: x = 1"
+
+      Examples:
+        | file                      |
+        | usercustomize.py          |
+        | sitecustomize/__init__.py |
 
     Scenario: A .pth file that a wheel puts beside the packages itself
       Given a wheel "left" 1.1 with:
@@ -455,6 +493,9 @@ Feature: What a third-party release gained
         | what                              | says                                      |
         | a file outside its folder         | names a file outside its own folder       |
         | a link                            | holds a link                              |
+        | a file held twice, and different  | holds 'index.js' twice                    |
+        | a file named like a folder        | holds a file named like a folder          |
+        | a header without its mark         | that its installer may read differently   |
         | a file that unpacks past the limit | unpacks to more than                     |
         | a broken package.json             | package.json can't be read                |
         | bytes that are no archive         | can't be unpacked                         |
@@ -473,10 +514,15 @@ Feature: What a third-party release gained
       Then the result includes "unread: index.js (too tangled to follow)"
       And the result includes "programs: other.js"
 
-    Scenario: A file held twice is read both times
-      Given an npm archive with "index.js" held twice, the first starting programs
-      When I run external on it
-      Then the result includes "programs: index (copy"
+    Scenario Outline: A chain of <length> <what> is read once, not over and over
+      When I read a "<language>" file that is `<start>` and <length> times `<link>`
+      Then it took fewer than <steps> steps
+
+      Examples:
+        | what  | length | language   | start | link     | steps |
+        | calls | 40     | javascript | (1)   | .call(1) | 5000  |
+        | names | 200    | javascript | a     | .a       | 5000  |
+        | names | 200    | python     | a     | .a       | 5000  |
 
     Scenario: A file the reader fails on is unread, and the rest is still read
       Given an npm archive whose "index.js" breaks the reader, beside one that starts programs
