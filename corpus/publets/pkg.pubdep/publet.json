@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.2.1 is released as v0.2.1 from commit a5ba655cd1ecd83a8d88ade4cb27b424c427514e.",
+      "content": "pubdep 0.2.2 is released as v0.2.2 from commit 95a27f5c69b8bf95ed03728c542233225d635094.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.2.1",
+            "0.2.2",
             "",
             "",
-            "v0.2.1",
-            "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
+            "v0.2.2",
+            "95a27f5c69b8bf95ed03728c542233225d635094"
           ]
         ]
       },
-      "scope": "the published release v0.2.1 of pubdep",
+      "scope": "the published release v0.2.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
+          "revision": "95a27f5c69b8bf95ed03728c542233225d635094"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.2.1 was released on 2026-12-27 from commit a5ba655cd1ecd83a8d88ade4cb27b424c427514e with these changes.",
+      "content": "pubdep 0.2.2 was released on 2026-12-27 from commit 95a27f5c69b8bf95ed03728c542233225d635094 with these changes.",
       "data": {
         "columns": [
           {
@@ -58,28 +58,24 @@
         "rows": [
           [
             "added",
-            "`pubdep classify REF` reads Rust workspaces, with no committed record: what each crate was is worked out from the files of the commit it compares with. For a Python package and a Rust workspace alike, it names each rule that moved by its sentence, and says how far it is known: proved, checked in a model, or shown for the cases its scenarios name (`promises` in `--json`). A rule can say what it takes for granted in its description, `Assumes: ...`, which is part of what it promises."
-          ],
-          [
-            "added",
-            "`pubdep classify` names what each cublet's interface gained, beside what it lost (`gained` in `--json`)"
+            "`pubdep external NEW --have OLD` says what a third-party release gained over the version we have: abilities, what runs by itself, new packages and addresses, and what can't be read. Its parsers are the extra `pubdep[external]`"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.2.1 of pubdep",
+      "scope": "the published release v0.2.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
+          "revision": "95a27f5c69b8bf95ed03728c542233225d635094"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.2.1 passed these security checks before release on 2026-12-27.",
+      "content": "pubdep 0.2.2 passed these security checks before release on 2026-12-27.",
       "data": {
         "columns": [
           {
@@ -111,39 +107,39 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/52065358368"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/52079097291"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "b428ef74b50bdd1cbfeaa2a5efe33dc2f8feb7a61e27a0a07c59fceb890002c6"
+            "e280f4ebff551abd62830aec5ad19f3da4ccc404a64612d8111f75acd6866296"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
+            "95a27f5c69b8bf95ed03728c542233225d635094"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
+            "95a27f5c69b8bf95ed03728c542233225d635094"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.2.1 of pubdep",
+      "scope": "the published release v0.2.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "a5ba655cd1ecd83a8d88ade4cb27b424c427514e"
+          "revision": "95a27f5c69b8bf95ed03728c542233225d635094"
         }
       ]
     }
