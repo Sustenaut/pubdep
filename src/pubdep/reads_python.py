@@ -13,7 +13,7 @@ import unicodedata
 
 from tree_sitter import Node
 
-from pubdep.syntax import MEANINGS, UNREAD, Code, Tree, begin, line, same
+from pubdep.syntax import MEANINGS, UNREAD, Code, Tree, begin, follow, line, same
 
 # What reaching a name gives; the longest entry a name starts with decides.
 _GIVES = {
@@ -21,6 +21,7 @@ _GIVES = {
         os.startfile os.execl os.execle os.execlp os.execlpe os.execv os.execve os.execvp os.execvpe os.spawnl
         os.spawnle os.spawnlp os.spawnlpe os.spawnv os.spawnve os.spawnvp os.spawnvpe os.posix_spawn os.posix_spawnp
         asyncio.create_subprocess_exec asyncio.create_subprocess_shell asyncio.subprocess
+        antigravity mailcap distutils.spawn setuptools._distutils.spawn _winapi
         sh plumbum pexpect invoke fabric""",
     "network": """socket _socket ssl _ssl socketserver http.client http.server urllib.request ftplib smtplib poplib
         imaplib telnetlib nntplib xmlrpc asyncio.open_connection asyncio.start_server asyncio.open_unix_connection
@@ -28,9 +29,12 @@ _GIVES = {
         grpc h11 h2 trio anyio tornado twisted zmq dns""",
     "load code": """importlib imp runpy code codeop pickle _pickle cPickle marshal shelve dill cloudpickle jsonpickle
         zipimport builtins.eval builtins.exec builtins.compile builtins.__import__ sys.path_hooks sys.meta_path
-        sys.setprofile sys.settrace""",
+        sys.setprofile sys.settrace sys._getframe sys._current_frames pydoc timeit cProfile profile pdb bdb trace doctest
+        pkgutil.resolve_name site.main site.addsitedir site.addpackage site.execsitecustomize site.execusercustomize
+        distutils.core.run_setup _imp _frozen_importlib _frozen_importlib_external types.FunctionType types.LambdaType
+        types.CodeType yaml.unsafe_load gc.get_objects gc.get_referrers gc.get_referents logging.config test.support pip ensurepip""",
     "native": "ctypes _ctypes cffi _cffi_backend",
-    "files": """shutil tempfile builtins.open os.open os.write os.remove os.unlink os.rename os.replace os.chmod
+    "files": """shutil tempfile io.open _io.open builtins.open os.open os.write os.remove os.unlink os.rename os.replace os.chmod
         os.chown os.link os.symlink os.mkdir os.makedirs os.rmdir os.removedirs os.truncate""",
     "environment": "os.environ os.environb os.getenv os.getenvb os.putenv",
     "": "importlib.metadata importlib.resources importlib.abc importlib.util.find_spec",  # harmless parts of the above
@@ -39,9 +43,20 @@ _GIVEN = {name: ability for ability, names in _GIVES.items() for name in names.s
 # Modules of which only some names matter. Handed on whole, they could be used for any.
 _PARTLY = {"os", "sys", "builtins", "asyncio", "http", "urllib"}
 _SAME = {"posix": "os", "nt": "os", "__builtins__": "builtins", "__builtin__": "builtins"}
+# Modules that are what they are, whichever module they are reached through.
+_ROOTS = {"os", "sys", "subprocess", "socket", "builtins", "importlib", "ctypes", "pickle", "marshal", "runpy", "pty",
+          "multiprocessing", "asyncio", "zipimport", "pydoc", "timeit", "posix", "nt"}
+_KINDS = {"types.FunctionType", "types.LambdaType", "types.CodeType"}  # mostly asked about, as in isinstance
+# An event loop's ways out, whatever the loop is called.
+_LOOPS = {"subprocess_exec": "programs", "subprocess_shell": "programs", "create_connection": "network",
+          "create_server": "network", "create_unix_connection": "network", "create_unix_server": "network",
+          "create_datagram_endpoint": "network", "sock_connect": "network"}
+_ALL = "globals()"  # every name of the file, as a table
+_TABLES = {"__dict__", "__getattribute__"}  # a module's names, to be asked for by a text
 _BUILTINS = {"eval", "exec", "compile", "__import__", "open"}
 # Attributes that lead from any object to every other.
-_INSIDE = {"__subclasses__", "__globals__", "__builtins__", "__loader__", "f_globals", "f_builtins", "__code__"}
+_INSIDE = {"__subclasses__", "__globals__", "__builtins__", "__loader__", "f_globals", "f_locals", "f_builtins",
+           "__code__"}
 _DEEP = 12  # dots in a name; one longer is made by a loop, not by a person
 _ALL_NAMES = {"globals", "locals", "vars"}
 _COOKIE = re.compile(rb"^[ \t\f]*#.*?coding[:=][ \t]*([-\w.]+)")
@@ -54,12 +69,9 @@ def read(data: bytes) -> Code:
     for first in data.split(b"\n", 2)[:2]:
         cookie = _COOKIE.match(first)
         if cookie and cookie[1].decode().lower().replace("_", "-") not in _PLAIN_CODES:
-            code.able(UNREAD, f"written in the encoding {cookie[1].decode()}")
+            code.not_whole(data, f"written in the encoding {cookie[1].decode()}")
     if tree:
-        try:
-            _Reader(code, tree).read()
-        except RecursionError:
-            code.able(UNREAD, "nested too deep")
+        follow(code, data, _Reader(code, tree).read)
     return code
 
 
@@ -85,6 +97,8 @@ class _Reader:
                 self._call(node)
             elif node.type == "subscript":
                 self._subscript(node)
+            elif node.type == "string" and self._plain(node) in _INSIDE:
+                self._unread(node, f"{self._plain(node)} by its text")
 
     def _name(self, node: Node) -> str:
         return unicodedata.normalize("NFKC", "".join(self.tree.text(node).split()))  # as Python reads it
@@ -157,14 +171,20 @@ class _Reader:
             return {path for child in node.named_children for path in self._paths(child)}
         if node.type == "call":
             return self._called(node)
-        if node.type == "subscript" and "sys.modules" in self._paths(node.child_by_field_name("value")):
+        if node.type == "subscript":
             plain = self._plain(node.child_by_field_name("subscript"))
-            return {_rooted(plain)} if plain else set()
+            value = node.child_by_field_name("value")
+            if plain and "sys.modules" in self._paths(value):
+                return {_rooted(plain)}
+            if plain == "__builtins__" and _ALL in self._paths(value):
+                return {"builtins"}
         return set()
 
     def _called(self, node: Node) -> set[str]:
         """The module `__import__("os")` gives, or the name `getattr(os, "system")` does."""
         given = _positional(node)
+        if self._is(node, "globals"):
+            return {_ALL}
         if given and self._imports(node):
             plain = self._plain(given[0])
             return {_rooted(plain)} if plain else set()
@@ -208,8 +228,29 @@ class _Reader:
 
     def _mention(self, path: str, node: Node) -> None:
         ability = _ability(path)
-        if ability:
+        if ability and not (path in _KINDS and self._asked(node)):
             self.code.able(ability, path, line(node))
+
+    def _asked(self, node: Node) -> bool:
+        """Whether a type is only asked about or named: in `isinstance`, a comparison, an annotation or an import."""
+        if node.type in ("dotted_name", "aliased_import", "import_from_statement"):
+            return True
+        for above in self.tree.above(node):
+            if above.type in ("comparison_operator", "type"):
+                return True
+            if above.type == "call":
+                return any(self._is(above, name) for name in ("isinstance", "issubclass"))
+        return False
+
+    def _own(self, node: Node) -> bool:
+        """Whether a name is a parameter or a variable of the function it is in."""
+        name = self._name(node)
+        for above in self.tree.above(node):
+            if above.type in ("function_definition", "lambda"):
+                listed = above.child_by_field_name("parameters")
+                if listed is not None and any(self._name(one) == name for one in _parameters(listed)):
+                    return True
+        return False
 
     def _reference(self, node: Node) -> None:
         above = self.tree.parent(node)
@@ -219,6 +260,13 @@ class _Reader:
             name = self._name(node.child_by_field_name("attribute"))
             if name in _INSIDE:
                 self._unread(node, f".{name}")
+            if name in _LOOPS:
+                self.code.able(_LOOPS[name], f".{name}", line(node))
+            if name in _TABLES and self._paths(node.child_by_field_name("object")) & _PARTLY:
+                self._unread(node, "a module's names as a table")
+        elif self._name(node) == "globals" and not (
+                above.type == "call" and same(above.child_by_field_name("function"), node)) and not self._own(node):
+            self._unread(node, "globals handed on")
         for path in self._paths(node):
             self._mention(path, node)
             if path in _PARTLY and self._handed_on(node):
@@ -279,9 +327,12 @@ class _Reader:
                 self._unread(node, f"{self._name(function)}() with a name made at run time")
 
     def _subscript(self, node: Node) -> None:
-        if "sys.modules" not in self._paths(node.child_by_field_name("value")):
-            return
         key = node.child_by_field_name("subscript")
+        paths = self._paths(node.child_by_field_name("value"))
+        if self._pieced(key) or (_ALL in paths and self._plain(key) is None):
+            self._unread(node, "a name made at run time")
+        if "sys.modules" not in paths:
+            return
         plain = self._plain(key)
         if plain is not None:
             self._mention(_rooted(plain), node)
@@ -296,14 +347,23 @@ def _positional(call: Node) -> list[Node]:
     return [child for child in arguments.named_children if child.type not in ("keyword_argument", "comment")]
 
 
+def _parameters(listed: Node) -> list[Node]:
+    """The names a function takes."""
+    found = []
+    for one in listed.named_children:
+        while one is not None and one.type != "identifier":
+            one = one.child_by_field_name("name") or next(iter(one.named_children), None)
+        found += [one] if one is not None else []
+    return found
+
+
 def _rooted(path: str) -> str:
     """The path from the last module in it that has a name of its own: another
     module's `os` is os, so `shutil.os.system` is `os.system`."""
     parts = path.split(".")
     for at in range(len(parts) - 1, 0, -1):
-        name = parts[at].strip("_") if parts[at].strip("_") in ("os", "sys", "subprocess", "socket", "builtins") else parts[at]
-        if name in ("os", "sys", "subprocess", "socket", "builtins", "__builtins__"):
-            parts = [name, *parts[at + 1:]]
+        if parts[at].strip("_") in _ROOTS:
+            parts = [parts[at].strip("_"), *parts[at + 1:]]
             break
     parts[0] = _SAME.get(parts[0], parts[0])
     return ".".join(parts)

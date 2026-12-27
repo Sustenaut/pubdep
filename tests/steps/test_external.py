@@ -44,9 +44,19 @@ def _read(language: str, text: str):
     return reads_rust.read(data) if language == "rust" else reads_javascript.read(data, language)
 
 
-@when(parsers.re(r'I read the "(?P<language>\w+)" file `(?P<code>.+)`', flags=16))
+@when(parsers.re(r'I read the "(?P<language>\w+)" file `(?P<code>.+)`$', flags=16))
 def read_line(outcome, language, code):
     outcome["code"] = _read(language, code)
+
+
+@when(parsers.re(r'I read the "(?P<language>\w+)" file `(?P<code>.+)`, with U\+(?P<sign>\w+) for each ⏎'))
+def read_sign(outcome, language, code, sign):
+    outcome["language"], outcome["code"] = language, _read(language, code.replace("⏎", chr(int(sign, 16))))
+
+
+@then(parsers.re(r"it is not the same as `(?P<other>.+)`"))
+def not_same(outcome, other):
+    assert outcome["code"].id != _read(outcome["language"], other).id
 
 
 @when(parsers.parse('I read the "{language}" file:'))
@@ -120,7 +130,7 @@ def wheel(made, name, version, datatable):
         archive.writestr(f"{name}-{version}.dist-info/METADATA", f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n")
         for file, text in _table(datatable).items():
             archive.writestr(file, text)
-    made["archives"][version] = path
+    made["archives"][version] = made["archives"]["last"] = path
 
 
 @given(parsers.parse('a source archive "{name}" {version} with:'))
@@ -164,6 +174,42 @@ def broken(made):
     made["archives"]["last"] = _tar(made["at"] / "a.tgz", [("package.json", b"{")], "package")
 
 
+def _joined(made: dict, between: bytes) -> None:
+    """An archive in two parts, as npm reads it: a tar that ends, and more of it after."""
+    parts = []
+    for files in ([PACKAGE], [("more.js", b"require('child_process')")]):
+        path = _tar(made["at"] / "part.tar", files, "package", "")
+        with tarfile.open(path) as archive:
+            archive.getmembers()
+            parts.append(path.read_bytes()[:archive.offset])
+    path = made["archives"]["last"] = made["at"] / "a.tgz"
+    path.write_bytes(gzip.compress(parts[0] + between + parts[1] + bytes(1024)))
+
+
+@given("an npm archive with more files after an empty block")
+def after_empty(made):
+    _joined(made, bytes(512))
+
+
+@given("an npm archive with more files after a broken header")
+def after_broken(made):
+    _joined(made, b"x" * 512)
+
+
+@given('a source archive with a "setup.py" beside its folder')
+def beside(made):
+    path = made["archives"]["last"] = made["at"] / "left-1.tar.gz"
+    with tarfile.open(path, "w:gz") as archive:
+        for name in ("left-1/PKG-INFO", "left-1/setup.py", "setup.py"):
+            archive.addfile(tarfile.TarInfo(name))
+
+
+@given(parsers.parse('an npm archive whose "index.js" is nested {depth:d} deep, beside one that starts programs'))
+def nested(made, depth):
+    made["archives"]["last"] = _tar(made["at"] / "a.tgz", [
+        PACKAGE, ("index.js", b"{" * depth + b"a;" * 5000 + b"}" * depth), ("other.js", b"require('child_process')")], "package")
+
+
 @given("an npm archive with bytes that are no archive")
 def no_archive(made):
     path = made["archives"]["last"] = made["at"] / "a.tgz"
@@ -176,8 +222,8 @@ def twice(made):
         PACKAGE, ("index.js", b"require('child_process')"), ("index.js", b"f()")], "package")
 
 
-@given('an npm archive whose "index.js" breaks the reader, beside one that starts programs')
-def breaks_reader(made, monkeypatch):
+@given(parsers.parse('an npm archive whose "{file}" breaks the reader, beside one that starts programs'))
+def breaks_reader(made, monkeypatch, file):
     read = reads_javascript.read
 
     def breaking(data: bytes, language: str = "javascript"):
@@ -187,7 +233,7 @@ def breaks_reader(made, monkeypatch):
 
     monkeypatch.setattr(reads_javascript, "read", breaking)
     made["archives"]["last"] = _tar(made["at"] / "a.tgz", [
-        PACKAGE, ("index.js", b"break"), ("other.js", b"require('child_process')")], "package")
+        ("package.json", json.dumps({"name": "left", "main": file}).encode()), (file, b"break"), ("other.js", b"require('child_process')")], "package")
 
 
 @given("an npm archive with a file named by an escape code")

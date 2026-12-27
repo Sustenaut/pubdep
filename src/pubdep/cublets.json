@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "7ee965ed34cc9819ed866efd197f79fb3ca9962ca2b7e19fba756004ffb6bd61",
       "contract": null,
-      "implementation": "54c692c178a78e2581b03ccd3a456c9668813605f6460283d900c582e6e2692f",
+      "implementation": "6d1deaf7387c9e50a0fd2245d230d9133beba18b8163bf154607b0ca74793d31",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -41,7 +41,7 @@
     "change": {
       "behaviour": "baa12de4c7fa134ac9d289d61b8c3d156869acbbef72fc49c6df72039a444eed",
       "contract": null,
-      "implementation": "e26dbbf9169089b51bd6466b867d1d0967d2ec46daf90f65c8eea8a538cd3e91",
+      "implementation": "32a69ab16d583965c319286816562490973024d4c780f76466351940a16a1ea5",
       "interface": "dbb3d361e9de0f9d356fed35815b2a070a6fe197021208755c850dc30ed3c0b5",
       "rules": [
         "change.base",
@@ -110,14 +110,14 @@
       "uses": []
     },
     "external": {
-      "behaviour": "83a73f784e08f092afa70032fc4f9af3616649da582fd321f4cb1a517958c933",
+      "behaviour": "f9ca191b7bdac67b84b9da9f6b75d42601d25ad4e3ce57ee89cd237edd97cc30",
       "contract": null,
-      "implementation": "f7690ea680da25908d3b8f860b5db1541147254bf758293c59766a77ff3c518d",
+      "implementation": "986f5bbc4bca1a0afe7389c9f9a1b1e029d578ebbfbb834e4a12b6afa0c0b217",
       "interface": "b1859bdf3051485b3ea79c3f150f04264309b8b9e45c600bdf96ed840383d961",
       "rules": [
         "external.gains"
       ],
-      "source": "44a044e78c957865953db74c03dd06de5b2e42751dab6f498bc793fc229b02f5",
+      "source": "7a5028b0aaefff339cbf314cbbdbc5f3dc70e72fc3f30c8e541f76a66356abe7",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -185,14 +185,14 @@
       ]
     },
     "reads_javascript": {
-      "behaviour": "32a212de9bbb84cd5e3c7734f978cff2c605a2c36cb6189e10bc63a4745690df",
+      "behaviour": "eb64aa577d9cf714c22f1522b9b21e305c0c24780cbe8b545934caaed50a1c80",
       "contract": null,
-      "implementation": "331d60a9b14ad806e7335c83f95f6f68001e55c9792830b395b923aa11b3bbc8",
+      "implementation": "d94f214a4f33d4b1f54aa589efb14e5893fe52c03db8ce471b62e12f7b7901ec",
       "interface": "d6e99a8bba6e545dc7f5ed616809d6e278ca80ddb71a3baede354c853f20c4eb",
       "rules": [
         "reads_javascript.names"
       ],
-      "source": "430e3ec8299bc63fdb9ad4bdb21a8a98fd486c277f0ec6c6396e7b07b3646051",
+      "source": "5ae865e0400c7c8e37ad0efac90426aa22917aa813bb75b20236244a12a04f86",
       "tests": [],
       "third_party": [
         "pypi:tree-sitter"
@@ -203,14 +203,14 @@
       ]
     },
     "reads_python": {
-      "behaviour": "9fe2daf5200972ac7904694cefa418519f020ee774d4e8581b474e42275456d8",
+      "behaviour": "a4345515fefc22e6aae0760ea3a32a63ea192a0ee1fce7145ea3b7e48346d690",
       "contract": null,
-      "implementation": "e9dcdf93f5428807fe39e5cdd0b788edb5fe1803d6f9f0632a9e2a03db43d2c9",
+      "implementation": "ec3cd11e12bc4b39d21087a0f4b96fca23ccd165bf55012ec5d410f89ea5ffeb",
       "interface": "252c543a837580f39e82e89d791e1254e879f6b536bb8430bd9ffd10336ca025",
       "rules": [
         "reads_python.names"
       ],
-      "source": "231f85f6500fc5452f94d6ed7e7c5e17b46c6f7d8f164ef304f9dc8f7c6527c6",
+      "source": "f0167ae5ddffa5ccad44ebb8af950f6a13d8cd1d68eafaebb875affa8f3c75a3",
       "tests": [],
       "third_party": [
         "pypi:tree-sitter"
@@ -223,12 +223,12 @@
     "reads_rust": {
       "behaviour": "140b4315afcd9c7a8b13dd2e0c5a3bedf2c9eb9d8ecf8fa81db21b5dba774a07",
       "contract": null,
-      "implementation": "78a14d0a6300beeede7e6ec8cd446d784e0c38e431ce9451ba954364ebda317f",
-      "interface": "252c543a837580f39e82e89d791e1254e879f6b536bb8430bd9ffd10336ca025",
+      "implementation": "d46e73c45518e66f261e57cba89f5f6d9cb8790d9145602e9320c0266058174a",
+      "interface": "ff29bf2bd1d8bda29f783e45cf086ec9a3f5b2f592fc4109feac8cb157390027",
       "rules": [
         "reads_rust.names"
       ],
-      "source": "37634e710a5c3d29185fdbb2fae1a6df7ef3057c3031e8fc6292ead85f283fd7",
+      "source": "8ba2d87a345d7bd935cb2a6d306a8f356f6ec0e7bfebfe2214bb8be1533af94e",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -237,15 +237,15 @@
       ]
     },
     "release": {
-      "behaviour": "6f1290f93457116269d7ba8b3974244467faa495181eb5a85786d6d5ce9d95b3",
+      "behaviour": "1cf03b55a1da123fec2290d4a5c34f6ae0f66a4c1d27a7ef97218037d194a5be",
       "contract": null,
-      "implementation": "8399b53b493e50c0f7ad6f3eb362d0c5efc78cd7da61c5541d49fddf9957dd3e",
-      "interface": "da1e2c3cafd28abd34a004900d63b0c366474c92225c776177d1c99fbe67bcea",
+      "implementation": "2ed74aa746b004a40221cc9896c5be5bd5ec0237b0f98c7f1bf97d35caf8d79a",
+      "interface": "0b22e7657da891cb5626ba02637a0c8492edf63d62c5e3c7690e6639146ea9e2",
       "rules": [
         "release.kinds",
         "release.refused"
       ],
-      "source": "9c4c552a9e53e99b7db09d4ad5938213413ed49b183ca36a4379da46c51d037f",
+      "source": "81b28be46e1e69b906b9bbfb737af19d1d7b5c4d2699a6d4daa7ab8a73e93d7d",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -278,7 +278,7 @@
     "rust": {
       "behaviour": "f8c687dc74d8f47d1a0bcb09d733aa94c69d513527d1a506ea496272c631de1a",
       "contract": null,
-      "implementation": "9e33cf128570a64cc29faa8d0e4391c43cc5b83a46646438a6b4c05dbf3a7796",
+      "implementation": "8cbd7a70ca0f72f6137dc46759817f879cdf5c7f1b46a121fc9b0d41fda87010",
       "interface": "07f17cf9fe66c84a53817c54a332d2d9f6f5aa12a0c168b0a226caed3b1cf714",
       "rules": [
         "rust.declared",
@@ -305,14 +305,14 @@
       ]
     },
     "syntax": {
-      "behaviour": "924a68c11ece7b2f3c60d36d07493dda7d54757b5bf06f5c626f32076d7f840e",
+      "behaviour": "8415f23a8b44c95c78f9eb1ccd7217aeb6c1a5772e3e77867130e98b60bd7789",
       "contract": null,
-      "implementation": "4463c8a94e5ae04535856025be5c07ccf11bb464a395a485c97668d5171a7010",
-      "interface": "99b83837874adc61574c8f328ff123531a5d0c620431117cfd63df1a0ae94780",
+      "implementation": "45da51a3c25be576e73d6d1dc599347fcdf345190e10a8fbbb3ee4455d4e5fce",
+      "interface": "6010e1ea2cf7c622f9368be126e38c88772d598c52da82ceafb9262fb4cc3a08",
       "rules": [
         "syntax.same"
       ],
-      "source": "40a7f7d5e95c97bf3c57f9c548e250fe9fffe73e3dbc1e38d9ac7c03a29beb18",
+      "source": "a3a49b3f3ea980094c85447d67bb81f674bd33294b78320c30b72f42fba1bd2b",
       "tests": [],
       "third_party": [
         "pypi:tree-sitter",

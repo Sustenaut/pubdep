@@ -27,6 +27,21 @@ Feature: What a third-party release gained
         | import httpx                                               | network           |
         | import http.client                                         | network           |
         | import ctypes                                              | native            |
+        | import inspect; inspect.importlib.import_module('os')      | load code         |
+        | import pydoc; pydoc.pipepager('', 'x')                     | load code         |
+        | import timeit; timeit.timeit('x')                          | load code         |
+        | import pkgutil; pkgutil.resolve_name('os:system')('x')     | load code         |
+        | import types; types.FunctionType(code, {})()               | load code         |
+        | import types; make = types.CodeType; make()                | load code         |
+        | import gc; gc.get_objects()                                | load code         |
+        | import sys; sys._getframe(1)                               | load code         |
+        | import logging.config                                      | load code         |
+        | import _frozen_importlib                                   | load code         |
+        | import _winapi                                             | programs          |
+        | from distutils.spawn import spawn                          | programs          |
+        | loop.subprocess_shell(p, 'x')                              | programs          |
+        | loop.create_connection(p, 'h', 1)                          | network           |
+        | globals()['__builtins__'].eval('1')                        | load code, unread |
 
       Examples: Unread
         | code                                                       | abilities         |
@@ -40,6 +55,12 @@ Feature: What a third-party release gained
         | __import__('o' + 's')                                      | load code, unread |
         | # coding: rot13                                            | unread            |
         | def (                                                      | unread            |
+        | import os; os.__getattribute__('sys' + 'tem')('x')         | unread            |
+        | import os; os.__dict__['sys' + 'tem']('x')                 | unread            |
+        | g = globals; g()                                           | unread            |
+        | g = globals(); g[name]                                     | unread            |
+        | g = globals(); g['__buil' + 'tins__']                      | unread            |
+        | getattr(f, '__globals__')                                  | unread            |
 
       Examples: Nothing in it
         | code                                                       | abilities         |
@@ -50,6 +71,9 @@ Feature: What a third-party release gained
         | getattr(self, name)                                        | nothing           |
         | import sys; sys.modules[__name__]                          | nothing           |
         | def f(os=None): pass                                       | nothing           |
+        | import types; isinstance(f, types.FunctionType)            | nothing           |
+        | def f(globals): return g(globals)                          | nothing           |
+        | self.__dict__[name]                                        | nothing           |
         | import os; os.environ['HOME']                              | environment       |
 
     Scenario: A name that could stand for too much is unread, not followed for ever
@@ -84,6 +108,22 @@ Feature: What a third-party release gained
         | setTimeout('x', 1)                                         | load code         |
         | require('axios')                                           | network           |
         | { let fetch = 1 } fetch('u')                               | network           |
+        | var require; require('child_process')                      | programs          |
+        | require.call(null, 'child_process')                        | programs          |
+        | require.apply(null, ['child_process'])                     | programs          |
+        | (function () { return this })().eval('x')                  | load code         |
+        | (function () { return this })().process.binding('x')       | load code         |
+        | import * as p from 'process'; p.default.binding('x')       | load code         |
+        | const c = (() => {}).constructor; c(text)()                | load code         |
+        | const {constructor: c} = () => {}; c(text)()               | load code         |
+        | new (async function () {}.constructor)(text)               | load code         |
+        | x.constructor.call(null, text)()                           | load code         |
+        | process.execve('/bin/sh', [])                              | programs          |
+        | import {$} from 'bun'                                      | programs          |
+        | require('_http_client')                                    | network           |
+        | require('_tls_wrap')                                       | network           |
+        | import 'file:///tmp/x.js'                                  | load code         |
+        | require('/tmp/x.js')                                       | load code         |
 
       Examples: Unread
         | code                                                       | abilities         |
@@ -98,6 +138,10 @@ Feature: What a third-party release gained
         | const {[name]: x} = process                                | unread            |
         | [][atob('Y29uc3RydWN0b3I=')]                               | unread            |
         | []['con' + 'structor']                                     | unread            |
+        | arguments[1]('child_process')                              | unread            |
+        | const [e, r] = arguments                                   | unread            |
+        | (() => {})[k](text)()                                      | unread            |
+        | const k = 'constructor'                                    | unread            |
 
       Examples: Nothing in it
         | code                                                       | abilities         |
@@ -108,6 +152,9 @@ Feature: What a third-party release gained
         | x instanceof Function                                      | nothing           |
         | if (typeof require === 'function') require('crypto')       | nothing           |
         | process.env.HOME                                           | environment       |
+        | function f() { return arguments[1] }                       | nothing           |
+        | new this.constructor(x)                                    | nothing           |
+        | f(this.constructor.name)                                   | nothing           |
 
     Scenario: A template string is as plain as any other
       When I read the "javascript" file:
@@ -179,6 +226,18 @@ Feature: What a third-party release gained
         | A string                | javascript | f('a b')                | f('a  b')                     | different |
         | A line break that ends  | javascript | () => { return x }      | () => { return\n x }          | different |
 
+    Scenario Outline: <language>: a comment that ends where its parser sees no end, at <sign>
+      When I read the "<language>" file `<code>`, with <sign> for each ⏎
+      Then it is able to: <abilities>
+      And it is not the same as `<comment>`
+
+      Examples:
+        | language   | sign   | code                              | comment | abilities |
+        | python     | U+000D | # hi⏎import os; os.system('x')    | # hi    | unread    |
+        | javascript | U+2028 | #!/bin/node⏎require('http')       | #!/bin/node | unread |
+        | javascript | U+2029 | #!/bin/node⏎require('http')       | #!/bin/node | unread |
+        | javascript | U+2028 | // hi⏎require('http')             | // hi   | network   |
+
   @rule:external.gains
   Rule: What a release gained is held against the version we have, not the one before it
 
@@ -236,18 +295,45 @@ Feature: What a third-party release gained
         | what                       | scripts                         | file        | holds | says                                              |
         | a script at install        | "postinstall": "node setup.js"  | setup.js    | x()   | runs by itself: postinstall: node setup.js        |
         | a compiler, by a file      |                                 | binding.gyp | {}    | runs by itself: install: node-gyp rebuild         |
+        | a script it names          | "install": "npm run it", "it": "x" | a.md     | x     | runs by itself: install: npm run it; it: x        |
+        | a package's inside it      |                                 | node_modules/@a/b/package.json | {"scripts": {"install": "x"}} | runs by itself: node_modules/@a/b/install: x |
 
-    Scenario: The script is as it was, and the file it runs is not
+    Scenario Outline: The script at install is as it was, and <what> is not
       Given an npm package "right" 1.0.0 with:
         | file         | holds                                                                                |
-        | package.json | {"name": "right", "version": "1.0.0", "scripts": {"install": "node setup"}}          |
-        | setup.js     | one()                                                                                |
+        | package.json | {"name": "right", "version": "1.0.0", "scripts": {"install": "<script>", "setup": "a"}} |
+        | <file>       | one()                                                                                |
       And its version 1.0.1 also has:
         | file         | holds                                                                                |
-        | package.json | {"name": "right", "version": "1.0.1", "scripts": {"install": "node setup"}}          |
-        | setup.js     | two()                                                                                |
+        | package.json | {"name": "right", "version": "1.0.1", "scripts": {"install": "<script>", "setup": "<setup>"}} |
+        | <file>       | <holds>                                                                              |
       When I run external on 1.0.1, having 1.0.0
-      Then the result includes "runs by itself: install: node setup"
+      Then the result includes "runs by itself: install: <script>"
+
+      Examples:
+        | what                 | script           | file        | setup | holds |
+        | the file it runs     | node setup       | setup.js    | a     | two() |
+        | a script it names    | npm run setup    | setup.js    | b     | one() |
+        | a build it starts    | node-gyp rebuild | binding.gyp | a     | two() |
+
+    Scenario Outline: A file that can't be read whole is named each time it changes: <file>
+      Given an npm package "right" 1.0.0 with:
+        | file         | holds                                      |
+        | package.json | {"name": "right", "version": "1.0.0"}      |
+        | <file>       | <one>                                      |
+      And its version 1.0.1 also has:
+        | file         | holds                                      |
+        | package.json | {"name": "right", "version": "1.0.1"}      |
+        | <file>       | <other>                                    |
+      When I run external on 1.0.1, having 1.0.0
+      Then the result includes "<says>"
+
+      Examples:
+        | file        | one     | other                         | says                                          |
+        | broken.js   | var = ; | var = ; require('http')       | unread: broken.js (doesn't parse)             |
+        | meson.build | a       | b                             | unread: meson.build (read by a build, not here) |
+        | src/a.h     | a       | b                             | unread: src/a.h (read by a build, not here)   |
+        | go.sh       | a       | b                             | programs: go.sh (a script for another program) |
 
     Scenario Outline: Also named: <what>
       Given its version 1.0.1 also has:
@@ -264,6 +350,9 @@ Feature: What a third-party release gained
         | a file that isn't there            |                                         | index.js   | require('./notes.txt')  | gained nothing                         |
         | an archive in the archive          |                                         | a.zip      | PK                      | unread: a.zip                          |
         | a shell script                     |                                         | a.sh       | x                       | programs: a.sh                         |
+        | a command called "types"           | , "bin": {"types-of": "./a.txt"}        | a.txt      | require('http')         | network: a.txt                         |
+        | styles that are code               | , "main": "./a.css"                     | a.css      | require('http')         | network: a.css                         |
+        | styles that are styles             | , "main": "./a.css"                     | a.css      | a { color: red }        | gained nothing                         |
 
     Scenario: Text loaded as code is read as code
       Given its version 1.0.1 also has:
@@ -314,6 +403,13 @@ Feature: What a third-party release gained
           imported as: requests
         """
 
+    Scenario: A .pth file that a wheel puts beside the packages itself
+      Given a wheel "left" 1.1 with:
+        | file                                                    | holds     |
+        | left-1.1.data/data/lib/python3.12/site-packages/run.pth | import os |
+      When I run external on it
+      Then the result includes "site-packages/run.pth: import os"
+
     Scenario: A source archive's setup.py
       Given a source archive "left" 1.1 with:
         | file     | holds                    |
@@ -337,6 +433,15 @@ Feature: What a third-party release gained
           needs: cc 1
         """
 
+    Scenario: A crate's name for another package is followed to that package
+      Given a crate "left" 1.1.0 with:
+        | file       | holds                                                                                   |
+        | Cargo.toml | [package]\nname = "left"\nversion = "1.1.0"\n[dependencies]\nz = { package = "libc", version = "0.2" } |
+        | src/lib.rs | fn f() { z::system(0); }                                                                |
+      When I run external on it
+      Then the result includes "native: src/lib.rs (line 1: libc::system)"
+      And the result includes "needs: libc 0.2"
+
   @rule:release.refused
   Rule: An archive is never trusted with the disk, the memory or the terminal
 
@@ -353,6 +458,20 @@ Feature: What a third-party release gained
         | a file that unpacks past the limit | unpacks to more than                     |
         | a broken package.json             | package.json can't be read                |
         | bytes that are no archive         | can't be unpacked                         |
+        | more files after an empty block   | goes on after its end                     |
+        | more files after a broken header  | goes on after its end                     |
+
+    Scenario: A source archive with a file beside its folder is refused
+      Given a source archive with a "setup.py" beside its folder
+      When I run external on it
+      Then the result includes "it isn't one folder"
+      And it exits 1
+
+    Scenario: A file made to be slow is unread, and the rest is still read
+      Given an npm archive whose "index.js" is nested 3000 deep, beside one that starts programs
+      When I run external on it
+      Then the result includes "unread: index.js (too tangled to follow)"
+      And the result includes "programs: other.js"
 
     Scenario: A file held twice is read both times
       Given an npm archive with "index.js" held twice, the first starting programs
@@ -364,6 +483,11 @@ Feature: What a third-party release gained
       When I run external on it
       Then the result includes "unread: index.js (the reader failed: ValueError)"
       And the result includes "programs: other.js"
+
+    Scenario: Text loaded as code that the reader fails on is unread too
+      Given an npm archive whose "main.txt" breaks the reader, beside one that starts programs
+      When I run external on it
+      Then the result includes "unread: main.txt (the reader failed: ValueError)"
 
     Scenario: A name with a terminal's own codes in it is written out
       Given an npm archive with a file named by an escape code

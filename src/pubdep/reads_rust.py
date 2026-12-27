@@ -7,9 +7,10 @@ macro counts as well. `use … as` is followed. A path that a macro finishes
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 
-from pubdep.syntax import MEANINGS, UNREAD, Code, Tree, begin, line
+from pubdep.syntax import MEANINGS, UNREAD, Code, Tree, begin, follow, line
 
 # What naming a path gives: these words, one after the other, anywhere in it.
 _GIVES = {
@@ -39,13 +40,14 @@ class _Word:
     string: bool = False
 
 
-def read(data: bytes) -> Code:
+def read(data: bytes, renamed: dict[str, str] | None = None) -> Code:
+    """`renamed` holds the packages its crate takes under another name, each name with the package's own."""
     code, tree = begin("rust", data)
     if tree:
-        try:
-            _Reader(code, _words(tree)).read()
-        except RecursionError:
-            code.able(UNREAD, "nested too deep")
+        follow(code, data, _Reader(code, _words(tree), renamed or {}).read)
+    used = sorted((name, own) for name, own in (renamed or {}).items() if name.encode() in data)
+    if used:  # the same words mean something else when a name does
+        code.id = hashlib.sha256(f"{code.id} {used}".encode()).hexdigest()
     return code
 
 
@@ -72,9 +74,9 @@ def _is_name(text: str) -> bool:
 
 
 class _Reader:
-    def __init__(self, code: Code, words: list[_Word]) -> None:
+    def __init__(self, code: Code, words: list[_Word], renamed: dict[str, str]) -> None:
         self.code, self.words = code, words
-        self.names: dict[str, set[tuple[str, ...]]] = {}
+        self.names: dict[str, set[tuple[str, ...]]] = {name: {(own,)} for name, own in renamed.items()}
 
     def _text(self, at: int) -> str:
         return self.words[at].text if 0 <= at < len(self.words) else ""

@@ -10,21 +10,22 @@ from __future__ import annotations
 
 from tree_sitter import Node
 
-from pubdep.syntax import MEANINGS, UNREAD, Code, Tree, begin, line, same
+from pubdep.syntax import MEANINGS, UNREAD, Code, Tree, begin, follow, line, same
 
 # What importing a module gives, its own and its parts' (`fs/promises`).
 _MODULES = {
-    "programs": "child_process worker_threads cluster repl execa cross-spawn shelljs node-pty zx tinyexec",
+    "programs": "child_process worker_threads cluster repl execa cross-spawn shelljs node-pty zx tinyexec bun",
     "network": """net http https http2 dgram tls dns undici axios got node-fetch ws request superagent needle ky
-        cross-fetch isomorphic-fetch follow-redirects socket.io-client phin make-fetch-happen npm-registry-fetch""",
+        cross-fetch isomorphic-fetch follow-redirects socket.io-client phin make-fetch-happen npm-registry-fetch
+        _http_agent _http_client _http_common _http_incoming _http_outgoing _http_server _tls_common _tls_wrap""",
     "load code": "vm module inspector v8 jiti import-fresh require-from-string vm2 isolated-vm",
-    "native": "ffi-napi koffi bindings node-gyp-build node-pre-gyp @mapbox/node-pre-gyp wasi",
+    "native": "ffi-napi koffi bindings node-gyp-build node-pre-gyp @mapbox/node-pre-gyp wasi node:sqlite",
     "files": "fs fs-extra graceful-fs",
 }
 _GIVEN = {name: ability for ability, names in _MODULES.items() for name in names.split()}
 # What reaching a name gives; the longest entry a name starts with decides.
 _NAMES = {
-    "programs": "Deno Bun",
+    "programs": "Deno Bun process.execve",
     "network": "fetch XMLHttpRequest WebSocket EventSource WebTransport RTCPeerConnection navigator.sendBeacon",
     "load code": """eval Function importScripts Worker SharedWorker process.binding process._linkedBinding
         process.mainModule process.getBuiltinModule require.cache require.extensions require.main.require
@@ -37,9 +38,11 @@ _REACHED = {name: ability for ability, names in _NAMES.items() for name in names
 _LEADS = {name.rsplit(".", cut)[0] for name in _REACHED for cut in range(name.count(".") + 1)}  # each, and what leads to it
 _GLOBAL = {"globalThis", "global", "window", "self", "top", "parent", "frames"}
 _WHOLE = {"require", "process", "global", "module"}  # handed on, they could be used for anything
+_CONSTRUCTOR = "any constructor"  # of who knows what: a function's makes code from text
 _TIMERS = {"setTimeout", "setInterval", "setImmediate", "execScript"}
 _FUNCTIONS = {"function_declaration", "function_expression", "generator_function", "generator_function_declaration",
               "arrow_function", "method_definition"}
+_OWN_THIS = _FUNCTIONS - {"arrow_function"}  # they have a `this` and `arguments` of their own
 _SCOPES = _FUNCTIONS | {"program", "statement_block", "for_statement", "for_in_statement", "catch_clause",
                         "switch_body", "class", "class_declaration"}
 _NAMED = {"identifier", "shorthand_property_identifier"}
@@ -52,10 +55,7 @@ _COMPARED = {"==", "===", "!=", "!==", "instanceof", "in"}
 def read(data: bytes, language: str = "javascript") -> Code:
     code, tree = begin(language, data)
     if tree:
-        try:
-            _Reader(code, tree).read()
-        except RecursionError:
-            code.able(UNREAD, "nested too deep")
+        follow(code, data, _Reader(code, tree).read)
     return code
 
 
@@ -82,6 +82,9 @@ class _Reader:
                 self._call(node)
             elif node.type in ("import_statement", "export_statement", "import_require_clause"):
                 self._import(node)
+            elif node.type == "string" and self._plain(node) == "constructor" and self.tree.parent(node).type in (
+                    "variable_declarator", "assignment_expression"):
+                self._unread(node, "constructor by its text")
             if node.type.endswith("identifier") and b"\\" in self.tree.data[node.start_byte:node.end_byte]:
                 self._unread(node, "a name written in escapes")
 
@@ -112,7 +115,13 @@ class _Reader:
         if kind == "variable_declarator":
             above = self.tree.parent(node)
             here = self._of(node)
-            self._names(node.child_by_field_name("name"), self._function(here) if above.type == "variable_declaration" else here)
+            var = above.type == "variable_declaration"
+            self._names(node.child_by_field_name("name"), self._function(here) if var else here)
+            if var and self._function(here) == 0:  # what node gives a file stays until something else is assigned
+                for name in _bound(node.child_by_field_name("name")):
+                    text = self.tree.text(name)
+                    if text == "require" or (text == "module" and node.child_by_field_name("value") is None):
+                        self.names[0][text].add(text)
             self.binding.append((node.child_by_field_name("name"), node.child_by_field_name("value"), set()))
         elif kind in _FUNCTIONS or kind in ("class", "class_declaration"):
             name = node.child_by_field_name("name")
@@ -182,7 +191,7 @@ class _Reader:
 
     def _bind(self, pattern: Node | None, paths: set[str]) -> None:
         """What each name of a pattern may stand for, when the pattern takes one of `paths`."""
-        if pattern is None or not paths:
+        if pattern is None or not (paths or pattern.type == "object_pattern"):
             return
         if pattern.type in ("identifier", "shorthand_property_identifier_pattern"):
             found = self._lookup(self.tree.text(pattern), self._of(pattern))
@@ -214,13 +223,13 @@ class _Reader:
                 self._unread(child, f"{min(paths & _WHOLE)} with a name made at run time")
             return
         self._bind(named.child_by_field_name("value") if named.type == "pair_pattern" else named,
-                   {path for path in (_rooted(f"{path}.{name}") for path in paths)
-                    if path in _LEADS or path in _WHOLE or path.rsplit(".", 1)[0] in _REACHED})
+                   {"Function"} if name == "constructor" else _known(paths, name))
 
     # Following
 
     def _lookup(self, name: str, scope: int) -> set[str] | None:
         while True:
+            self.tree.step()
             if name in self.names[scope]:
                 return self.names[scope][name]
             if self.outer[scope] == scope:
@@ -256,21 +265,43 @@ class _Reader:
 
     def _parts(self, node: Node, name: str) -> set[str]:
         """What `object.name` may stand for, as far as it matters to know."""
-        found = {_rooted(f"{path}.{name}") for path in self._paths(node.child_by_field_name("object"))}
-        return {path for path in found if path in _LEADS or path in _WHOLE or path.rsplit(".", 1)[0] in _REACHED}
+        whose = node.child_by_field_name("object")
+        found = _known(self._paths(whose), name)
+        if name == "constructor" and not found:
+            return {"Function" if _bare(whose).type in _FUNCTIONS else _CONSTRUCTOR}
+        return found
 
     def _called(self, node: Node) -> set[str]:
-        """What `require("process")` gives, or `require.bind(null)`."""
+        """What `require("process")` gives, `require.bind(null)`, or `(function () { return this })()`."""
         function = node.child_by_field_name("function")
-        if self._loads(function):
-            plain = self._plain(next(iter(_arguments(node)), None))
+        loaded = self._loaded(node)
+        if loaded:
+            plain = self._plain(loaded[0])
             return {"process"} if plain is not None and _module(plain) == "process" else set()
+        written = _bare(function)
+        if written.type == "function_expression" and any(
+                one.type == "return_statement" and any(_bare(what).type == "this" for what in one.named_children)
+                for one in written.child_by_field_name("body").named_children):
+            return {"global"}
         if function.type == "member_expression" and self.tree.text(function.child_by_field_name("property")) == "bind":
             return self._paths(function.child_by_field_name("object"))
         return set()
 
     def _loads(self, function: Node) -> bool:
         return function.type == "import" or "require" in self._paths(function)
+
+    def _loaded(self, call: Node) -> list[Node | None]:
+        """What a call loads, in a list: nothing if it loads no module, None if it can't be told."""
+        function = call.child_by_field_name("function")
+        given = _arguments(call)
+        if self._loads(function):
+            return [given[0] if given else None]
+        way = self._last(function)
+        if way not in ("call", "apply") or not self._loads(function.child_by_field_name("object")):
+            return []
+        if way == "apply":
+            given = [None, *(_written(given[1]) if len(given) > 1 and given[1].type == "array" else [])]
+        return [given[1] if len(given) > 1 else None]
 
     def _plain(self, node: Node | None) -> str | None:
         """The text of a string written plainly, with nothing in it to work out."""
@@ -311,13 +342,17 @@ class _Reader:
     def _reference(self, node: Node) -> None:
         if node.id in self.declared or self._asked(node):
             return
+        if self.tree.text(node) == "arguments" and self._lookup("arguments", self._of(node)) is None and not any(
+                above.type in _OWN_THIS for above in self.tree.above(node)):
+            self._unread(node, "all that node gives a file")
         for path in self._paths(node):
             self._mention(path, node)
             if path in _WHOLE and self._handed_on(node):
                 self._unread(node, f"{path} handed on")
         if node.type == "subscript_expression":
             index = node.child_by_field_name("index")
-            whole = self._paths(node.child_by_field_name("object")) & _WHOLE
+            whose = node.child_by_field_name("object")
+            whole = self._paths(whose) & _WHOLE or _bare(whose).type in _FUNCTIONS
             if self._pieced(index) or (whole and self._plain(index) is None):
                 self._unread(node, "a name made at run time")
         name = self._last(node)
@@ -378,15 +413,16 @@ class _Reader:
     def _call(self, node: Node) -> None:
         function = node.child_by_field_name("function") or node.child_by_field_name("constructor")
         given = _arguments(node)
-        if node.type == "call_expression" and self._loads(function):
-            plain = self._plain(given[0]) if given else None
+        loaded = self._loaded(node) if node.type == "call_expression" else []
+        if loaded:
+            plain = self._plain(loaded[0])
             if plain is None:
                 self._unread(node, "a module named at run time")
             else:
                 self._module(plain, node)
-        elif node.type == "call_expression" and self._last(function) == "constructor" and given and (
-                given[0].type in ("string", "template_string")):
-            self.code.able("load code", "constructor called with text", line(node))
+        elif node.type == "call_expression" and _CONSTRUCTOR in self._paths(
+                function.child_by_field_name("object") if self._last(function) in ("call", "apply") else function):
+            self.code.able("load code", "a constructor called as a function", line(node))
         elif given and self._paths(function) & _TIMERS and given[0].type in ("string", "template_string", "binary_expression"):
             self.code.able("load code", "a timer given text", line(node))
 
@@ -411,10 +447,10 @@ class _Reader:
         if name.startswith("."):
             self.code.loads.append(name)
             return
-        if name.startswith(("http:", "https:", "data:", "blob:")):
+        if name.startswith(("http:", "https:", "data:", "blob:", "file:", "/")):
             self.code.able("load code", f"a module from {name}", line(node))
             return
-        ability = _GIVEN.get(_module(name)) or _GIVEN.get(_module(name).split("/")[0])
+        ability = _GIVEN.get(name) or _GIVEN.get(_module(name)) or _GIVEN.get(_module(name).split("/")[0])
         if ability:
             self.code.able(ability, name, line(node))
 
@@ -431,6 +467,21 @@ def _rooted(path: str) -> str:
             return "global"
         first, _, rest = rest.partition(".")
     return f"{first}.{rest}" if rest else first
+
+
+def _known(paths: set[str], name: str) -> set[str]:
+    """What `name` is, of what each path leads to, as far as it matters to know."""
+    if name == "default":  # a module taken whole, by another way
+        return paths & _WHOLE
+    found = {_rooted(f"{path}.{name}") for path in paths}
+    return {path for path in found if path in _LEADS or path in _WHOLE or path.rsplit(".", 1)[0] in _REACHED}
+
+
+def _bare(node: Node) -> Node:
+    """The expression without the parentheses around it."""
+    while node.type == "parenthesized_expression":
+        node = _written(node)[0]
+    return node
 
 
 def _operator(node: Node) -> str:

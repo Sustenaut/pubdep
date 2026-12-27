@@ -70,7 +70,9 @@ def compared(new: Release, had: Release | None = None) -> Report:
         if one.id in ids:
             continue
         was = _before(name, new.files, old)
-        gained = {ability: where for ability, where in one.abilities.items() if was is None or ability not in was.abilities}
+        # What a file not read whole can do may have changed with it, so it is said again each time.
+        again = was is None or (not one.whole and one.language != "compiled")
+        gained = {ability: where for ability, where in one.abilities.items() if again or ability not in was.abilities}
         if gained:
             report.gains.append(Gain(name, gained, was is None))
         if one.language == "compiled":

@@ -2,21 +2,25 @@
 runs by itself, and what it needs.
 
 The archive is read in memory. Nothing in it is run, and nothing of it is
-written to disk. One larger than the limits below, or with a link or
-a path out of its own folder, is refused.
+written to disk. One larger than the limits below, with a link or a path out
+of its own folder, or that an installer could read differently, is refused.
 """
 
 from __future__ import annotations
 
+import bz2
 import configparser
+import gzip
 import hashlib
 import io
 import json
+import lzma
 import posixpath
 import re
 import tarfile
 import tomllib
 import zipfile
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from email.parser import BytesHeaderParser
@@ -34,6 +38,11 @@ _JAVASCRIPT = {".js": "javascript", ".mjs": "javascript", ".cjs": "javascript", 
 _TYPES = (".d.ts", ".d.mts", ".d.cts", ".pyi")  # they say what other files hold, and run nothing
 _NATIVE = {".c", ".cc", ".cpp", ".cxx", ".m", ".mm", ".s", ".asm"}
 _SCRIPTS = {".sh", ".bash", ".zsh", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".pl", ".rb", ".php", ".lua"}
+# What a build reads and pubdep doesn't. Any of it can run a command, or put code in what is built.
+_BUILDS = {".gyp", ".gypi", ".pyx", ".pxd", ".pxi", ".h", ".hh", ".hpp", ".hxx", ".inc", ".cmake", ".mk", ".mak", ".am",
+           ".ac", ".m4", ".in", ".cu", ".f", ".f90", ".go", ".swift", ".zig"}
+_BUILD_NAMES = {"meson.build", "meson_options.txt", "meson.options", "cmakelists.txt", "makefile", "gnumakefile", "configure",
+                "sconstruct", "sconscript", "build.zig", "build.ninja", "gemfile", "rakefile"}
 _COMPILED = {".node", ".so", ".wasm", ".dll", ".dylib", ".exe", ".a", ".o", ".lib", ".pyc", ".pyd", ".jar", ".class"}
 _COMPILED_STARTS = (b"\x7fELF", b"\0asm", b"MZ", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 _PACKED = {".zip", ".gz", ".tgz", ".xz", ".bz2", ".7z", ".whl", ".tar", ".zst", ".br"}
@@ -42,12 +51,12 @@ _AT_INSTALL = ("preinstall", "install", "postinstall")
 _AT_START = {"sitecustomize.py", "usercustomize.py"}
 
 
-# What each file read so far is, by its language and bytes: two releases of a package share most.
+# What each file read so far is, by its name and bytes: two releases of a package share most.
 Seen = dict[tuple[str, bytes], Code]
 
 
 class Refused(Exception):
-    """An archive that can't be read safely."""
+    """An archive that can't be read safely, or that another reader may take for something else."""
 
 
 @dataclass
@@ -71,8 +80,9 @@ def read(path: Path, had: Release | None = None) -> Release:
     try:
         if path.suffix in (".whl", ".zip"):
             return _wheel(_zip(path.read_bytes()), seen)
-        files = _tar(path.read_bytes())
-    except (zipfile.BadZipFile, tarfile.TarError, EOFError, OSError, RuntimeError, NotImplementedError) as failed:
+        files = _tar(_unpacked(path.read_bytes()), npm=path.suffix == ".tgz")
+    except (zipfile.BadZipFile, tarfile.TarError, zlib.error, lzma.LZMAError, EOFError, OSError, RuntimeError,
+            NotImplementedError) as failed:
         raise Refused(f"{path.name} can't be unpacked: {failed}") from failed
     if path.suffix == ".crate":
         return _crate(files, seen)
@@ -109,20 +119,42 @@ def _zip(data: bytes) -> dict[str, bytes]:
     return found
 
 
-def _tar(data: bytes) -> dict[str, bytes]:
-    """The files under the one folder a source archive, npm package or crate has at its top."""
+def _unpacked(data: bytes) -> bytes:
+    """The tar in a packed one, whole: its installer reads all of it."""
+    opened: Any = io.BytesIO(data)
+    for start, opener in ((b"\x1f\x8b", gzip.open), (b"BZh", bz2.open), (b"\xfd7zXZ", lzma.open)):
+        if data.startswith(start):
+            opened = opener(opened)
+    most = BYTES + FILES * 2048  # and a header or two for each file
+    with opened:
+        return _within(opened.read(most + 1), most)
+
+
+def _tar(data: bytes, npm: bool = False) -> dict[str, bytes]:
+    """The files under the one folder a source archive, npm package or crate has
+    at its top. npm drops the first folder of each file, whatever it is called;
+    the others only take the archive apart so when all of it is in one folder."""
     found: dict[str, bytes] = {}
     left = BYTES
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r|*") as archive:
+    tops: set[str] = set()
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
         for one in archive:
-            if one.isdir() or "/" not in one.name.removeprefix("./"):
+            if one.isdir():
                 continue
-            name = _named(one.name.removeprefix("./").split("/", 1)[1], found)
+            top, _, rest = (one.name if npm else one.name.removeprefix("./")).partition("/")
+            tops.add(top)
+            if not npm and (not rest or len(tops) > 1):
+                raise Refused(f"it isn't one folder: {one.name!r} is beside it")
+            if not rest:
+                continue
+            name = _named(rest, found)
             if not one.isfile():
                 raise Refused(f"it holds a link, {name!r}")
             file = archive.extractfile(one)
             found[name] = _within(file.read(left + 1) if file else b"", left)
             left -= len(found[name])
+        if data[archive.offset:].strip(b"\0"):  # another reader may go on where this one stops
+            raise Refused("it goes on after its end")
     return found
 
 
@@ -135,7 +167,7 @@ def _within(data: bytes, left: int) -> bytes:
 # One file
 
 
-def code(name: str, data: bytes, language: str = "") -> Code | None:
+def code(name: str, data: bytes, language: str = "", renamed: dict[str, str] | None = None) -> Code | None:
     """What a file is and is able to do, or None for one that runs nothing."""
     suffix = posixpath.splitext(name)[1].lower()
     language = language or _language(suffix, data)
@@ -144,7 +176,7 @@ def code(name: str, data: bytes, language: str = "") -> Code | None:
     if language == "python":
         return reads_python.read(data)
     if language == "rust":
-        return reads_rust.read(data)
+        return reads_rust.read(data, renamed)
     if language in ("javascript", "typescript", "tsx"):
         return reads_javascript.read(data, language)
     kinds: list[tuple[bool, str, str, str]] = [
@@ -152,10 +184,11 @@ def code(name: str, data: bytes, language: str = "") -> Code | None:
         (suffix in _PACKED or data.startswith(_PACKED_STARTS), "packed", UNREAD, "an archive inside the archive"),
         (suffix in _SCRIPTS or data.startswith(b"#!"), "script", "programs", "a script for another program"),
         (suffix in _NATIVE, "native", "native", "code for a C compiler"),
+        ((suffix in _BUILDS and name != "MANIFEST.in") or posixpath.basename(name).lower() in _BUILD_NAMES, "build", UNREAD, "read by a build, not here"),
     ]
     for matches, kind, ability, what in kinds:
         if matches:
-            return Code(kind, hashlib.sha256(data).hexdigest(), {ability: what})
+            return Code(kind, hashlib.sha256(data).hexdigest(), {ability: what}, whole=False)
     return None
 
 
@@ -171,20 +204,22 @@ def _language(suffix: str, data: bytes) -> str:
     return ""
 
 
-def _read_code(name: str, data: bytes) -> Code | None:
+def _read_code(name: str, data: bytes, language: str = "", renamed: dict[str, str] | None = None) -> Code | None:
     """What a file is. One the reader itself fails on is unread: a file made to
     break it must not pass, nor hide the rest of its release."""
     try:
-        return code(name, data)
+        return code(name, data, language, renamed)
     except Exception as failed:  # noqa: BLE001
-        return Code("broken", hashlib.sha256(data).hexdigest(), {UNREAD: f"the reader failed: {type(failed).__name__}"})
+        one = Code("broken", "")
+        one.not_whole(data, f"the reader failed: {type(failed).__name__}")
+        return one
 
 
-def _codes(files: dict[str, bytes], seen: Seen) -> dict[str, Code]:
+def _codes(files: dict[str, bytes], seen: Seen, renamed: dict[str, str] | None = None) -> dict[str, Code]:
     found: dict[str, Code] = {}
     for name, data in files.items():
-        key = (posixpath.basename(name).partition(".")[2], hashlib.sha256(data).digest())
-        one = seen.get(key) or _read_code(name, data)
+        key = (f"{posixpath.basename(name)} {sorted((renamed or {}).items())}", hashlib.sha256(data).digest())
+        one = seen.get(key) or _read_code(name, data, renamed=renamed)
         if one is not None:
             found[name] = seen[key] = one
     return found
@@ -202,31 +237,45 @@ def _npm(files: dict[str, bytes], seen: Seen) -> Release:
     codes = _codes(files, seen)
     _loaded(files, codes, said)
     found = Release("npm", str(said.get("name", "")), str(said.get("version", "")), codes, seen=seen)
-    scripts = _table(said, "scripts")
-    if "binding.gyp" in files:
-        scripts.setdefault("install", "node-gyp rebuild")
-    for name in _AT_INSTALL:
-        if name in scripts:
-            text = str(scripts[name])
-            words = [posixpath.normpath(word) for word in re.split(r"[\s;&|\"'=]+", text) if word]
-            named = [file for word in words for file in (word, f"{word}.js", f"{word}/index.js") if file in files]
-            found.runs[name] = (text, _id(text, *(_file_id(file, files, codes) for file in named)))
+    _at_install(found, files, said, "")
+    for name, data in files.items():  # npm runs the scripts of the packages inside this one as well
+        folder, last = posixpath.split(name)
+        if last == "package.json" and re.search(r"(^|/)node_modules/(@[^/]+/)?[^/]+$", folder):
+            _at_install(found, files, _json(data, name), f"{folder}/")
     for kind in ("optionalDependencies", "dependencies"):
         found.needs |= {name: str(version) for name, version in _table(said, kind).items()}
     return found
+
+
+def _at_install(found: Release, files: dict[str, bytes], said: dict[str, Any], folder: str) -> None:
+    """What npm runs when it installs the package in a folder. Its id is of all
+    that script can reach by name: the other scripts, the files they name, and
+    what a build is told to do."""
+    scripts = {name: str(text) for name, text in _table(said, "scripts").items()}
+    if f"{folder}binding.gyp" in files:
+        scripts.setdefault("install", "node-gyp rebuild")
+    texts = [text for _, text in sorted(scripts.items())]
+    words = {folder + posixpath.normpath(word) for text in texts for word in re.split(r"[\s;&|\"'=]+", text) if word}
+    reached = {file for word in words for file in (word, f"{word}.js", f"{word}/index.js") if file in files}
+    reached |= {file for file in files if file.startswith(folder) and file.endswith((".gyp", ".gypi"))}
+    id_ = _id(json.dumps(sorted(scripts.items())), *(f"{file} {_file_id(file, files, found.files)}" for file in sorted(reached)))
+    for name in _AT_INSTALL:
+        if name in scripts:
+            others = [other for other in scripts if other != name and other in re.split(r"[^\w:.-]+", scripts[name])]
+            found.runs[f"{folder}{name}"] = ("; ".join([scripts[name], *(f"{one}: {scripts[one]}" for one in others)]), id_)
 
 
 def _file_id(name: str, files: dict[str, bytes], codes: dict[str, Code]) -> str:
     return codes[name].id if name in codes else hashlib.sha256(files[name]).hexdigest()
 
 
-def _json(data: bytes | None) -> dict[str, Any]:
+def _json(data: bytes | None, name: str = "package.json") -> dict[str, Any]:
     try:
         said = json.loads(data or b"")
     except (ValueError, RecursionError) as failed:
-        raise Refused(f"its package.json can't be read: {failed}") from failed
+        raise Refused(f"its {name} can't be read: {failed}") from failed
     if not isinstance(said, dict):
-        raise Refused("its package.json is not an object")
+        raise Refused(f"its {name} is not an object")
     return said
 
 
@@ -244,9 +293,12 @@ def _loaded(files: dict[str, bytes], codes: dict[str, Code], said: dict[str, Any
                 for name, found in codes.items() for one in found.loads]
     while waiting:
         name = waiting.pop()
-        if name in files and name not in codes and not name.endswith((".json", ".css")):
-            codes[name] = reads_javascript.read(files[name])
-            waiting += [posixpath.normpath(posixpath.join(posixpath.dirname(name), one)) for one in codes[name].loads]
+        if name in files and name not in codes and not name.endswith(".json"):
+            one = _read_code(name, files[name], "javascript")
+            if one is None or (name.endswith(".css") and not one.whole and b"require" not in files[name]):
+                continue  # styles, which only a bundler loads
+            codes[name] = one
+            waiting += [posixpath.normpath(posixpath.join(posixpath.dirname(name), other)) for other in one.loads]
 
 
 def _texts(value: object) -> Iterator[str]:
@@ -256,7 +308,7 @@ def _texts(value: object) -> Iterator[str]:
     elif isinstance(value, dict | list):
         named = value.items() if isinstance(value, dict) else enumerate(value)
         for key, one in named:
-            if not str(key).startswith("types"):
+            if key != "types" and not str(key).startswith("types@"):
                 yield from _texts(one)
 
 
@@ -267,18 +319,23 @@ def _wheel(files: dict[str, bytes], seen: Seen) -> Release:
     folder = next((name.split("/")[0] for name in files if re.fullmatch(r"[^/]+\.dist-info/METADATA", name)), None)
     if folder is None:
         raise Refused("it has no METADATA")
-    codes = _codes(files, seen)
+    codes = {name: one for name, one in _codes(files, seen).items() if one.language != "build"}  # it is built already
     found = _python(files[f"{folder}/METADATA"], codes, seen)
     placed = {re.sub(r"^[^/]+\.data/(purelib|platlib)/", "", name): name for name in files}
     for name, full in placed.items():
-        if "/" not in name and (name.endswith(".pth") or name in _AT_START):
-            data = files[full]
-            found.runs[name] = (data.decode("utf-8", "replace"), hashlib.sha256(data).hexdigest())
+        if "/" not in name or re.match(r"[^/]+\.data/data/", full):  # the second lands wherever it says
+            _at_start(found, name, files[full])
     for group, ones in _entry_points(files.get(f"{folder}/entry_points.txt", b"")).items():
         found.runs[f"plugin of {group}"] = (ones, _id(ones))
     tops = {name.split("/")[0].split(".")[0] for name, full in placed.items() if full in codes and ".data/" not in name}
     found.imports = sorted(tops)
     return found
+
+
+def _at_start(found: Release, name: str, data: bytes) -> None:
+    """What Python runs whenever it starts, once this file is beside its packages."""
+    if name.endswith(".pth") or posixpath.basename(name) in _AT_START:
+        found.runs[name] = (data.decode("utf-8", "replace"), hashlib.sha256(data).hexdigest())
 
 
 def _entry_points(data: bytes) -> dict[str, str]:
@@ -299,6 +356,8 @@ def _source(files: dict[str, bytes], seen: Seen) -> Release:
     found = _python(files["PKG-INFO"], codes, seen)
     if "setup.py" in codes:
         found.runs["setup.py"] = ("runs when it is built", codes["setup.py"].id)
+    for name, data in files.items():
+        _at_start(found, name, data)
     system = _toml(files.get("pyproject.toml", b"")).get("build-system")
     if isinstance(system, dict):
         text = json.dumps(system, sort_keys=True)
@@ -322,22 +381,25 @@ def _python(metadata: bytes, codes: dict[str, Code], seen: Seen) -> Release:
 def _crate(files: dict[str, bytes], seen: Seen) -> Release:
     said = _toml(files.get("Cargo.toml", b""))
     package = _table(said, "package")
-    codes = _codes(files, seen)
+    needs = [(str(name), need if isinstance(need, dict) else {"version": need}, kind)
+             for table in [said, *_table(said, "target").values()] if isinstance(table, dict)
+             for kind in ("dependencies", "build-dependencies", "dev-dependencies") for name, need in _table(table, kind).items()]
+    renamed = {name.replace("-", "_"): str(need["package"]).replace("-", "_") for name, need, _ in needs if "package" in need}
+    codes = _codes(files, seen, {name: own for name, own in renamed.items() if name != own})
     found = Release("crates", str(package.get("name", "")), str(package.get("version", "")), codes, seen=seen)
     script = package.get("build", "build.rs" if "build.rs" in files else False)
-    for name in [script] if isinstance(script, str) else script if isinstance(script, list) else []:
-        name = posixpath.normpath(str(name))
-        if name in files and name not in codes:
-            codes[name] = reads_rust.read(files[name])
-        found.runs[name] = ("a build script", codes[name].id if name in codes else "")
+    scripts = [posixpath.normpath(str(one)) for one in (script if isinstance(script, list) else [script] if script else [])]
     library = _table(said, "lib")
+    for name in [*scripts, posixpath.normpath(str(library.get("path", "src/lib.rs")))]:
+        if name in files and not name.endswith(".rs"):  # Rust all the same
+            one = _read_code(name, files[name], "rust", renamed)
+            codes |= {name: one} if one else {}
+    for name in scripts:
+        found.runs[name] = ("a build script", codes[name].id if name in codes else "")
     if library.get("proc-macro") or library.get("proc_macro"):
         found.runs["proc-macro"] = ("runs inside the compiler", "")
-    for table in [said, *_table(said, "target").values()]:
-        for kind in ("dependencies", "build-dependencies"):
-            for name, need in _table(table, kind).items() if isinstance(table, dict) else ():
-                wanted = need if isinstance(need, dict) else {"version": need}
-                found.needs[str(wanted.get("package", name))] = str(wanted.get("version", ""))
+    found.needs = {str(need.get("package", name)): str(need.get("version", ""))
+                   for name, need, kind in needs if kind != "dev-dependencies"}
     return found
 
 

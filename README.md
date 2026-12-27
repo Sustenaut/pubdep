@@ -304,9 +304,9 @@ abilities are what the names in it reach: programs, network, load code (run text
 a file as code), native, files, environment, unsafe. The report names:
 
 - each file that has an ability it did not have, and whether it is the package's first;
-- what runs by itself, new or changed: npm's install scripts and the files they name, a
-  wheel's `.pth` files and plugins, a source archive's `setup.py`, a crate's build script
-  and macros;
+- what runs by itself, new or changed: npm's install scripts with the scripts and files
+  they name, those of the packages bundled inside it, a wheel's `.pth` files and plugins, a
+  source archive's `setup.py`, a crate's build script and macros;
 - packages it did not need, names it was not imported by, internet addresses no string of
   the old version holds, lines over 1,000 characters, and compiled files.
 
@@ -314,13 +314,21 @@ a file as code), native, files, environment, unsafe. The report names:
 aliases and assignment. One made at run time (`getattr(os, "sys" + "tem")`,
 `require(name)`), a module handed on whole, a file that doesn't parse, one in another
 encoding and one larger than 3 MB are `unread`, which counts as an ability like the
-others. Compiled files can't be read at all.
+others. A file that isn't read to its end (it doesn't parse, it is too large or too
+tangled, only a build or a shell reads it) could change to anything, so it is named each time
+it changes. Compiled files can't be read at all, and are listed when they change.
 
 **It never says a release is safe.** Code can do harm with the abilities it already had:
-a package that used the network may send something else over it. It says what to look at.
+a package that used the network may send something else over it. Names can be hidden in ways
+this doesn't know: a Rust macro given a path in pieces (`$a::$b::new`), or a property read by
+a name that is worked out (`f[name](text)`), are not seen. It says what to look at.
 
 Nothing in an archive is run or written to disk. One with a link or a path out of its
-folder, more than 60,000 files, or more than 600 MB unpacked is refused (exit 1). Read
+folder, more than 60,000 files, more than 600 MB unpacked, more in it after its end, or (for
+a source archive or a crate) a file beside its one folder is refused (exit 1), because
+its installer could take it for something else. A caller must report a release that is refused,
+or that takes too long, as not read. npm takes a package's dependencies from the registry's
+own record, which can differ from the `package.json` read here. Read
 archives in a job that holds no secrets all the same: the parsers are compiled code. They
 are tree-sitter's, and only the extra installs them:
 
