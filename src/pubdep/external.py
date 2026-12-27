@@ -6,6 +6,9 @@ reads_javascript.py, reads_rust.py). The report holds what was gained, never
 whether it is wanted: a person judges that. Nothing here says a release is
 safe. Compiled files can't be read at all, and code can do harm with the
 abilities it already had.
+
+With what source.py found, each file it names also says where it comes from, and the
+report says what the version we have could show of its source and this one can't.
 """
 
 from __future__ import annotations
@@ -50,11 +53,14 @@ class Report:
     compiled: list[str] = field(default_factory=list)  # compiled files that are new or changed
     hosts: list[str] = field(default_factory=list)  # internet addresses no string of the version we have holds
     long: list[str] = field(default_factory=list)  # files that now have a line nobody reads
+    source: dict[str, Any] | None = None  # where this release comes from, as source.py has it
+    changed: dict[str, str] = field(default_factory=dict)  # each file that isn't as it was, and where it comes from
+    unlike: list[str] = field(default_factory=list)  # what the source of the version we have showed, and this one's doesn't
 
     @property
     def loud(self) -> bool:
         """Whether a person should look: more than files and settings, or something that runs by itself."""
-        return bool(self.runs or self.needs or self.imports or self.long
+        return bool(self.runs or self.needs or self.imports or self.long or self.unlike
                     or any(set(gain.abilities) - QUIET for gain in self.gains))
 
 
@@ -99,6 +105,41 @@ def _before(name: str, new: dict[str, Code], old: dict[str, Code]) -> Code | Non
     return old[moved[0]] if len(moved) == 1 else None
 
 
+def sourced(report: Report, new: Release, had: Release | None, found: dict[str, Any], archives: tuple[str, str | None]) -> None:
+    """Adds what source.py found, which must be about these two archives, by their sha256."""
+    side, was = found.get("new"), found.get("have")
+    if found.get("format") != 1 or not isinstance(side, dict) or (side["archive"], was and was["archive"]) != archives:
+        raise ValueError("the source evidence is about other archives")
+    ids = {one.id for one in had.files.values()} if had else set()
+    report.source = {key: value for key, value in side.items() if key not in ("files", "rebuilt")}
+    again = set(side["rebuilt"])
+    report.changed = {name: "rebuilt by OSS Rebuild" if name in again else side["files"].get(name, "unexplained") for name, one in sorted(new.files.items()) if one.id not in ids}
+    known = was["manifest"] if was else []
+    settings = [f"its settings, unlike the source's: {one}" for one in side["manifest"] if one not in known]
+    if was is None:
+        report.unlike = settings
+        return
+    for name, now in report.changed.items():
+        before = was["files"].get(name, "")  # one that was only rebuilt may be again: OSS Rebuild comes later than a release
+        if _explained(before) and not _explained(now):
+            report.unlike.append(f"{name}: was {before}, and is {now}")
+    if side["renamed"]:
+        report.unlike.append(f"it names {side['named']}, not {was['named'] or was['repository']}")
+    if side["another"]:
+        report.unlike.append(f"it was made from {side['repository']}, not {was['named'] or was['repository']}")
+    if was["held"] and not was["held"].startswith("only") and side["held"].startswith("only"):
+        report.unlike.append(f"its commit is {side['held']}; {report.had} was at {was['held']}")
+    if was["held"] and not side["held"]:
+        report.unlike.append(f"no commit of the project's is known for it; {report.had} was at {was['held']}")
+    if was["provenance"] and not side["provenance"]:
+        report.unlike.append(f"its publisher left no provenance, and did for {report.had}")
+    report.unlike += settings
+
+
+def _explained(where: str) -> bool:
+    return where.startswith(("rebuilt", "in the source"))
+
+
 def as_json(report: Report) -> dict[str, Any]:
     return {"format": FORMAT, "loud": report.loud, **asdict(report)}
 
@@ -107,11 +148,12 @@ def as_text(report: Report) -> str:
     against = f"against {report.had}" if report.had else "new to us, so all it can do"
     lines = [f"{report.name} {report.version} ({report.ecosystem}), {against}: "
              f"{report.same} of {report.files} files as they were"]
+    lines += _source(report)
     for name, text in report.runs.items():
         lines.append(f"  runs by itself: {name}: {text}")
     abilities = {ability: "" for gain in report.gains for ability in gain.abilities}
     for ability in sorted(abilities, key=lambda one: (one in QUIET, one)):
-        places = [f"{gain.file} ({gain.abilities[ability]})" for gain in report.gains if ability in gain.abilities]
+        places = [f"{gain.file} ({gain.abilities[ability]}{_from(report, gain.file)})" for gain in report.gains if ability in gain.abilities]
         more = f", and {len(places) - _SHOWN} more" if len(places) > _SHOWN else ""
         first = "  (the package's first)" if ability in report.first and report.had else ""
         lines.append(f"  {ability}: {', '.join(places[:_SHOWN])}{more}{first}")
@@ -120,9 +162,28 @@ def as_text(report: Report) -> str:
                         ("addresses", report.hosts), ("compiled, can't be read", report.compiled)):
         if ones:
             lines.append(f"  {title}: {', '.join(ones[:_SHOWN])}{f', and {len(ones) - _SHOWN} more' if len(ones) > _SHOWN else ''}")
-    if len(lines) == 1:
+    if len(lines) == 1 + len(_source(report)):
         lines.append("  gained nothing")
     return "\n".join(_shown(line) for line in lines)
+
+
+def _from(report: Report, file: str) -> str:
+    return f"; {report.changed[file]}" if file in report.changed else ""
+
+
+def _source(report: Report) -> list[str]:
+    """Where the release comes from, and how many of the files that changed are from there."""
+    said = report.source
+    if said is None:
+        return []
+    lines = [f"  source: {said['repository']} at {said['commit'][:12]} ({said['held']}), named by {said['how']}"] if said["held"] else []
+    lines += [f"  source: {why}" for why in said["why"]]
+    if not report.had:
+        lines.append("  source: nothing was known of the package before")
+    if report.changed:
+        there = sum(map(_explained, report.changed.values()))
+        lines.append(f"  source: of {len(report.changed)} files that changed, {there} are from there and {len(report.changed) - there} aren't explained")
+    return lines + [f"  source, not as it was: {one}" for one in report.unlike]
 
 
 def _shown(line: str) -> str:

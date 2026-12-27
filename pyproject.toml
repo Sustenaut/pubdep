@@ -25,6 +25,8 @@ external = [
   "tree-sitter-rust>=0.24",
   "tree-sitter-typescript>=0.23",
 ]
+# What `pubdep source` asks registries, OSS Rebuild and public repositories with.
+source = ["pubint[evidence]>=0.30"]
 
 [project.urls]
 Repository = "https://github.com/Sustenaut/pubdep"

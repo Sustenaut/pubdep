@@ -8,6 +8,7 @@
     pubdep rules --check     fail unless a traced run bears the rules out
     pubdep classify REF      each cublet that changed since REF, and the class of its change
     pubdep external NEW      what a third-party release can do that the one we HAVE can't
+    pubdep source NEW        where a third-party release's files come from, for `external --source`
 
 `cublets` works on the Python package or Rust workspace in the working
 directory, or --root, and so do `rules` and `classify`. `external` reads two
@@ -19,8 +20,10 @@ archives in the working directory or a temporary one, and needs the parsers
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -52,10 +55,17 @@ def main(argv: list[str] | None = None) -> int:
     outside = commands.add_parser("external", allow_abbrev=False, help="what a third-party release gained")
     outside.add_argument("new", type=Path, metavar="NEW", help="its archive: .whl, .tar.gz, .tgz (npm) or .crate")
     outside.add_argument("--have", type=Path, metavar="OLD", help="the archive of the version we have (default: none, all is new)")
+    outside.add_argument("--source", type=Path, metavar="FILE", help="what `pubdep source` found of the same archives")
     outside.add_argument("--json", action="store_true", help="the report as JSON")
+    origin = commands.add_parser("source", allow_abbrev=False, help="where a third-party release's files come from (uses the network)")
+    origin.add_argument("new", type=Path, metavar="NEW", help="its archive, as for external")
+    origin.add_argument("--have", type=Path, metavar="OLD", help="the archive of the version we have")
+    origin.add_argument("--out", type=Path, required=True, metavar="FILE", help="where to write it, as JSON")
     args = parser.parse_args(argv)
     if args.command == "external":
-        return _external(args.new, args.have, args.json)
+        return _external(args.new, args.have, args.source, args.json)
+    if args.command == "source":
+        return _source(args.new, args.have, args.out)
     root = args.root.resolve()
     if args.command == "classify":
         return _classify(root, args.ref, args.json)
@@ -155,14 +165,19 @@ def _classify(root: Path, ref: str, as_json: bool) -> int:
     return 0
 
 
-def _external(new: Path, have: Path | None, as_json: bool) -> int:
+def _archives(new: Path, have: Path | None) -> tuple[Path, Path | None]:
+    return confined(new, "NEW"), confined(have, "--have") if have else None
+
+
+def _external(new: Path, have: Path | None, source: Path | None, as_json: bool) -> int:
     try:
         from pubdep import external, release  # noqa: PLC0415  (its parsers are an extra)
     except ModuleNotFoundError as missing:
         print(f"pubdep: {missing.name} is not installed: install pubdep[external]", file=sys.stderr)
         return 2
     try:
-        new, have = confined(new, "NEW"), confined(have, "--have") if have else None
+        new, have = _archives(new, have)
+        source = confined(source, "--source") if source else None
     except Outside as outside:
         print(f"pubdep: {outside}", file=sys.stderr)
         return 2
@@ -170,12 +185,41 @@ def _external(new: Path, have: Path | None, as_json: bool) -> int:
     try:
         had = release.read(have) if have else None
         archive = new
-        report = external.compared(release.read(new, had), had)
-    except (release.Refused, ValueError) as refused:
+        read = release.read(new, had)
+        report = external.compared(read, had)
+        if source:
+            archive = source
+            digests = hashlib.sha256(new.read_bytes()).hexdigest(), hashlib.sha256(have.read_bytes()).hexdigest() if have else None
+            external.sourced(report, read, had, json.loads(source.read_text(encoding="utf-8")), digests)
+    except (release.Refused, ValueError, KeyError, TypeError) as refused:
         print(f"pubdep: {archive.name}: {refused}", file=sys.stderr)
         return 1
     print(json.dumps(external.as_json(report), indent=2) if as_json else external.as_text(report))
     return 0
+
+
+def _source(new: Path, have: Path | None, out: Path) -> int:
+    try:
+        import cryptography  # noqa: F401, PLC0415  (what signatures are checked with is an extra)
+
+        from pubdep import archives, source  # noqa: PLC0415  (only this command asks anyone)
+    except ModuleNotFoundError as missing:
+        print(f"pubdep: {missing.name} is not installed: install pubdep[source]", file=sys.stderr)
+        return 2
+    try:
+        new, have = _archives(new, have)
+        out = confined(out, "--out")
+        with tempfile.TemporaryDirectory() as folder:
+            found = source.gather(source.clients(Path(folder)), new, have)
+    except Outside as outside:
+        print(f"pubdep: {outside}", file=sys.stderr)
+        return 2
+    except archives.Refused as refused:
+        print(f"pubdep: {refused}", file=sys.stderr)
+        return 1
+    source.write(found, out)
+    return 0
+
 
 
 def _known(promise: promises.Promise) -> str:

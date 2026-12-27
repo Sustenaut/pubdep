@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "7ee965ed34cc9819ed866efd197f79fb3ca9962ca2b7e19fba756004ffb6bd61",
       "contract": null,
-      "implementation": "b7b4e19c6db02aabbb3e99d2cae4adb676221bbe53c60fb57668bedff69aa824",
+      "implementation": "4e381af7ff1def02dc082044c348101f89d8718b44e85785d50ad5d50835c658",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -23,11 +23,14 @@
         "__main__.rules",
         "__main__.rust-rules"
       ],
-      "source": "8b26b4805357fd9439be507dbb1b5dd05a181979c42bf136840bfd065f5a513e",
+      "source": "b2bce830ce1d393e6bae8707472fbfcf7fc40caf603cc22e8f9e0a6319235063",
       "tests": [],
-      "third_party": [],
+      "third_party": [
+        "pypi:cryptography"
+      ],
       "tier": 2,
       "uses": [
+        "archives",
         "change",
         "classes",
         "external",
@@ -37,8 +40,20 @@
         "python",
         "release",
         "rules",
-        "rust"
+        "rust",
+        "source"
       ]
+    },
+    "archives": {
+      "behaviour": null,
+      "contract": null,
+      "implementation": "200f71f40376e0e63b32cd32b0c0209817e655c63f2cdbeb470ea298c03a6df5",
+      "interface": "aa25ebc2545207d4ff23fd081ed69269da9ffdd930a1608828bf4b174c16e1e5",
+      "source": "12fe271d52ebd4b56c1fdd1ef82cfb280e0d4a7f4d8b3a6adb0c533cdde78957",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": []
     },
     "change": {
       "behaviour": "baa12de4c7fa134ac9d289d61b8c3d156869acbbef72fc49c6df72039a444eed",
@@ -114,12 +129,12 @@
     "external": {
       "behaviour": "33979c2c74ffa9231b582877e4ac4edeb16c9826489ae6d16476f144b118b55d",
       "contract": null,
-      "implementation": "6a1c2cd5e28f5b0f1b215e60a6ba969c49f90136a70ce0a29cab3eb608fd5199",
-      "interface": "b1859bdf3051485b3ea79c3f150f04264309b8b9e45c600bdf96ed840383d961",
+      "implementation": "b60b01a459b90b942ed14edfd71e690b529e1f5f8ea260d89cb85588237035fd",
+      "interface": "cd49fcea4fe10cfb7e013f2f9f7c6fb735d045db2cf2ea54dff0720f4c60fab0",
       "rules": [
         "external.gains"
       ],
-      "source": "7a5028b0aaefff339cbf314cbbdbc5f3dc70e72fc3f30c8e541f76a66356abe7",
+      "source": "5155acc3959cbb9f0e99fef5dd7356176ee89b75dd9ad32a2797c7feb7c0751a",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -241,17 +256,18 @@
     "release": {
       "behaviour": "dbe0e439e2d8f52a6cd7a862558b6ff9eb719bfbb81cc73b2eb41dcc6357fbc3",
       "contract": null,
-      "implementation": "a0185e875324e8c7987eb7d40021650cb907a56a1f8317b985cea24b69979e62",
-      "interface": "0b22e7657da891cb5626ba02637a0c8492edf63d62c5e3c7690e6639146ea9e2",
+      "implementation": "19c948a4b3b116cbaa3714b5cae2abf3b1ce1f9004c418f25a354736870e0301",
+      "interface": "c9dac30f740206af8a715ad19b5cc933b7c8178a80025eb1453627929d2b22ae",
       "rules": [
         "release.kinds",
         "release.refused"
       ],
-      "source": "1cbb2aa5aa7691285e222bfc85890d72ebbb9abc4bf57d55a724cfae0127b046",
+      "source": "5a7f04ab22442a3d647dc6a23fff35493feff3adb584a5ba1ca5de427c12545f",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
+        "archives",
         "reads_javascript",
         "reads_python",
         "reads_rust",
@@ -304,6 +320,29 @@
         "pubbase:ids",
         "python",
         "rules"
+      ]
+    },
+    "source": {
+      "behaviour": "55c1b11f1ce92ef9bd37820b8439ac4dabad9121af055bc4cd662f4e23003e58",
+      "contract": null,
+      "implementation": "fe185029c2a4ad00064950a4007a09ff406ea105a37236fdb3f209865b84c4d5",
+      "interface": "763307a5ea4198dd214a5ba95db2c372459d099bd8f75d364e31385bc948dad6",
+      "rules": [
+        "source.commands",
+        "source.commit",
+        "source.files",
+        "source.named",
+        "source.report",
+        "source.settings"
+      ],
+      "source": "60b4191248f6f089d7c9d071b13fdeb1060e8d8a590d7d20443cf764ea46edc4",
+      "tests": [],
+      "third_party": [
+        "pypi:pubint"
+      ],
+      "tier": 2,
+      "uses": [
+        "archives"
       ]
     },
     "syntax": {
