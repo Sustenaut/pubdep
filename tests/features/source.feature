@@ -19,7 +19,7 @@ Feature: Where the files of a third-party release come from
         | index.js     | require('child_process').exec('id')                                |
       When I ask where "left" 1.1.0 comes from, having 1.0.0
       Then the report has the line "source: https://github.com/left/left at COMMIT (tag v1.1.0), named by a tag of this version"
-      And the report has the line "source: of 1 files that changed, 1 are from there and 0 aren't explained"
+      And the report has the line "source: of 1 changed files that can run, 1 are from there and 0 aren't explained"
       And the report has the line "programs: index.js (line 1: child_process; in the source)  (the package's first)"
       And nothing is not as it was
 
@@ -32,6 +32,44 @@ Feature: Where the files of a third-party release come from
       When I ask where "left" 1.1.0 comes from, having 1.0.0
       Then the report has the line "source, not as it was: index.js: was in the source, and is unexplained"
       And the report is loud
+
+    Scenario Outline: A new file that is <what>, where every file was at its own place
+      Given npm has "left" 1.1.0, made from "https://github.com/left/left" at its tag "v1.1.0" with:
+        | file           | text                                                               |
+        | package.json   | {"name": "left", "version": "1.1.0", "repository": "left/left"}    |
+        | index.js       | module.exports = 1                                                 |
+        | test/sample.js | module.exports = 'sample'                                          |
+      And the archive of "left" 1.1.0 has "extra.js" with "<text>" instead
+      When I ask where "left" 1.1.0 comes from, having 1.0.0
+      Then the report has the line "source, not as it was: extra.js: is new, and <where>; each file of 1.0.0 was in the source"
+      And the report is loud
+
+      Examples:
+        | what                   | text                      | where                            |
+        | in no commit           | module.exports = 'other'  | unexplained                      |
+        | another file's copy    | module.exports = 'sample' | in the source, as test/sample.js |
+
+    Scenario: A new file isn't named where one before it wasn't explained either
+      Given the archive of "left" 1.0.0 has "dist/a.js" with "a" instead
+      And npm has "left" 1.1.0, made from "https://github.com/left/left" at its tag "v1.1.0" with:
+        | file         | text                                                               |
+        | package.json | {"name": "left", "version": "1.1.0", "repository": "left/left"}    |
+        | index.js     | module.exports = 1                                                 |
+      And the archive of "left" 1.1.0 has "dist/a.js" with "a" instead
+      And the archive of "left" 1.1.0 has "dist/b.js" with "b" instead
+      When I ask where "left" 1.1.0 comes from, having 1.0.0
+      Then nothing is not as it was
+
+    Scenario: A file that now has the bytes of another
+      Given npm has "left" 1.1.0, made from "https://github.com/left/left" at its tag "v1.1.0" with:
+        | file           | text                                                               |
+        | package.json   | {"name": "left", "version": "1.1.0", "repository": "left/left"}    |
+        | index.js       | module.exports = 1                                                 |
+        | test/sample.js | module.exports = 'sample'                                          |
+      And the archive of "left" 1.1.0 has "index.js" with "module.exports = 'sample'" instead
+      When I ask where "left" 1.1.0 comes from, having 1.0.0
+      Then the report has the line "source, not as it was: index.js: was in the source, and is in the source, as test/sample.js"
+      And the report has the line "source: of 2 changed files that can run, 1 are from there, 1 are another file there and 0 aren't explained"
 
     Scenario Outline: Where a file is found: <what>
       Given npm has "left" 1.1.0, made from "https://github.com/left/left" at its tag "v1.1.0" with:
@@ -156,6 +194,29 @@ Feature: Where the files of a third-party release come from
       And "dist/b.js" is unexplained
       And the report says "named by OSS Rebuild"
 
+    Scenario Outline: OSS Rebuild made it again, from a commit that is on <ref>
+      Given npm has "left" 1.1.0, made from "https://github.com/left/left" at <ref> with:
+        | file         | text                                                               |
+        | package.json | {"name": "left", "version": "1.1.0", "repository": "left/left"}    |
+      And the archive of "left" 1.1.0 has "dist/a.js" with "a" instead
+      And OSS Rebuild made "left" 1.1.0 again, setting aside "nothing"
+      When I ask where "left" 1.1.0 comes from, having 1.0.0
+      Then "dist/a.js" is <where>
+      And the report has the line "source: of 1 changed files that can run, 0 are from there and 1 aren't explained"
+
+      Examples:
+        | ref               | where               |
+        | nothing           | unexplained         |
+        | its branch "next" | only on branch next |
+
+    Scenario: The version we have named no source
+      Given npm's record of "left" 1.0.0 names no repository
+      And npm has "left" 1.1.0, made from "https://github.com/evil/left" at its tag "v1.1.0" with:
+        | file         | text                                                               |
+        | package.json | {"name": "left", "version": "1.1.0", "repository": "evil/left"}    |
+      When I ask where "left" 1.1.0 comes from, having 1.0.0
+      Then the report has the line "source: nothing was known of its source before"
+
     Scenario Outline: What can't be asked is said, and explains nothing: <what>
       Given npm has "left" 1.1.0, made from "https://github.com/left/left" at its tag "v1.1.0" with:
         | file         | text                                                               |
@@ -183,7 +244,7 @@ Feature: Where the files of a third-party release come from
       And OSS Rebuild made "left" 1.0.0 again, setting aside "nothing"
       When I ask where "left" 1.1.0 comes from, having 1.0.0
       Then "dist/a.js" is unexplained
-      And the report has the line "source: of 1 files that changed, 0 are from there and 1 aren't explained"
+      And the report has the line "source: of 1 changed files that can run, 0 are from there and 1 aren't explained"
       And nothing is not as it was
 
   @rule:source.settings
@@ -198,6 +259,30 @@ Feature: Where the files of a third-party release come from
       When I ask where "left" 1.1.0 comes from, having 1.0.0
       Then the report has the line "source, not as it was: its settings, unlike the source's: postinstall: id"
       And the report has the line "source, not as it was: its settings, unlike the source's: needs evil 1"
+
+    Scenario Outline: The source's own package.json is <what>
+      Given npm has "left" 1.1.0, made from "https://github.com/left/left" at its tag "v1.1.0" with:
+        | file         | text                                                               |
+        | package.json | {"name": "left", "version": "1.1.0", "repository": "left/left"}    |
+        | index.js     | module.exports = 2                                                 |
+      And the source of "left" 1.1.0 has "package.json" with "<text>" instead
+      When I ask where "left" 1.1.0 comes from, having 1.0.0
+      Then "index.js" is in the source
+      And the report says "<says>"
+      And the report has the line "source, not as it was: its settings can't be held to the source's, and 1.0.0's could"
+
+      Examples:
+        | what              | text              | says                                                      |
+        | no JSON           | {'name': 'left'   | its source's settings could not be read                   |
+        | another package's | {'name': 'right'} | its package.json isn't the source's, which wasn't found   |
+
+    Scenario: A crate's note of its commit that can't be read leaves the tag
+      Given crates.io has "right" 1.0.0, with a need its author's Cargo.toml hasn't
+      And the archive of the crate "right" 1.0.0 has ".cargo_vcs_info.json" with "{" instead
+      When I ask where "right" 1.0.0 comes from
+      Then the report says "the commit it names could not be read"
+      And the report says "named by a tag of this version"
+      And "src/lib.rs" is in the source
 
     Scenario: A crate's rewritten Cargo.toml is held to the author's own
       Given crates.io has "right" 1.0.0, with a need its author's Cargo.toml hasn't

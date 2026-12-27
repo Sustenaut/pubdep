@@ -112,6 +112,7 @@ def sourced(report: Report, new: Release, had: Release | None, found: dict[str, 
         raise ValueError("the source evidence is about other archives")
     ids = {one.id for one in had.files.values()} if had else set()
     report.source = {key: value for key, value in side.items() if key not in ("files", "rebuilt")}
+    report.source["known"] = bool(was and (was["named"] or was["repository"]))
     again = set(side["rebuilt"])
     report.changed = {name: "rebuilt by OSS Rebuild" if name in again else side["files"].get(name, "unexplained") for name, one in sorted(new.files.items()) if one.id not in ids}
     known = was["manifest"] if was else []
@@ -119,9 +120,13 @@ def sourced(report: Report, new: Release, had: Release | None, found: dict[str, 
     if was is None:
         report.unlike = settings
         return
+    # A file that was only rebuilt counts for nothing here: OSS Rebuild comes later than a release.
+    least = min((_place(was["files"].get(name, "")) for name in had.files), default=_ITS_OWN) if had and was["held"] else 0
     for name, now in report.changed.items():
-        before = was["files"].get(name, "")  # one that was only rebuilt may be again: OSS Rebuild comes later than a release
-        if _explained(before) and not _explained(now):
+        before = was["files"].get(name)
+        if before is None and _place(now) < least:
+            report.unlike.append(f"{name}: is new, and {now}; each file of {report.had} was in the source")
+        elif before is not None and _place(now) < _place(before):
             report.unlike.append(f"{name}: was {before}, and is {now}")
     if side["renamed"]:
         report.unlike.append(f"it names {side['named']}, not {was['named'] or was['repository']}")
@@ -133,11 +138,21 @@ def sourced(report: Report, new: Release, had: Release | None, found: dict[str, 
         report.unlike.append(f"no commit of the project's is known for it; {report.had} was at {was['held']}")
     if was["provenance"] and not side["provenance"]:
         report.unlike.append(f"its publisher left no provenance, and did for {report.had}")
+    if was["settled"] and side["held"] and not side["settled"]:
+        report.unlike.append(f"its settings can't be held to the source's, and {report.had}'s could")
     report.unlike += settings
 
 
+_ITS_OWN, _ANOTHER = 2, 1
+
+
+def _place(where: str) -> int:
+    """How well a file is explained: at its own place in the source, or as another file of it."""
+    return _ITS_OWN if where in ("in the source", "rebuilt by OSS Rebuild") else _ANOTHER if where.startswith("in the source") else 0
+
+
 def _explained(where: str) -> bool:
-    return where.startswith(("rebuilt", "in the source"))
+    return _place(where) == _ITS_OWN
 
 
 def as_json(report: Report) -> dict[str, Any]:
@@ -180,9 +195,12 @@ def _source(report: Report) -> list[str]:
     lines += [f"  source: {why}" for why in said["why"]]
     if not report.had:
         lines.append("  source: nothing was known of the package before")
+    elif not said["known"]:
+        lines.append("  source: nothing was known of its source before")
     if report.changed:
-        there = sum(map(_explained, report.changed.values()))
-        lines.append(f"  source: of {len(report.changed)} files that changed, {there} are from there and {len(report.changed) - there} aren't explained")
+        at = [_place(one) for one in report.changed.values()]
+        moved = f", {at.count(_ANOTHER)} are another file there" if _ANOTHER in at else ""
+        lines.append(f"  source: of {len(at)} changed files that can run, {at.count(_ITS_OWN)} are from there{moved} and {at.count(0)} aren't explained")
     return lines + [f"  source, not as it was: {one}" for one in report.unlike]
 
 

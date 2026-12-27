@@ -75,6 +75,19 @@ def archive_has(world, name, version, file, text):
     _ship(world, "npm", name, version)
 
 
+@given(parsers.parse('the archive of the crate "{name}" {version} has "{file}" with "{text}" instead'))
+def crate_archive_has(world, name, version, file, text):
+    world.shipped[name, version][file] = text.encode()
+    _ship(world, "crates", name, version)
+
+
+@given(parsers.parse('the source of "{name}" {version} has "{file}" with "{text}" instead'))
+def source_has(world, name, version, file, text):
+    for repository in world.clients.git.repositories.values():
+        if _commit(name, version) in repository.commits:
+            repository.commits[_commit(name, version)][file] = text.replace("'", '"').encode()
+
+
 def _known(world, name, version):
     return next(one for one in world.clients.registries.releases if (one.name, one.version) == (name, version))
 
@@ -147,7 +160,7 @@ def crate_has(world, name, version):
     own = f'[package]\nname = "{name}"\nversion = "{version}"\n'.encode()
     commit = _commit(name, version)
     world.clients.git.repositories[f"https://github.com/{name}/{name}"] = FakeRepository(
-        {commit: {"Cargo.toml": own, "src/lib.rs": b"pub fn a() {}"}}, held_by={commit: ["refs/heads/main"]})
+        {commit: {"Cargo.toml": own, "src/lib.rs": b"pub fn a() {}"}}, refs={f"refs/tags/v{version}": commit})
     world.shipped[name, version] = {"Cargo.toml.orig": own, "Cargo.toml": own + b'[dependencies.evil]\nversion = "1"\n', "src/lib.rs": b"pub fn a() {}",
                                     ".cargo_vcs_info.json": json.dumps({"git": {"sha1": commit}}).encode()}
     _ship(world, "crates", name, version)

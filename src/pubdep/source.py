@@ -57,6 +57,7 @@ class Side:
     files: dict[str, str] = field(default_factory=dict)  # each file, and where it is in the source
     rebuilt: list[str] = field(default_factory=list)  # the files OSS Rebuild made again
     manifest: list[str] = field(default_factory=list)  # what its own settings say and the source's don't
+    settled: bool = False  # its settings are the source's, or were held to them
     why: list[str] = field(default_factory=list)  # what couldn't be asked or found
 
 
@@ -106,11 +107,12 @@ def _side(clients: Clients, path: Path, knew: set[str]) -> Side:
     elif said:
         side.repository, side.commit, side.how = said.repository, said.commit, "its publisher's provenance (signature not checked)"
     else:
-        side.commit, side.how = _own_commit(ecosystem, files, release.record)
+        side.commit, side.how = _asked(side, "the commit it names", lambda: _own_commit(ecosystem, files, release.record)) or ("", "")
     tree = _tree(clients, side, name, version, knew)
     folder = _explain(side, ecosystem, files, tree, _folder(release.record))
     if rebuilt:
         _rebuilt(side, rebuilt, {"npm": "package/", "crates": f"{name}-{version}/"}.get(ecosystem, ""))
+    side.settled = side.files.get({"npm": "package.json", "crates": "Cargo.toml"}.get(ecosystem, "")) == "in the source"
     if tree and any(one == "rewritten" for one in side.files.values()):
         _asked(side, "its source's settings", lambda: _settings(clients, side, ecosystem, files, f"{folder}package.json"))
     return side
@@ -119,8 +121,8 @@ def _side(clients: Clients, path: Path, knew: set[str]) -> Side:
 def _asked(side: Side, what: str, ask: Any) -> Any:
     try:
         return ask()
-    except (IntegrationError, ValueError) as failed:
-        side.why.append(f"{what} could not be asked: {failed}")
+    except (IntegrationError, Refused, ValueError) as failed:
+        side.why.append(f"{what} could not be read: {failed}")
         return None
 
 
@@ -227,7 +229,11 @@ def _held(refs: list[str], default: str | None, name: str, version: str) -> tupl
 
 
 def _ours(tag: str, name: str, version: str) -> bool:
-    """Whether a tag is of this version, and not of another package in the same repository."""
+    """Whether a tag is of this version, and not of another package in the same repository.
+
+    One whose name is part of this one's passes (`tokio-0.7.1` for tokio-util). It is
+    still the project's own, and the bytes are still compared, so at most the tag that is
+    named is the wrong one."""
     start, found, end = tag.rpartition(version)
     words = set(re.findall(r"[a-z0-9]+", start.lower())) - {"v", "r", "release", "releases", "rel", "version"}
     return bool(found) and not end and not re.search(r"[\d.]$", start) and words <= set(re.findall(r"[a-z0-9]+", name.lower()))
@@ -270,8 +276,15 @@ def _there(name: str) -> str:
 
 
 def _rebuilt(side: Side, rebuilt: Rebuilt, top: str) -> None:
-    """The whole archive was rebuilt, but for what the build's definition set aside."""
-    side.rebuilt = [name for name in side.files if rebuilt.covers(name) and rebuilt.covers(top + name) and not side.another]
+    """The whole archive was rebuilt, but for what was set aside. It counts only as far
+    as the commit does that it was built from."""
+    if not side.held or side.another:
+        return
+    covered = [name for name in side.files if rebuilt.covers(name) and rebuilt.covers(top + name)]
+    if side.held.startswith("only on "):
+        side.files |= {name: side.held for name in covered if side.files[name] == UNEXPLAINED}
+    else:
+        side.rebuilt = covered
 
 
 def _settings(clients: Clients, side: Side, ecosystem: str, files: dict[str, bytes], place: str) -> None:
@@ -285,11 +298,13 @@ def _settings(clients: Clients, side: Side, ecosystem: str, files: dict[str, byt
         scripts = table(source, "scripts")
         side.manifest += [f"{hook}: {text}" for hook, text in table(own, "scripts").items() if hook in _HOOKS and scripts.get(hook) != text]
         side.manifest += _more(own, source, ("dependencies", "optionalDependencies"))
+        side.settled = True
     elif ecosystem == "crates" and "Cargo.toml.orig" in files and side.files.get("Cargo.toml") == "rewritten":
         kinds = ("dependencies", "build-dependencies")
         side.manifest += _more(*({kind: {name: "" for part in [said, *table(said, "target").values()] if isinstance(part, dict)
                                          for name in table(part, kind)} for kind in kinds}
                                  for said in (as_toml(files["Cargo.toml"]), as_toml(files["Cargo.toml.orig"]))), kinds)
+        side.settled = True
 
 
 def _more(own: dict[str, Any], source: dict[str, Any], kinds: tuple[str, ...]) -> list[str]:
