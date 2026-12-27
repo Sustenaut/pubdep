@@ -57,7 +57,7 @@ Feature: A Rust workspace's cublets record
       And each cargo public-api call that reads a surface is handed rustdoc's JSON
 
   @rule:rust.source
-  Rule: A crate's source is its code and what it depends on, not the versions it asks for
+  Rule: A crate's source is its code and what it depends on, not its comments or the versions it asks for
 
     Scenario: A change inside a crate moves its source and the implementation of the crates above it
       Given a copy of the fixture "workspace"
@@ -65,6 +65,13 @@ Feature: A Rust workspace's cublets record
       And "crates/core/src/lib.rs" has "fleet_crate::add(x, x)" replaced by "x * 2" in the copy
       When I compare the copy's ids with its record
       Then the result is "sample-core: source, implementation, sample-tool: implementation"
+
+    Scenario: A crate whose comments alone moved did not change
+      Given a copy of the fixture "workspace"
+      And the copy's record is written
+      And "crates/core/src/lib.rs" has "/// Twice `x`, by the fleet's rule." replaced by "/// `x` twice. // So the fleet has it." in the copy
+      When I compare the copy's ids with its record
+      Then the result is "sample-core: same, sample-tool: same"
 
     Scenario: A dependency's version requirement is no change of source
       Given a copy of the fixture "workspace"
