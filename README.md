@@ -104,9 +104,13 @@ whether it says what the rule says is for a person to read. A proof is part of
 what the cublet promises, as a scenario is: one that goes, is renamed or states
 something else changes the cublet's `behaviour`. One that moves to another file,
 or is proved another way, does not. What a theorem states is its text from the
-name to the `:=` before the proof, comments and spacing aside. pubdep does not
-follow the definitions it uses, so one of those can change what is stated and
-`behaviour` stays the same.
+name to the `:=` before the proof, comments and spacing aside. Two things change
+what is stated and leave `behaviour` as it was, so look for them in a review:
+
+- **A definition the statement uses**, which pubdep does not follow. All that
+  `val neverBroken = not(broken)` says is in `broken`, and an edit there is not seen.
+- **A Lean `variable` or `include` above the theorem**, which adds a hypothesis
+  that is not in its text.
 
 A property of a [Quint](https://quint-lang.org) model says which rule it checks
 in the same way, in the comment lines right above its `val` or `temporal`:

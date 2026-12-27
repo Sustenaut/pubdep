@@ -22,7 +22,8 @@ what they state: one that goes, is renamed or states something else changes it. 
 that moves to another file, or is proved another way, does not. What a theorem
 states is the text from its name to the `:=` before its proof; what a property
 states is its whole body. Comments and spacing count for nothing. A definition
-that either uses is not followed, so it can change what is stated unseen.
+that either uses is not followed, nor a Lean `variable` above the theorem, so those
+can change what is stated unseen.
 
 This reads the claim and nothing more. Lean says whether the theorem holds,
 the suite that searches the model whether the property does, and a person
@@ -42,7 +43,7 @@ from pubdep.rules import TAG, Rules
 
 NAMED = re.compile(rf"{TAG}(\S*)")
 OPENS, CLOSES = "([{⟨⦃⟦", ")]}⟩⦄⟧"
-LET = re.compile(r"\b(?:let|have)I?\b[^;\n]*$")  # a Lean `:=` after this one names something in the statement
+LET = re.compile(r"\b(?:let|have)I?\b")  # in Lean, the next `:=` gives what this names, inside the statement
 FETCHED = "node_modules"  # where npm keeps Quint, and models that are not the package's
 
 
@@ -53,7 +54,7 @@ class Language:
     suffix: str
     comment: re.Pattern[str]
     claim: re.Pattern[str]  # what follows the comment, up to the name
-    skipped: re.Pattern[str]  # a comment, or a string, in which nothing else is read
+    skipped: re.Pattern[str]  # a comment, a string or a quoted name, in which nothing else is read
     ends: re.Pattern[str]  # what may end what is stated, outside any bracket
     place: str  # where an id has to stand
     verb: str
@@ -66,7 +67,7 @@ LANGUAGES = {
     "proofs": Language(
         ".lean", re.compile(r"/--.*?-/", re.DOTALL),
         re.compile(r"\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|nonrec)\s+)*(?:theorem|lemma)\s+([^\s:({\[]+)"),
-        re.compile(r'/-.*?-/|--[^\n]*|"(?:\\.|[^"\\])*"', re.DOTALL), re.compile(r":="),
+        re.compile(r'/-|--[^\n]*|"(?:\\.|[^"\\])*"|«[^»\n]*»', re.DOTALL), re.compile(r":="),
         "the doc comment of a theorem", "proves", "proof"),
     "models": Language(
         ".qnt", re.compile(r"^(?:[ \t]*//[^\n]*\n)+", re.MULTILINE),
@@ -114,26 +115,39 @@ def _states(text: str, claim: re.Match[str], language: Language) -> str:
     more, so a change of the proof may be told as one of the statement. It takes less
     only where a definition inside a Quint property is not indented further than it."""
     said: list[str] = []
+    outside: list[str] = []  # what of it is in no bracket
     depth, at = 0, claim.end()
     # How far the property's own line is indented: a definition further in is part of it.
     own = len(claim[0]) - len(claim[0].lstrip(" \t"))
     while at < len(text):
         if skipped := language.skipped.match(text, at):
-            said.append(skipped[0] if skipped[0].startswith('"') else " ")
-            at = skipped.end()
+            said.append(skipped[0] if skipped[0][0] in '"«' else " ")
+            outside.append(" ")
+            at = _closed(text, at) if skipped[0] == "/-" else skipped.end()
             continue
-        if depth == 0 and (end := language.ends.match(text, at)) and _ended("".join(said), end[0], own):
+        if depth == 0 and (end := language.ends.match(text, at)) and _ended("".join(outside), end[0], own):
             break
         depth = max(0, depth + (text[at] in OPENS) - (text[at] in CLOSES))
+        outside.append(text[at] if depth == 0 else " ")
         said.append(text[at])
         at += 1
     return " ".join("".join(said).split())
 
 
-def _ended(said: str, end: str, own: int) -> bool:
-    """Whether what may end a statement does."""
+def _closed(text: str, at: int) -> int:
+    """Where the Lean comment that opens here ends: another may stand inside it."""
+    depth = 0
+    for mark in re.compile(r"/-|-/").finditer(text, at):
+        depth += 1 if mark[0] == "/-" else -1
+        if depth == 0:
+            return mark.end()
+    return len(text)
+
+
+def _ended(outside: str, end: str, own: int) -> bool:
+    """Whether what may end a statement does, after what it has outside any bracket."""
     if end == ":=":
-        return not LET.search(said)
+        return len(LET.findall(outside)) <= outside.count(end)
     return len(end) - len(end.lstrip(" \t")) <= own
 
 

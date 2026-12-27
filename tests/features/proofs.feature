@@ -89,12 +89,22 @@ Feature: The proofs of the rules
         | A comment in the statement | : tool = 1 | : /- a := b -/ tool = 1 -- as said\n |
         | How it is laid out         | : tool = 1 | :\n    tool = 1                    |
 
-    Scenario: What it states after a name it gives is read to its end
-      Given "proofs/Tool.lean" has ": tool = 1" replaced by ": let n := 1; tool = n" in the copy
+    Scenario Outline: What it states after <what> is read to its end
+      Given "proofs/Tool.lean" has ": tool = 1" replaced by "<before> tool = 1" in the copy
       And the copy's record is written
-      And "proofs/Tool.lean" has "tool = n" replaced by "n = n" in the copy
+      And "proofs/Tool.lean" has "tool = 1" replaced by "tool = tool" in the copy
       When I compare the copy's ids with its record
       Then the result is "__init__: same, core: same, tool: behaviour"
+
+      Examples:
+        | what                                 | before                               |
+        | a name it gives                      | : let n := 1;                        |
+        | a name it gives over two lines       | : let n :\n    Nat := 1\n           |
+        | two names it gives                   | : let n := 1; have m : n = 1 := rfl; |
+        | a hypothesis with a default          | (n : Nat := 1) :                     |
+        | a comment inside a comment           | : /- x /- y -/ a := b -/             |
+        | a string                             | : ":=" = ":=" ∧                      |
+        | a quoted name                        | («a := b» : Nat) : «a := b» = 1 →    |
 
     Scenario: Moving a proof to another file changes nothing
       Given the copy's record is written
