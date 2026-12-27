@@ -188,6 +188,12 @@ Feature: The class of a change
         | class C(Protocol): a = 1           | class C(Protocol): a = 1; b = 2               | interface-break |
         | F: int = 1                         | def F(): ...                                  | interface-break |
 
+    Scenario: The names it gained are said, and those that now do more, but not those that broke
+      Given the module "src/sample/api.py" of the copy was committed as "def f(a): ... ; def g(a): ... ; def h(): ..." and is now "def f(a, b=1): ... ; def g(a: int): ... ; def h(): ... ; def k(): ..."
+      When I run classify on the copy since "main" as JSON
+      Then the result's "0.lost" is "['g']"
+      And the result's "0.gained" is "['f', 'k']"
+
   @rule:change.base
   Rule: The comparison is with the commit HEAD left the reference at, whole
 

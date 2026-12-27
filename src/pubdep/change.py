@@ -51,6 +51,7 @@ class Change:
     interface: str
     behaviour: str
     lost: list[str] = field(default_factory=list)  # the public names that broke
+    gained: list[str] = field(default_factory=list)  # those that are new, or do more
     promises: list[Promise] = field(default_factory=list)  # the rules that moved
 
     @property
@@ -141,6 +142,13 @@ def lost(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     return sorted(name for name, entry in old["names"].items() if name not in now or not _kept(entry, now[name]))
 
 
+def gained(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
+    """The public names a surface has that it did not, or that do more than they did."""
+    was = old["names"]
+    return sorted(name for name, entry in new["names"].items()
+                  if name not in was or (was[name] != entry and _kept(was[name], entry)))
+
+
 def _behaviour(old: str | None, new: str | None) -> str:
     if old == new:
         return "absent" if new is None else "same"
@@ -185,20 +193,21 @@ def _python(root: Path, git: Git, commit: str) -> list[Change]:
         raise NoBase(f"the record in {commit[:12]} is of format {record.get('format')}, not {python.FORMAT}")
     old = record["cublets"]
 
-    def broken(name: str) -> list[str]:
+    def compared(name: str) -> tuple[list[str], list[str]]:
         module = package.cublets[name].module
         # A record that does not fit its own commit's module says nothing of what is new.
         read = _surface(git.text(commit, module))
         if read is None or ids.interface_id(read) != old[name]["interface"]:
-            return ["unreadable before"]
-        return lost(read, ids.python_surface(module.read_text(encoding="utf-8")))
+            return ["unreadable before"], []
+        now = ids.python_surface(module.read_text(encoding="utf-8"))
+        return lost(read, now), gained(read, now)
 
     with tempfile.TemporaryDirectory(prefix="pubdep-") as beside:
         there = Path(beside) / "before"
         git.write(commit, there)
         there_was = python.read(there)
     said = promises.moved((there_was.rules, there_was.proofs), (package.rules, package.proofs))
-    return _changes(old, python.computed(package)["cublets"], broken, said)
+    return _changes(old, python.computed(package)["cublets"], compared, said)
 
 
 def _rust(root: Path, git: Git, commit: str) -> list[Change]:
@@ -219,25 +228,29 @@ def _rust(root: Path, git: Git, commit: str) -> list[Change]:
             rust.surfaces(workspace, cargo, moved)
         old, new = rust.computed(before)["cublets"], rust.computed(now)["cublets"]
     said = promises.moved((before.rules, before.proofs), (now.rules, now.proofs))
-    return _changes(old, new, lambda name: rust.lost(before.cublets[name].surface or [],
-                                                     now.cublets[name].surface or []), said)
+
+    def compared(name: str) -> tuple[list[str], list[str]]:
+        was, is_now = before.cublets[name].surface or [], now.cublets[name].surface or []
+        return rust.lost(was, is_now), sorted(set(is_now) - set(was))
+
+    return _changes(old, new, compared, said)
 
 
-def _changes(old: dict[str, Any], new: dict[str, Any], broken: Callable[[str], list[str]],
+def _changes(old: dict[str, Any], new: dict[str, Any], compared: Callable[[str], tuple[list[str], list[str]]],
              said: dict[str, list[Promise]]) -> list[Change]:
-    """What moved between two records, given the public names a cublet whose
-    interface moved took away, and the rules that moved."""
+    """What moved between two records, given the public names that a cublet whose
+    interface moved lost and gained, and the rules that moved."""
     out = [Change(name, ["new"], "own", False, "additive", "same" if new[name]["behaviour"] else "absent")
            for name in new.keys() - old.keys()]
     out += [Change(name, ["gone"], "own", False, "broken", _behaviour(old[name]["behaviour"], None))
             for name in old.keys() - new.keys()]
     for name in old.keys() & new.keys():
         was, now = old[name], new[name]
-        gone = broken(name) if was["interface"] != now["interface"] else []
+        gone, more = compared(name) if was["interface"] != now["interface"] else ([], [])
         interface = "broken" if gone else "same" if was["interface"] == now["interface"] else "additive"
         contract = was["contract"] != now["contract"] or was["tier"] != now["tier"]
         behaviour = _behaviour(was["behaviour"], now["behaviour"])
-        found = Change(name, _moved(was, now), _code(was, now), contract, interface, behaviour, gone)
+        found = Change(name, _moved(was, now), _code(was, now), contract, interface, behaviour, gone, more)
         if found.kind != "unchanged":
             out.append(found)
     for change in out:

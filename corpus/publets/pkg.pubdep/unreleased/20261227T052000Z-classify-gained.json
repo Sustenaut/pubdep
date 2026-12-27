@@ -1,0 +1,4 @@
+{
+  "category": "added",
+  "change": "`pubdep classify` names what each cublet's interface gained, beside what it lost (`gained` in `--json`)"
+}
