@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "7ee965ed34cc9819ed866efd197f79fb3ca9962ca2b7e19fba756004ffb6bd61",
       "contract": null,
-      "implementation": "e22decda01f49eda60cd2b8277e9f671fb740f3030579fb7d6e50281eb787900",
+      "implementation": "5b61fac25002249d02b1531cf88396d09dc2d5a5cce5763e297ca94ac388f0b8",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -43,7 +43,7 @@
     "change": {
       "behaviour": "baa12de4c7fa134ac9d289d61b8c3d156869acbbef72fc49c6df72039a444eed",
       "contract": null,
-      "implementation": "8571a9c7e1dda735b5c81e4d80600048654f9b36e49d3d8c903d5b06d36e41d0",
+      "implementation": "f65ebe8189de80aff74da5db6bb668dc039947b2a1485e86a5d8ad42a8145159",
       "interface": "dbb3d361e9de0f9d356fed35815b2a070a6fe197021208755c850dc30ed3c0b5",
       "rules": [
         "change.base",
@@ -281,7 +281,7 @@
     "rust": {
       "behaviour": "c5ad22ca470256a5049367a603a850bdeffbc60e312156434496d2967af5dc14",
       "contract": null,
-      "implementation": "9bc30b71dd7c28c39bb5e1b1336a12a9433c653996f0413b33067d0218064e5e",
+      "implementation": "938228b3fa22290c69dab49a4182ecc05d950776db00a87b2be6fae931c4dd7f",
       "interface": "07f17cf9fe66c84a53817c54a332d2d9f6f5aa12a0c168b0a226caed3b1cf714",
       "rules": [
         "rust.declared",
@@ -294,7 +294,7 @@
         "rust.tiers",
         "rust.uses"
       ],
-      "source": "dded9ccbe02b82bbf4b782ed23d1fae2c18996f55fc64173c83af982e608e70a",
+      "source": "3dbd78fbbba92a28deefe233b351304edaae91686e44a15161fb47b313008001",
       "tests": [],
       "third_party": [
         "pypi:pubint"
@@ -309,15 +309,17 @@
       ]
     },
     "rust_text": {
-      "behaviour": "6f859058b6d23ffc17990ca580dae43b6e3d50859493484c8b22babd92ca473e",
+      "behaviour": "25a5019db60853a320dbd6dddd7ae9a8d6d0bd517b271ab5a0b6bb6738003bf5",
       "contract": null,
-      "implementation": "48d302e5d7a882cb0d901e36e9117db186b37b2e92fb1f08f89172beedf367f3",
-      "interface": "7cdc5f9caaac9fda6b05b5d83ae8460449583418badbfed54d3bb39dc182f8ec",
+      "implementation": "da7a856a6533d8e5e51ce29121399a236f0c59e72bb4dedb422bae9248aa4031",
+      "interface": "2e54c00c532e0ef5fe1c7806617114f9ce662f851583fd8505d27468d19817a7",
       "rules": [
         "rust_text.comments",
-        "rust_text.documentation"
+        "rust_text.documentation",
+        "rust_text.macros",
+        "rust_text.taken"
       ],
-      "source": "b35c8f3d5197adba6174e399cf19eb022059e3b8f1e2ac5a531b1ff87fa6745f",
+      "source": "cb754cd66bf55c22c0c051240ec9178787154aa9d0285326aa32164ab482b1cd",
       "tests": [],
       "third_party": [],
       "tier": 2,

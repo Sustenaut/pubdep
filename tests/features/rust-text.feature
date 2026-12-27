@@ -7,7 +7,8 @@ Feature: What a Rust file says
   Rule: Comments, layout and documentation are no part of a crate's source, and what a string holds is
 
     Scenario Outline: <what> changes nothing
-      Then the Rust file `<one>` says the same as `<other>`
+      When I compare the Rust file `<one>` with `<other>`
+      Then they say the same
 
       Examples:
         | what                              | one                                | other                            |
@@ -23,10 +24,12 @@ Feature: What a Rust file says
         | A comment after an escaped quote  | let q = '\''; // '                 | let q = '\'';                    |
         | A comment after a lifetime        | fn f<'a>(s: &'a str) {} // 'a      | fn f<'a>(s: &'a str) {}          |
         | A comment after a raw string      | let r = r#"a " // b"#; // c        | let r = r#"a " // b"#;           |
-        | A comment inside a macro's call   | m! { a, // one⏎b }                 | m! { a,⏎b }                      |
+        | A comment inside a known macro    | vec![a, // one⏎b]                  | vec![a,⏎b]                       |
+        | A comment inside a negation       | if a { return !(b // one⏎) }       | if a { return !(b⏎) }            |
 
     Scenario Outline: <what> is a change
-      Then the Rust file `<one>` does not say the same as `<other>`
+      When I compare the Rust file `<one>` with `<other>`
+      Then they say something else
 
       Examples:
         | what                               | one                          | other                        |
@@ -40,24 +43,68 @@ Feature: What a Rust file says
   Rule: Documentation counts where a derive, an attribute or a macro may read it
 
     Scenario Outline: Under <what>, documentation is <counted>
-      Then the Rust file `<above>⏎/// One.⏎struct S;` <says> the same as `<above>⏎/// Two.⏎struct S;`
+      When I compare the Rust file `<above>⏎/// One.⏎struct S;` with `<above>⏎/// Two.⏎struct S;`
+      Then they say <says>
 
       Examples:
-        | what                                  | above                                       | counted     | says         |
-        | the language's derives                | #[derive(Debug, Clone)]                     | not counted | says         |
-        | an error's derive                     | #[derive(Debug, thiserror::Error)]          | not counted | says         |
-        | a lint for tests                      | #![cfg_attr(test, allow(clippy::panic, a))] | not counted | says         |
-        | a derive that prints it               | #[derive(Debug, clap::Parser)]              | counted     | does not say |
-        | a derive that nobody listed           | #[derive(Unheard)]                          | counted     | does not say |
-        | an attribute that nobody listed       | #[tool]                                     | counted     | does not say |
-        | an attribute given on a condition     | #[cfg_attr(on, tool)]                       | counted     | does not say |
-        | a derive given on a condition         | #[cfg_attr(on, derive(Parser))]             | counted     | does not say |
+        | what                                  | above                                       | counted     | says           |
+        | the language's derives                | #[derive(Debug, Clone)]                     | not counted | the same       |
+        | an error's derive                     | #[derive(Debug, thiserror::Error)]          | not counted | the same       |
+        | an error's derive, imported           | use thiserror::Error;⏎#[derive(Error)]      | not counted | the same       |
+        | another crate's derive of that name   | use onlyerror::Error;⏎#[derive(Error)]      | counted     | something else |
+        | a derive given such a name            | use clap::Parser as Debug;⏎#[derive(Debug)] | counted     | something else |
+        | one that nothing imports by its name  | use other::*;⏎#[derive(Error)]              | counted     | something else |
+        | a lint for tests                      | #![cfg_attr(test, allow(clippy::panic, a))] | not counted | the same       |
+        | a derive that prints it               | #[derive(Debug, clap::Parser)]              | counted     | something else |
+        | a derive that nobody listed           | #[derive(Unheard)]                          | counted     | something else |
+        | an attribute that nobody listed       | #[tool]                                     | counted     | something else |
+        | an attribute given on a condition     | #[cfg_attr(on, tool)]                       | counted     | something else |
+        | a derive given on a condition         | #[cfg_attr(on, derive(Parser))]             | counted     | something else |
 
     Scenario Outline: Inside <what>, documentation is counted
-      Then the Rust file `<before> /// One.⏎a }` does not say the same as `<before> /// Two.⏎a }`
+      When I compare the Rust file `<before> /// One.⏎a }` with `<before> /// Two.⏎a }`
+      Then they say something else
 
       Examples:
         | what                       | before                      |
         | a macro's call             | bitflags! {                 |
         | a call written with a path | a::b! {                     |
         | a macro that writes it     | macro_rules! m { () => {    |
+        | a macro whose name is raw  | macro_rules! r#try { () => { |
+
+  @rule:rust_text.macros
+  Rule: What a macro is given counts as it is written, unless the macro is one of the standard library's
+
+    Scenario Outline: The layout inside <what> is <counted>
+      When I compare the Rust file `<before>(a b)` with `<before>(a⏎b)`
+      Then they say <says>
+
+      Examples:
+        | what                                      | before                               | counted     | says           |
+        | a known macro                             | println!                             | not counted | the same       |
+        | a known macro called by its path          | std::println!                        | not counted | the same       |
+        | a macro that nobody listed                | quote!                               | counted     | something else |
+        | another crate's macro by a known name     | defmt::println!                      | counted     | something else |
+        | one that was imported by a known name     | use defmt::println;⏎println!         | counted     | something else |
+        | one that the file itself wrote            | macro_rules! vec { () => {} }⏎vec!   | counted     | something else |
+
+    Scenario: A comment that moves nothing inside such a macro counts as well
+      When I compare the Rust file `quote!(a /* one */ b)` with `quote!(a /* two */ b)`
+      Then they say something else
+
+  @rule:rust_text.taken
+  Rule: A file that its crate takes in as text counts as it is written
+
+    Scenario Outline: Beside a file that <does>
+      When I compare the Rust file some.rs `a; // one` with `a; // two` beside `<beside>`
+      Then they say <says>
+
+      Examples:
+        | does                                | beside                                          | says           |
+        | takes it in                         | const T: &str = include_str!("some.rs");        | something else |
+        | takes its bytes in                  | const T: &[u8] = include_bytes!("../src/some.rs"); | something else |
+        | takes in one that it doesn't name   | const T: &str = include_str!(concat!("so", "me.rs")); | something else |
+        | takes in a folder                   | static T: Dir = include_dir!("src");            | something else |
+        | may do so by another name           | use std::include_str as text;                   | something else |
+        | takes in another                    | const T: &str = include_str!("../README.md");   | the same       |
+        | only speaks of it                   | // include_str!("some.rs")                      | the same       |
