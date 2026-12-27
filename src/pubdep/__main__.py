@@ -9,8 +9,8 @@
     pubdep classify REF      each cublet that changed since REF, and the class of its change
 
 `cublets` works on the Python package or Rust workspace in the working
-directory, or --root, and so does `rules`; `classify` on a Python package. Exit
-codes: 0 done, 1 the check found problems, 2 a usage error.
+directory, or --root, and so do `rules` and `classify`. Exit codes: 0 done,
+1 the check found problems, 2 a usage error.
 """
 
 from __future__ import annotations
@@ -18,9 +18,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
-from pubdep import change, python, rust
+from pubdep import change, promises, python, rust
 from pubdep.classes import SAYS
 from pubdep.rules import unproven
 
@@ -100,6 +101,8 @@ def _rules(root: Path, check: bool) -> int:
                 if proof.rule == rule.id:
                     said = {"proofs": "proved", "models": "checked"}[proof.kind]
                     print(f"  {said} by {proof.name}  ({proof.where})")
+            if rule.assumes:
+                print(f"  assumes: {rule.assumes}")
         kept = {rule.cublet for rule in package.rules.named} | tested
         for title, lines in (("rules without an id", package.rules.unnamed),
                              ("cublets with no rule and no test of their own", sorted(package.cublets.keys() - kept))):
@@ -111,17 +114,15 @@ def _rules(root: Path, check: bool) -> int:
 
 
 def _classify(root: Path, ref: str, as_json: bool) -> int:
-    if rust.is_workspace(root):
-        print("pubdep: changes are classified for Python packages; a Rust workspace has none yet", file=sys.stderr)
-        return 1
     try:
         changes = change.since(root, ref)
-    except (change.NoBase, python.Cycle) as failed:
+    except (change.NoBase, python.Cycle, rust.CargoFailed) as failed:
         print(f"pubdep: {failed}", file=sys.stderr)
         return 1
     if as_json:
         print(json.dumps([{"cublet": one.cublet, "class": one.kind, "code": one.code, "contract": one.contract,
-                           "interface": one.interface, "behaviour": one.behaviour, "moved": one.moved, "lost": one.lost}
+                           "interface": one.interface, "behaviour": one.behaviour, "moved": one.moved, "lost": one.lost,
+                           "promises": [asdict(promise) for promise in one.promises]}
                           for one in changes], indent=2))
         return 0
     if not changes:
@@ -132,7 +133,19 @@ def _classify(root: Path, ref: str, as_json: bool) -> int:
             if one.kind == kind:
                 names = f": {', '.join(one.lost)}" if one.lost else ""
                 print(f"  {one.cublet}  ({', '.join(one.moved)}){names}")
+                for promise in one.promises:
+                    print(f"    {promise.moved}: {promise.says}  ({promise.rule})")
+                    print(f"      {_known(promise)}")
+                    if promise.assumes:
+                        print(f"      assumes: {promise.assumes}")
     return 0
+
+
+def _known(promise: promises.Promise) -> str:
+    """How well a rule is known, in words."""
+    if promise.known == "shown":
+        return f"shown for: {'; '.join(promise.cases)}"
+    return {"proved": "proved by ", "checked": "checked in a model by "}[promise.known] + ", ".join(promise.by)
 
 
 def _show(record: dict, as_json: bool) -> None:

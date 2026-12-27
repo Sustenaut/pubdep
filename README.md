@@ -80,6 +80,9 @@ An id is a claim, which a traced run bears out: `pubdep rules --check`
 reads coverage/links.json, which pubtest makes (`pubtest links`, in its
 README), and fails when none of a rule's scenarios ran a function of its cublet.
 
+What a rule takes for granted, since the code cannot find it out, stands in its
+description, from `Assumes:` to the next empty line.
+
 ### Proofs
 
 A Lean theorem says which rule it proves in its doc comment, by the rule's id:
@@ -200,8 +203,8 @@ reach any of them.
 
 ### The class of a change
 
-`pubdep classify main` compares each cublet's record with the one git has where
-HEAD left `main`, and says what kind of change it is. The first that applies:
+`pubdep classify main` compares each cublet with what it was where HEAD left
+`main`, and says what kind of change it is. The first that applies:
 
 | Class | What moved |
 |---|---|
@@ -216,9 +219,28 @@ HEAD left `main`, and says what kind of change it is. The first that applies:
 ```
 output-change: its code or what it uses moved, and so did its rules or vectors
   rates  (source, behaviour)
+    changed: Food is taxed at the lower rate  (rates.food)
+      proved by food_is_low
+    added: A rate the tax office gives is used as it is  (rates.office)
+      shown for: The office gives a rate; The office does not answer
+      assumes: the office answers as it did when its answers were recorded
 dependency-only: only what it uses moved
   invoice  (uses)
 ```
+
+Under each cublet are the rules that moved, by their own sentences, and how far
+each is known. *Proved* holds for every case. *Checked in a model* holds as far
+as the model goes. *Shown* holds for the cases it lists, which are the rule's
+scenarios, and says nothing of another. `assumes` is what the code cannot find
+out for itself, and stands in the rule's description:
+
+```gherkin
+@rule:rates.office
+Rule: A rate the tax office gives is used as it is
+  Assumes: the office answers as it did when its answers were recorded
+```
+
+It is part of what the rule promises, on a proved rule too.
 
 It reports and decides nothing. The last two classes say that no promise was
 edited, so they mean the outputs are the same only with a passing suite, and
@@ -230,7 +252,27 @@ outputs did, nothing says. That and `unknown` always need a person to look.
 
 `--json` gives each class with the `code`, `contract`, `interface` and
 `behaviour` it was made from, so an interface that gained still shows under an
-`unknown`. Python packages only so far, and the record must be committed.
+`unknown`, and the rules as `promises`.
+
+A Python package is compared with the record committed at that commit. A Rust
+workspace needs none: its files at that commit are written out under the target
+directory, and what each crate was is worked out from them. Only a crate whose
+own code moved has its interface read, which takes a build of its documentation
+before and after. A line of the interface that is gone or reads differently is a
+break. So is a new variant or field, unless the type, or the variant it is a field
+of, is itself `#[non_exhaustive]`; anything new in a trait, since the interface
+does not say which methods have a default; and a new line pubdep cannot read.
+
+Three breaks have no line in the interface, so they are not seen:
+
+- a lost automatic or derived implementation (`Send`, `Clone`);
+- a private field added to a struct whose fields were all public and named, which
+  stops whoever wrote `S { a: 1 }`;
+- a change in an exported macro's body, which can also change the public items of
+  a crate that calls it, though that crate reads as `uses` only.
+
+So no class says by itself that nothing broke for users of a Rust crate.
+cargo-semver-checks looks for the first two; run it beside this.
 
 The rules are written and proved in Lean ([proofs/](proofs/README.md)), and
 `src/pubdep/classes.py` is printed from them.

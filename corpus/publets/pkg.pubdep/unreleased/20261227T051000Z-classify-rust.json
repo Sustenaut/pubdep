@@ -1,0 +1,4 @@
+{
+  "category": "added",
+  "change": "`pubdep classify REF` reads Rust workspaces, with no committed record: what each crate was is worked out from the files of the commit it compares with. For a Python package and a Rust workspace alike, it names each rule that moved by its sentence, and says how far it is known: proved, checked in a model, or shown for the cases its scenarios name (`promises` in `--json`). A rule can say what it takes for granted in its description, `Assumes: ...`, which is part of what it promises."
+}

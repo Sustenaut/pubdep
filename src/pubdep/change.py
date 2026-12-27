@@ -1,8 +1,10 @@
 """What changed in each cublet since a commit, and the class of each change.
 
-The old side is the record and the modules git has at the commit; the new side
-is the source tree. classes.py, printed from Lean, says the class; this module
-says what moved:
+The new side is the source tree. The old side of a Python package is the record
+and the modules git has at the commit. A Rust workspace needs no committed
+record: its old side is worked out as its new one is, from the commit's own
+tree, written out beside the build. classes.py, printed from Lean, says the
+class; this module says what moved:
 
 - code: the cublet's own `source`; or only its `implementation`, which counts
   what it uses, a third-party package's version included;
@@ -18,14 +20,17 @@ that is gone breaks whoever used it.
 from __future__ import annotations
 
 import json
+import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from pubbase import ids
 
-from pubdep import python
+from pubdep import promises, python, rust
 from pubdep.classes import SAYS, classify
+from pubdep.promises import Promise
 from pubdep.proofs import LANGUAGES
 
 OPTIONAL = {"variadic-positional", "variadic-keyword"}
@@ -46,6 +51,7 @@ class Change:
     interface: str
     behaviour: str
     lost: list[str] = field(default_factory=list)  # the public names that broke
+    promises: list[Promise] = field(default_factory=list)  # the rules that moved
 
     @property
     def kind(self) -> str:
@@ -61,8 +67,8 @@ class Git:
         self.root = root
         self.caller = Caller("", "pubdep")
 
-    def _run(self, *argv: str) -> str | None:
-        done = self.caller.run("local.tools", "git-local", ["git", *argv], cwd=self.root)
+    def _run(self, *argv: str, env: dict[str, str] | None = None) -> str | None:
+        done = self.caller.run("local.tools", "git-local", ["git", *argv], cwd=self.root, env=env or {})
         return done.text() if done.ok else None
 
     def base(self, ref: str) -> str:
@@ -73,6 +79,15 @@ class Git:
         if not found:
             raise NoBase(f"git has no commit that {ref} and HEAD share: fetch it, with its history")
         return found.strip()
+
+    def write(self, commit: str, to: Path) -> None:
+        """The files of `commit`, from the root down, written under `to`. The
+        index is one of its own, so the repository's is left as it is."""
+        to.mkdir()
+        tree = self._run("rev-parse", "--verify", "--quiet", f"{commit}:./")
+        if not tree or self._run(f"--work-tree={to}", "read-tree", "--reset", "-u", "--no-sparse-checkout", tree.strip(),
+                                 env={"GIT_INDEX_FILE": str(to.with_suffix(".index"))}) is None:
+            raise NoBase(f"git cannot write out {commit[:12]}")
 
     def text(self, commit: str, path: Path) -> str | None:
         """A file at a commit, or None where it has none."""
@@ -157,6 +172,10 @@ def since(root: Path, ref: str) -> list[Change]:
     """Every cublet that changed since HEAD left `ref`, worst class first."""
     git = Git(root)
     commit = git.base(ref)
+    return (_rust if rust.is_workspace(root) else _python)(root, git, commit)
+
+
+def _python(root: Path, git: Git, commit: str) -> list[Change]:
     package = python.read(root)
     before = git.text(commit, package.record_path)
     if before is None:
@@ -164,25 +183,64 @@ def since(root: Path, ref: str) -> list[Change]:
     record = json.loads(before)
     if record.get("format") != python.FORMAT:
         raise NoBase(f"the record in {commit[:12]} is of format {record.get('format')}, not {python.FORMAT}")
-    old, new = record["cublets"], python.computed(package)["cublets"]
+    old = record["cublets"]
+
+    def broken(name: str) -> list[str]:
+        module = package.cublets[name].module
+        # A record that does not fit its own commit's module says nothing of what is new.
+        read = _surface(git.text(commit, module))
+        if read is None or ids.interface_id(read) != old[name]["interface"]:
+            return ["unreadable before"]
+        return lost(read, ids.python_surface(module.read_text(encoding="utf-8")))
+
+    with tempfile.TemporaryDirectory(prefix="pubdep-") as beside:
+        there = Path(beside) / "before"
+        git.write(commit, there)
+        there_was = python.read(there)
+    said = promises.moved((there_was.rules, there_was.proofs), (package.rules, package.proofs))
+    return _changes(old, python.computed(package)["cublets"], broken, said)
+
+
+def _rust(root: Path, git: Git, commit: str) -> list[Change]:
+    cargo = rust.Cargo()
+    now = rust.declared(root, cargo)
+    now.target.mkdir(parents=True, exist_ok=True)
+    # Beside the build: it is as big as one, and a build's directory is ignored.
+    with tempfile.TemporaryDirectory(prefix="pubdep-", dir=now.target) as beside:
+        there = Path(beside) / "before"
+        git.write(commit, there)
+        if not rust.is_workspace(there):
+            raise NoBase(f"{commit[:12]} has no Rust workspace here")
+        before = rust.declared(there, cargo, Path(beside) / "target")
+        # Only a crate whose own code moved can have another surface, and a surface takes a build.
+        moved = [name for name in now.cublets.keys() & before.cublets.keys()
+                 if rust.source(now, name) != rust.source(before, name)]
+        for workspace in (before, now):
+            rust.surfaces(workspace, cargo, moved)
+        old, new = rust.computed(before)["cublets"], rust.computed(now)["cublets"]
+    said = promises.moved((before.rules, before.proofs), (now.rules, now.proofs))
+    return _changes(old, new, lambda name: rust.lost(before.cublets[name].surface or [],
+                                                     now.cublets[name].surface or []), said)
+
+
+def _changes(old: dict[str, Any], new: dict[str, Any], broken: Callable[[str], list[str]],
+             said: dict[str, list[Promise]]) -> list[Change]:
+    """What moved between two records, given the public names a cublet whose
+    interface moved took away, and the rules that moved."""
     out = [Change(name, ["new"], "own", False, "additive", "same" if new[name]["behaviour"] else "absent")
            for name in new.keys() - old.keys()]
     out += [Change(name, ["gone"], "own", False, "broken", _behaviour(old[name]["behaviour"], None))
             for name in old.keys() - new.keys()]
     for name in old.keys() & new.keys():
         was, now = old[name], new[name]
-        interface, broken = "same", []
-        if was["interface"] != now["interface"]:
-            module = package.cublets[name].module
-            # A record that does not fit its own commit's module says nothing of what is new.
-            read = _surface(git.text(commit, module))
-            fits = read is not None and ids.interface_id(read) == was["interface"]
-            broken = lost(read, ids.python_surface(module.read_text(encoding="utf-8"))) if fits else ["unreadable before"]
-            interface = "broken" if broken else "additive"
+        gone = broken(name) if was["interface"] != now["interface"] else []
+        interface = "broken" if gone else "same" if was["interface"] == now["interface"] else "additive"
         contract = was["contract"] != now["contract"] or was["tier"] != now["tier"]
         behaviour = _behaviour(was["behaviour"], now["behaviour"])
-        found = Change(name, _moved(was, now), _code(was, now), contract, interface, behaviour, broken)
+        found = Change(name, _moved(was, now), _code(was, now), contract, interface, behaviour, gone)
         if found.kind != "unchanged":
             out.append(found)
+    for change in out:
+        change.promises = said.get(change.cublet, [])
     order = list(SAYS)
     return sorted(out, key=lambda change: (order.index(change.kind), change.cublet))

@@ -12,9 +12,17 @@ that keeps the rule too, `@rule:CRATE.MODULE.SLUG`; `@rule:CRATE.SLUG` is a
 rule of the crate's root.
 
 A rule's text is part of its cublet's `behaviour`: its name, and the steps and
-examples of its scenarios and of the Backgrounds they run after. Prose, other
-tags, comments and layout are not, nor where the rule stands, so moving a rule
+examples of its scenarios and of the Backgrounds they run after, and what it
+assumes. Other prose, other tags, comments and layout are not, nor where the rule stands, so moving a rule
 to another file changes nothing.
+
+What a rule takes for granted, since the code cannot find it out, stands in its
+description, up to the next empty line:
+
+    Rule: The rates are those the tax office gave
+      Assumes: the tax office answers as it did when its answers were recorded
+
+A scenario shows its rule for one case, and an outline for one an example.
 
 `unproven` holds the declaration against a run: the links pubtest makes of a
 traced suite (`pubtest links`) must show a rule's scenarios running its cublet,
@@ -31,6 +39,7 @@ from typing import Any
 
 TAG = "@rule:"
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+ASSUMES = re.compile(r"^[ \t]*Assumes:(?P<what>(?:.+\n?)*)", re.MULTILINE)
 LINKS = 1  # the format of links.json this reads
 
 
@@ -53,6 +62,8 @@ class Rule:
     name: str
     where: str  # its feature and line
     text: bytes  # what it promises, in one form whatever its layout
+    cases: list[str] = field(default_factory=list)  # what its scenarios show it for
+    assumes: str = ""  # what it takes for granted
 
 
 @dataclass
@@ -87,13 +98,30 @@ def _children(node: dict[str, Any], kind: str) -> list[dict[str, Any]]:
     return [child[kind] for child in node["children"] if kind in child]
 
 
-def _text(rule: dict[str, Any], before: list[Any]) -> bytes:
+def _text(rule: dict[str, Any], before: list[Any], assumes: str) -> bytes:
     """What a rule promises, as canonical JSON."""
     given = before + [_steps(background) for background in _children(rule, "background")]
     shown = [[scenario["name"], _steps(scenario), [_examples(table) for table in scenario["examples"]]]
              for scenario in _children(rule, "scenario")]
-    return json.dumps({"rule": rule["name"], "background": given, "scenarios": shown},
+    said = {"rule": rule["name"], "background": given, "scenarios": shown}
+    if assumes:  # only then, so a rule that assumes nothing has the id it always had
+        said["assumes"] = assumes
+    return json.dumps(said,
                       ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+def _cases(rule: dict[str, Any]) -> list[str]:
+    """What a rule's scenarios show it for, by name, an outline's once for each
+    example. Examples its name does not tell apart are counted."""
+    out = []
+    for scenario in _children(rule, "scenario"):
+        names = [scenario["name"]] if not scenario["examples"] else []
+        for heads, *rows in filter(None, map(_examples, scenario["examples"])):
+            for row in rows:
+                filled = dict(zip(heads, row))
+                names.append(re.sub(r"<([^<>]+)>", lambda gap: filled.get(gap[1], gap[0]), scenario["name"]))
+        out += [name if names.count(name) == 1 else f"{name} ({names.count(name)} examples)" for name in dict.fromkeys(names)]
+    return out
 
 
 def _tags(node: dict[str, Any]) -> list[str]:
@@ -132,16 +160,21 @@ def _rule(found: Rules, rule: dict[str, Any], before: list[Any], where: str, pla
         return
     name = tags[0].removeprefix(TAG)
     place, _, slug = name.rpartition(".")
+    said = ASSUMES.search(rule.get("description") or "")
+    assumes = " ".join(said["what"].split()) if said else ""
     if not SLUG.fullmatch(slug) or not place:
         found.problems.append(f"{where}: {tags[0]} is not {TAG}CUBLET.SLUG, the slug in lower case with hyphens")
     elif place not in places:
         found.problems.append(f"{where}: {tags[0]} names no cublet {place!r}, nor a module of one")
     elif not _children(rule, "scenario"):
         found.problems.append(f"{where}: rule {name} has no scenario")
+    elif said and not assumes:
+        found.problems.append(f"{where}: rule {name} does not say what it assumes")
     elif taken := [other.where for other in found.named if other.id == name]:
         found.problems.append(f"{where}: rule {name} is already at {taken[0]}")
     else:
-        found.named.append(Rule(name, place, places[place].cublet, places[place].module, rule["name"], where, _text(rule, before)))
+        found.named.append(Rule(name, place, places[place].cublet, places[place].module, rule["name"], where,
+                                _text(rule, before, assumes), _cases(rule), assumes))
 
 
 def read(root: Path, directories: list[str], places: dict[str, Place]) -> Rules:

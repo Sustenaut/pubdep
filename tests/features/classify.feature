@@ -247,6 +247,8 @@ Feature: The class of a change
         """
         promise: what it promises moved, and no output is known to have
           tool  (rules gone)
+            gone: It runs  (tool.runs)
+              shown for: Once
         """
 
     Scenario: A proof that went without the code is named as gone
@@ -262,6 +264,8 @@ Feature: The class of a change
         """
         promise: what it promises moved, and no output is known to have
           tool  (behaviour, proof gone)
+            changed: It runs  (tool.runs)
+              shown for: Once
         """
 
     Scenario: So is a model
@@ -277,14 +281,96 @@ Feature: The class of a change
         """
         promise: what it promises moved, and no output is known to have
           tool  (behaviour, model gone)
+            changed: It runs  (tool.runs)
+              shown for: Once
         """
 
     Scenario: Nothing to say
       When I run classify on the copy since "main"
       Then the result is "no cublet changed since main"
 
-    Scenario: A Rust workspace has none yet
-      Given a copy of the fixture "workspace"
+  @rule:promises.moved
+  Rule: A changed rule is named by its sentence, with how far it is known
+
+    Scenario: A new rule holds for the cases its scenarios name
+      Given the copy's "tests/features/more.feature" reads:
+        """
+        Feature: More
+
+          @rule:core.answers
+          Rule: The office's answer is given as it is
+
+            Scenario Outline: The office answers <answer>
+              When it answers <answer>
+
+              Examples:
+                | answer |
+                | yes    |
+                | no     |
+
+            Scenario Outline: Any number
+              When it answers <number>
+
+              Examples:
+                | number |
+                | 1      |
+                | 2      |
+        """
       When I run classify on the copy since "main"
-      Then the result includes "changes are classified for Python packages"
-      And the result includes "exit 1"
+      Then the result is:
+        """
+        promise: what it promises moved, and no output is known to have
+          core  (behaviour)
+            added: The office's answer is given as it is  (core.answers)
+              shown for: The office answers yes; The office answers no; Any number (2 examples)
+        """
+
+    Scenario Outline: A rule that <what> is <known>
+      Given the copy's "<path>" reads:
+        """
+        <comment> @rule:tool.runs <end>
+        <claim> runs = true
+        """
+      When I run classify on the copy since "main" as JSON
+      Then the result's "0.promises.0.moved" is "changed"
+      And the result's "0.promises.0.known" is "<known>"
+      And the result's "0.promises.0.by.0" is "runs"
+      And the result's "0.promises.0.cases.0" is "Once"
+
+      Examples:
+        | what                | known   | path             | comment | end | claim   |
+        | a theorem now names | proved  | proofs/Tool.lean | /--     | -/  | theorem |
+        | a model now names   | checked | models/tool.qnt  | //      |     | val     |
+
+    Scenario: What a rule takes for granted is said, and is a change when it moves
+      Given the copy's "tests/features/tool.feature" reads:
+        """
+        Feature: Tool
+
+          @rule:tool.runs
+          Rule: It runs
+            The office is not ours.
+
+            Assumes: the office answers
+            as it did.
+
+            And this is only prose.
+
+            Scenario: Once
+              When I run it
+              Then it is true
+        """
+      When I run classify on the copy since "main"
+      Then the result is:
+        """
+        promise: what it promises moved, and no output is known to have
+          tool  (behaviour)
+            changed: It runs  (tool.runs)
+              shown for: Once
+              assumes: the office answers as it did.
+        """
+
+    Scenario: A rule that did not move is not named
+      Given "src/sample/tool.py" has "same(1, 1)" replaced by "same(2, 2)" in the copy
+      When I run classify on the copy since "main" as JSON
+      Then the result's "0.promises" is "[]"
