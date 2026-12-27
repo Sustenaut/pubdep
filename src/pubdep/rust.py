@@ -205,18 +205,15 @@ def lost(old: list[str], new: list[str]) -> list[str]:
     is `#[non_exhaustive]` itself, and an item of a trait, which whoever
     implements it may have to write: the surface does not say which have a
     default. A new line that cannot be read counts as one."""
-    kinds = {}  # what the old surface has, by path: enum, struct, union, trait or variant
-    closed = set()
-    for line in old:
-        item = ITEM.match(line)
-        kind = item and (item["words"].split() or ["variant"])[-1]
-        if not item or kind not in ("enum", "struct", "union", "trait", "variant"):
-            continue
-        if kind == "variant" and kinds.get(item["path"].rpartition("::")[0]) != "enum":
-            continue  # a field
-        kinds[item["path"]] = kind
-        if OPEN not in line:
-            closed.add(item["path"])
+    items = [(line, item) for line in old if (item := ITEM.match(line))]
+    # What the old surface has, by path. The enums first: a variant's line says
+    # only that it is under one, and may come before it.
+    kinds = {item["path"]: kind for _, item in items
+             if (kind := (item["words"].split() or [""])[-1]) in ("enum", "struct", "union", "trait")}
+    kinds |= {item["path"]: "variant" for _, item in items
+              if not item["words"] and kinds.get(item["path"].rpartition("::")[0]) == "enum"}
+    closed = {item["path"] for line, item in items if OPEN not in line
+              and kinds.get(item["path"]) == (item["words"].split() or ["variant"])[-1]}  # and not a function of its name
     out = set(old) - set(new)
     for line in set(new) - set(old):
         if not line.startswith(("pub ", "#[")):

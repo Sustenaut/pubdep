@@ -78,6 +78,10 @@ Feature: The class of a change in a Rust workspace
       When I compare the surface "pub fn c::f()" with "pub fn c::f(), pub <c::S>::g()"
       Then the result is "['new: pub <c::S>::g()']"
 
+    Scenario: The order of the lines, which a crate's name decides, changes nothing
+      When I compare the surface "pub c::E::A, pub c::E::A::x: u8, pub enum c::E" with "pub c::E::A, pub c::E::A::x: u8, pub c::E::A::y: u8, pub enum c::E"
+      Then the result is "['new: pub c::E::A::y: u8']"
+
     Scenario Outline: <old> becoming <new> is <class>
       Given the core crate of the copy was committed as "<old>" and is now "<new>"
       When I classify the copy since "main"

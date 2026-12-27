@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "65127c54d6f14ea90a02a49185eac64c6045374f164efe618f73a3cc7e83de5b",
       "contract": null,
-      "implementation": "1a187599c1bd963ccc68aa297aaef190695f982731a7b8a11eb92f95ea0ba53a",
+      "implementation": "5d0d93edb2bc4246e58b5d514dea2b9f86fb6ec5dc4ee59aff686d395f4b1062",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -38,7 +38,7 @@
     "change": {
       "behaviour": "5f2a209c40abef313fb630d6257a0a9189bf10e7dc495bc126dc27faba576635",
       "contract": null,
-      "implementation": "0845876ef1b13537041a1b1506dd5d0b9a706e802bf5486d9cdd30d0a5bdc7ad",
+      "implementation": "6b38638995ce31bccf475d672b0f5f2d29def0a205e736fd2ba969bb2307c65c",
       "interface": "4f506a7a7f06f38a5ab9faba13a3c349c9f9aab54981c7eee102d29794e153f5",
       "rules": [
         "change.base",
@@ -184,9 +184,9 @@
       "uses": []
     },
     "rust": {
-      "behaviour": "d462dd3298fd89b64e15f01be83784abc1f6224a0a5341c828a72a7942b2ef73",
+      "behaviour": "b936897aad15d391458e7ec90fd7c99192709112d3bfc78f126a82d7c13f1db8",
       "contract": null,
-      "implementation": "733a5c889738ebceb440cf37eba62379dddc4d13b2990544a5366898018a5a47",
+      "implementation": "9e33cf128570a64cc29faa8d0e4391c43cc5b83a46646438a6b4c05dbf3a7796",
       "interface": "07f17cf9fe66c84a53817c54a332d2d9f6f5aa12a0c168b0a226caed3b1cf714",
       "rules": [
         "rust.declared",
@@ -199,7 +199,7 @@
         "rust.tiers",
         "rust.uses"
       ],
-      "source": "39e9aa70eb24cfcdf661dba6282bb7217d4a484bc5c601ffabf6021e60d7f04c",
+      "source": "6b5ef9bd9956c8adadf8f03a6c5d90921d7ffa185d11dca65655ee6838a029c5",
       "tests": [],
       "third_party": [
         "pypi:pubint"
