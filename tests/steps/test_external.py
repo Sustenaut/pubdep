@@ -16,7 +16,7 @@ import pytest
 from commands import said
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from pubdep import reads_javascript, reads_python, reads_rust, release
+from pubdep import archives, reads_javascript, reads_python, reads_rust, release
 
 scenarios("external.feature")
 
@@ -197,7 +197,7 @@ def link(made):
 
 @given("an npm archive with a file that unpacks past the limit")
 def bomb(made, monkeypatch):
-    monkeypatch.setattr(release, "BYTES", 1_000_000)
+    monkeypatch.setattr(archives, "BYTES", 1_000_000)
     made["archives"]["last"] = _tar(made["at"] / "a.tgz", [PACKAGE, ("x.txt", b"0" * 1_000_001)], "package")
 
 

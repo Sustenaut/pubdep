@@ -202,6 +202,7 @@ pubdep rules            # each rule with an id, its proofs and models, and what 
 pubdep rules --check    # fail unless a traced run bears the rules out
 pubdep classify REF     # each cublet that changed since REF, and the class of its change
 pubdep external NEW --have OLD   # what a third-party release gained (needs pubdep[external])
+pubdep source NEW --have OLD --out FILE   # where its files come from (needs pubdep[source], and the network)
 ```
 
 The check fails when the record is out of date, a cublet has no tier, uses an
@@ -379,6 +380,44 @@ are tree-sitter's, and only the extra installs them:
 
 ```sh
 pip install 'pubdep[external]'
+```
+
+#### Where its files come from
+
+`pubdep source NEW --have OLD --out FILE` asks, of the same two archives, where each file
+comes from, and `pubdep external NEW --have OLD --source FILE` puts the answers in the
+report. The first uses the network and git and parses no code; the second uses neither.
+
+```
+  source: https://github.com/left/left at 1f0c9ab2e4d1 (tag v1.3.0), named by a tag of this version
+  source: of 2 changed files that can run, 1 are from there and 1 aren't explained
+  source, not as it was: index.js: was in the source, and is unexplained
+  network: lib/more.js (line 1: http; in the source)
+```
+
+The commit is the one Google's OSS Rebuild built the same archive from, the one the
+publisher proved to npm or PyPI, the one the package names (npm's `gitHead`, a crate's
+`.cargo_vcs_info.json`), or a tag of this version, in that order. A file is then:
+
+| Answer | What it means |
+|---|---|
+| rebuilt by OSS Rebuild | someone else built the same archive from that commit, and this file was not set aside |
+| in the source | its bytes are in that commit, at a tag of this version or on the default branch |
+| in the source, as ... | they are, but there it is another file, such as a sample a test reads |
+| only on ... | they are, but the commit is only on another branch or tag |
+| in ANOTHER repository | they are, but not in the repository the version we have came from |
+| rewritten | the settings a registry or a build writes again; what they ask for is held to the source's |
+| unexplained | none of these. Files made by a build are, unless OSS Rebuild made them |
+
+**What counts is a loss.** Most unexplained files are only built, so what makes the report one
+to look at is what the version we have could show and the new one can't: a file that was in the
+source, a commit, or the same repository. A new file that isn't there counts too, when each file
+of the version we have was. An attacker who can push to the project's repository
+can pass all of this: it shows that a release is what the public source says, not that the
+source is good. A publisher's proof is read, and its signature is not checked.
+
+```sh
+pip install 'pubdep[external,source]'
 ```
 
 ## Development

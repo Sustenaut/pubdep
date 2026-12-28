@@ -1,26 +1,16 @@
 """A package's release as its archive holds it: each file that can run, what
 runs by itself, and what it needs.
 
-The archive is read in memory. Nothing in it is run, and nothing of it is
-written to disk. One larger than the limits below, with a link or a path out
-of its own folder, or that an installer could read differently, is refused.
+archives.py unpacks it in memory. Nothing in it is run.
 """
 
 from __future__ import annotations
 
-import bz2
 import configparser
-import gzip
 import hashlib
-import io
 import json
-import lzma
 import posixpath
 import re
-import tarfile
-import tomllib
-import zipfile
-import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from email.parser import BytesHeaderParser
@@ -28,10 +18,8 @@ from pathlib import Path
 from typing import Any
 
 from pubdep import reads_javascript, reads_python, reads_rust
+from pubdep.archives import Refused, as_json, as_toml, table, unpacked
 from pubdep.syntax import UNREAD, Code
-
-FILES = 60_000
-BYTES = 600_000_000  # unpacked, all files together
 
 _JAVASCRIPT = {".js": "javascript", ".mjs": "javascript", ".cjs": "javascript", ".jsx": "javascript",
                ".ts": "typescript", ".mts": "typescript", ".cts": "typescript", ".tsx": "tsx"}
@@ -55,10 +43,6 @@ _AT_START = re.compile(r"(^|/)(site|user)customize(/__init__)?\.[^/]*(py|pyc|so|
 Seen = dict[tuple[str, bytes], Code]
 
 
-class Refused(Exception):
-    """An archive that can't be read safely, or that another reader may take for something else."""
-
-
 @dataclass
 class Release:
     """What one archive holds."""
@@ -77,100 +61,12 @@ def read(path: Path, had: Release | None = None) -> Release:
     """The release an archive holds: a wheel, a Python source archive, an npm
     package or a crate. A file `had` holds as well is not read again."""
     seen = had.seen if had else {}
-    try:
-        if path.suffix in (".whl", ".zip"):
-            return _wheel(_zip(path.read_bytes()), seen)
-        files = _tar(_unpacked(path.read_bytes()), npm=path.suffix == ".tgz")
-    except (zipfile.BadZipFile, tarfile.TarError, zlib.error, lzma.LZMAError, EOFError, OSError, RuntimeError,
-            NotImplementedError) as failed:
-        raise Refused(f"{path.name} can't be unpacked: {failed}") from failed
+    files = unpacked(path)
+    if path.suffix in (".whl", ".zip"):
+        return _wheel(files, seen)
     if path.suffix == ".crate":
         return _crate(files, seen)
     return _npm(files, seen) if path.suffix == ".tgz" else _source(files, seen)
-
-
-# Unpacking
-
-
-def _named(name: str, seen: dict[str, bytes]) -> str:
-    parts = name.split("/")
-    if name.startswith("/") or "\\" in name or "\0" in name or ".." in parts:
-        raise Refused(f"it names a file outside its own folder: {name!r}")
-    if name.endswith("/"):
-        raise Refused(f"it holds a file named like a folder: {name!r}")
-    name = posixpath.normpath(name)
-    if len(seen) >= FILES:
-        raise Refused(f"it holds more than {FILES} files")
-    return name
-
-
-def _keep(found: dict[str, bytes], name: str, data: bytes) -> None:
-    if found.setdefault(name, data) != data:  # which of them is installed depends on the installer
-        raise Refused(f"it holds {name!r} twice, and they differ")
-
-
-def _zip(data: bytes) -> dict[str, bytes]:
-    found: dict[str, bytes] = {}
-    left = BYTES
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        for one in archive.infolist():
-            if one.is_dir() and not one.file_size:
-                continue
-            name = _named(one.filename, found)
-            with archive.open(one) as file:
-                content = _within(file.read(left + 1), left)
-            _keep(found, name, content)
-            left -= len(content)
-    return found
-
-
-def _unpacked(data: bytes) -> bytes:
-    """The tar in a packed one, whole: its installer reads all of it."""
-    opened: Any = io.BytesIO(data)
-    for start, opener in ((b"\x1f\x8b", gzip.open), (b"BZh", bz2.open), (b"\xfd7zXZ", lzma.open)):
-        if data.startswith(start):
-            opened = opener(opened)
-    most = BYTES + FILES * 2048  # and a header or two for each file
-    with opened:
-        return _within(opened.read(most + 1), most)
-
-
-def _tar(data: bytes, npm: bool = False) -> dict[str, bytes]:
-    """The files under the one folder a source archive, npm package or crate has
-    at its top. npm drops the first folder of each file, whatever it is called;
-    the others only take the archive apart so when all of it is in one folder."""
-    found: dict[str, bytes] = {}
-    left = BYTES
-    tops: set[str] = set()
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
-        for one in archive:
-            header = data[one.offset_data - 512:one.offset_data]
-            if header[257:265] != b"ustar\x0000" and header[345:500].strip(b"\0"):
-                raise Refused(f"it has a header that its installer may read differently, for {one.name!r}")
-            if one.isdir() and not one.size:
-                continue
-            top, _, rest = (one.name if npm else one.name.removeprefix("./")).partition("/")
-            tops.add(top)
-            if not npm and (not rest or len(tops) > 1):
-                raise Refused(f"it isn't one folder: {one.name!r} is beside it")
-            if not rest:
-                continue
-            name = _named(rest, found)
-            if not one.isfile():
-                raise Refused(f"it holds a link or a folder with content, {name!r}")
-            file = archive.extractfile(one)
-            content = _within(file.read(left + 1) if file else b"", left)
-            _keep(found, name, content)
-            left -= len(content)
-        if data[archive.offset:].strip(b"\0"):  # another reader may go on where this one stops
-            raise Refused("it goes on after its end")
-    return found
-
-
-def _within(data: bytes, left: int) -> bytes:
-    if len(data) > left:
-        raise Refused(f"it unpacks to more than {BYTES // 1_000_000} MB")
-    return data
 
 
 # One file
@@ -242,7 +138,7 @@ def _id(*texts: str) -> str:
 
 
 def _npm(files: dict[str, bytes], seen: Seen) -> Release:
-    said = _json(files.get("package.json"))
+    said = as_json(files.get("package.json"))
     codes = _codes(files, seen)
     inside = {posixpath.dirname(name): _inside(name, data, codes) for name, data in files.items()
               if posixpath.basename(name) == "package.json" and name != "package.json"}
@@ -253,14 +149,14 @@ def _npm(files: dict[str, bytes], seen: Seen) -> Release:
         if re.search(r"(^|/)node_modules/(@[^/]+/)?[^/]+$", folder):
             _at_install(found, files, own, f"{folder}/")
     for kind in ("optionalDependencies", "dependencies"):
-        found.needs |= {name: str(version) for name, version in _table(said, kind).items()}
+        found.needs |= {name: str(version) for name, version in table(said, kind).items()}
     return found
 
 
 def _inside(name: str, data: bytes, codes: dict[str, Code]) -> dict[str, Any]:
     """What a folder's own package.json says. One that can't be read is unread, as test folders hold broken ones."""
     try:
-        return _json(data, name)
+        return as_json(data, name)
     except Refused:
         codes[name] = Code("json", "")
         codes[name].not_whole(data, "it can't be read")
@@ -271,7 +167,7 @@ def _at_install(found: Release, files: dict[str, bytes], said: dict[str, Any], f
     """What npm runs when it installs the package in a folder. Its id is of all
     that script can reach by name: the other scripts, the files they name, and
     what a build is told to do."""
-    scripts = {name: str(text) for name, text in _table(said, "scripts").items()}
+    scripts = {name: str(text) for name, text in table(said, "scripts").items()}
     if f"{folder}binding.gyp" in files:
         scripts.setdefault("install", "node-gyp rebuild")
     texts = [text for _, text in sorted(scripts.items())]
@@ -287,21 +183,6 @@ def _at_install(found: Release, files: dict[str, bytes], said: dict[str, Any], f
 
 def _file_id(name: str, files: dict[str, bytes], codes: dict[str, Code]) -> str:
     return codes[name].id if name in codes else hashlib.sha256(files[name]).hexdigest()
-
-
-def _json(data: bytes | None, name: str = "package.json") -> dict[str, Any]:
-    try:
-        said = json.loads(data or b"")
-    except (ValueError, RecursionError) as failed:
-        raise Refused(f"its {name} can't be read: {failed}") from failed
-    if not isinstance(said, dict):
-        raise Refused(f"its {name} is not an object")
-    return said
-
-
-def _table(said: dict[str, Any], key: str) -> dict[str, Any]:
-    found = said.get(key)
-    return dict(found) if isinstance(found, dict) else {}
 
 
 def _loaded(files: dict[str, bytes], codes: dict[str, Code], packages: dict[str, dict[str, Any]]) -> None:
@@ -422,7 +303,7 @@ def _source(files: dict[str, bytes], seen: Seen) -> Release:
         found.runs["setup.py"] = ("runs when it is built", codes["setup.py"].id)
     for name, data in files.items():
         _at_start(found, name, data)
-    system = _toml(files.get("pyproject.toml", b"")).get("build-system")
+    system = as_toml(files.get("pyproject.toml", b"")).get("build-system")
     if isinstance(system, dict):
         text = json.dumps(system, sort_keys=True)
         found.runs["build-system"] = (text, _id(text))
@@ -443,17 +324,17 @@ def _python(metadata: bytes, codes: dict[str, Code], seen: Seen) -> Release:
 
 
 def _crate(files: dict[str, bytes], seen: Seen) -> Release:
-    said = _toml(files.get("Cargo.toml", b""))
-    package = _table(said, "package")
+    said = as_toml(files.get("Cargo.toml", b""))
+    package = table(said, "package")
     needs = [(str(name), need if isinstance(need, dict) else {"version": need}, kind)
-             for table in [said, *_table(said, "target").values()] if isinstance(table, dict)
-             for kind in ("dependencies", "build-dependencies", "dev-dependencies") for name, need in _table(table, kind).items()]
+             for part in [said, *table(said, "target").values()] if isinstance(part, dict)
+             for kind in ("dependencies", "build-dependencies", "dev-dependencies") for name, need in table(part, kind).items()]
     renamed = {name.replace("-", "_"): str(need["package"]).replace("-", "_") for name, need, _ in needs if "package" in need}
     codes = _codes(files, seen, {name: own for name, own in renamed.items() if name != own})
     found = Release("crates", str(package.get("name", "")), str(package.get("version", "")), codes, seen=seen)
     script = package.get("build", "build.rs" if "build.rs" in files else False)
     scripts = [posixpath.normpath(str(one)) for one in (script if isinstance(script, list) else [script] if script else [])]
-    library = _table(said, "lib")
+    library = table(said, "lib")
     for name in [*scripts, posixpath.normpath(str(library.get("path", "src/lib.rs")))]:
         if name in files and not name.endswith(".rs"):  # Rust all the same
             one = _read_code(name, files[name], "rust", renamed)
@@ -465,10 +346,3 @@ def _crate(files: dict[str, bytes], seen: Seen) -> Release:
     found.needs = {str(need.get("package", name)): str(need.get("version", ""))
                    for name, need, kind in needs if kind != "dev-dependencies"}
     return found
-
-
-def _toml(data: bytes) -> dict[str, Any]:
-    try:
-        return tomllib.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError, RecursionError) as failed:
-        raise Refused(f"its settings can't be read: {failed}") from failed
