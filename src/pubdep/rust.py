@@ -42,7 +42,7 @@ from typing import Any
 
 from pubbase import ids
 
-from pubdep import proofs, rules
+from pubdep import proofs, rules, rust_text
 from pubdep.python import FORMAT, TIERS, Cycle, dump
 
 ECOSYSTEM = "crates"
@@ -277,13 +277,12 @@ def tests(crate: Crate, root: Path) -> list[str]:
 
 
 def _source_files(crate: Crate, root: Path) -> dict[str, bytes]:
-    """The crate's code (src/**/*.rs and build.rs) and its [dependencies]
-    table without version keys: a version move is a uses or third-party
-    change, never a source change. The manifest's own version is left out."""
-    files = {_rel(root, path): path.read_bytes() for path in sorted(crate.directory.glob("src/**/*.rs"))}
-    build = crate.directory / "build.rs"
-    if build.is_file():
-        files[_rel(root, build)] = build.read_bytes()
+    """The crate's code (src/**/*.rs and build.rs), comments and layout aside
+    (rust_text.py), and its [dependencies] table without version keys: a version
+    move is a uses or third-party change, never a source change. The manifest's
+    own version is left out."""
+    paths = [*sorted(crate.directory.glob("src/**/*.rs")), crate.directory / "build.rs"]
+    files = rust_text.said({_rel(root, path): path.read_bytes() for path in paths if path.is_file()})
     manifest = tomllib.loads((crate.directory / "Cargo.toml").read_text(encoding="utf-8"))
     files[f"{_rel(root, crate.directory / 'Cargo.toml')}#dependencies"] = \
         json.dumps(_unversioned(manifest.get("dependencies", {})), sort_keys=True, separators=(",", ":")).encode()

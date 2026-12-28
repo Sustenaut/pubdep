@@ -101,8 +101,16 @@ The proofs are the `.lean` files under `proofs`, or the directories
 
 pubdep reads what a theorem claims. Whether it holds is Lean's to say, and
 whether it says what the rule says is for a person to read. A proof is part of
-what the cublet promises, as a scenario is: one that goes or is renamed changes the
-cublet's `behaviour`, and one that moves to another file does not.
+what the cublet promises, as a scenario is: one that goes, is renamed or states
+something else changes the cublet's `behaviour`. One that moves to another file,
+or is proved another way, does not. What a theorem states is its text from the
+name to the `:=` before the proof, comments and spacing aside. Two things change
+what is stated and leave `behaviour` as it was, so look for them in a review:
+
+- **A definition the statement uses**, which pubdep does not follow. All that
+  `val neverBroken = not(broken)` says is in `broken`, and an edit there is not seen.
+- **A Lean `variable` or `include` above the theorem**, which adds a hypothesis
+  that is not in its text.
 
 A property of a [Quint](https://quint-lang.org) model says which rule it checks
 in the same way, in the comment lines right above its `val` or `temporal`:
@@ -117,6 +125,9 @@ The models are the `.qnt` files under `models`, or the directories
 `[tool.pubdep] models` lists. A model checks the design, not the code, so the
 record keeps the two apart. Whether the property holds is for the suite that
 searches the model to say; pubdep does not run Quint.
+
+What a property states is its whole body. Indent a definition inside it further
+than the property: one that is not is read as the next definition.
 
 ### A Rust workspace
 
@@ -158,7 +169,15 @@ nothing; a registry crate is third-party (`crates:NAME`, at its locked
 version).
 
 A crate's source is its `src/**/*.rs`, `build.rs`, and its `[dependencies]`
-and `[target.*.dependencies]` tables without version keys. Its interface is
+and `[target.*.dependencies]` tables without version keys. Comments and layout
+are left out, and so is documentation (`///`, `//!`), except where a macro can
+make something of them, as clap prints documentation for `--help`. These count as
+they are written: a file with a derive or an attribute that `rust_text.py` doesn't
+list, what a macro is given that isn't one of the standard library's, and a file
+that the crate takes in with `include_str!`. Two things go unseen: a comment
+that moves the line numbers which `line!()` and a panic report, and another
+crate's macro that gets a standard name by a glob import or `#[macro_use]`.
+A crate's interface is
 the sorted lines cargo-public-api renders from rustdoc's JSON (a binary's is
 empty). The workspace's own toolchain writes that JSON, `cargo doc --no-deps
 --lib --all-features` with `RUSTC_BOOTSTRAP=1` and `RUSTDOCFLAGS="-Zunstable-options
@@ -248,6 +267,26 @@ Rule: A rate the tax office gives is used as it is
 
 It is part of what the rule promises, on a proved rule too.
 
+A theorem or a property that is still there and states something else than before
+is named under its rule, `states something else than it did: food_is_low`, and in
+`--json` as `restated`. Whether it now says less is for a person to read.
+
+With `--links`, a rule also names the answers that its scenarios ran on, as
+`pubtest links` kept them in coverage/links.json: those recorded of a server,
+those written by hand, and the faults the suite put on a call.
+
+```
+      shown for: The office gives a rate; The office does not answer
+      answered from: The office gives a rate (rates/the-office-gives-a-rate.json, recorded 2026-12-02)
+      with faults: The office does not answer (no-answer on tax-office)
+```
+
+So the rule is shown for these answers, and for no other that the office may
+give. A scenario that is on neither line may have run on a fake service, which
+the links do not name: don't read it as one that depends on nobody's answer.
+Links made before a moved rule's feature, or the test module that runs it, was
+edited are refused.
+
 It reports and decides nothing. The last two classes say that no promise was
 edited, so they mean the outputs are the same only with a passing suite, and
 only as far as the cublet's rules go. An interface is read strictly: a changed
@@ -258,7 +297,8 @@ outputs did, nothing says. That and `unknown` always need a person to look.
 
 `--json` gives each class with the `code`, `contract`, `interface` and
 `behaviour` it was made from, so an interface that gained still shows under an
-`unknown`, and the rules as `promises`.
+`unknown`, and the rules as `promises`. With `--links` each has
+`answers`, its scenarios with their `replays` and `faults` as in links.json; without, null.
 
 A Python package is compared with the record committed at that commit. A Rust
 workspace needs none: its files at that commit are written out under the target

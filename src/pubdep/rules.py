@@ -43,6 +43,10 @@ ASSUMES = re.compile(r"^[ \t]*Assumes:(?P<what>(?:.+\n?)*)", re.MULTILINE)
 LINKS = 1  # the format of links.json this reads
 
 
+class NoLinks(ValueError):
+    """No links that fit the tree."""
+
+
 @dataclass
 class Place:
     """What an id may name before its slug."""
@@ -187,19 +191,33 @@ def read(root: Path, directories: list[str], places: dict[str, Place]) -> Rules:
     return found
 
 
+def links(root: Path) -> dict[str, Any]:
+    """What pubtest says of the last traced run."""
+    path = root / "coverage" / "links.json"
+    if not path.is_file():
+        raise NoLinks("there is no coverage/links.json: trace the suite and run `pubtest links`")
+    read: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    if read.get("format") != LINKS:
+        raise NoLinks(f"the links are of format {read.get('format')}, not {LINKS}")
+    return read
+
+
+def shows(test: dict[str, Any], rule: str) -> bool:
+    """Whether a test in the links is a scenario of the rule."""
+    return f"{TAG}{rule}"[1:] in test.get("tags", [])
+
+
 def unproven(rules: Rules, root: Path) -> list[str]:
     """What a traced run doesn't bear out: a rule none of whose tests ran, or
     whose tests ran none of the functions of the cublet or module it names. One line each."""
-    path = root / "coverage" / "links.json"
-    if not path.is_file():
-        return ["there is no coverage/links.json: trace the suite and run `pubtest links`"]
-    links = json.loads(path.read_text(encoding="utf-8"))
-    if links.get("format") != LINKS:
-        return [f"the links are of format {links.get('format')}, not {LINKS}"]
+    try:
+        ran_by = links(root)
+    except NoLinks as none:
+        return [str(none)]
     out = []
     for rule in rules.named:
-        tests = {at for at, test in enumerate(links["tests"]) if f"{TAG}{rule.id}"[1:] in test.get("tags", [])}
-        functions = links["modules"].get(rule.module, {}).get("functions", {})
+        tests = {at for at, test in enumerate(ran_by["tests"]) if shows(test, rule.id)}
+        functions = ran_by["modules"].get(rule.module, {}).get("functions", {})
         ran = {test for function in functions.values() for test in function["tests"]}
         if not tests:
             out.append(f"{rule.where}: no test of rule {rule.id} is in the links: make them again")
