@@ -4,7 +4,7 @@
 pubtestrules==0.8.15
 # pubdep's own dependencies: its tests run the source tree, installed without them.
 pubbase>=0.3,<0.4
-pubint>=0.27.11
+pubint>=0.29.2
 gherkin-official>=29
 # And its extra's, `external`.
 tree-sitter>=0.25
