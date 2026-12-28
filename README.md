@@ -269,7 +269,10 @@ It is part of what the rule promises, on a proved rule too.
 
 A theorem or a property that is still there and states something else than before
 is named under its rule, `states something else than it did: food_is_low`, and in
-`--json` as `restated`. Whether it now says less is for a person to read.
+`--json` as `restated`. Whether it now says less is for a person to read. One that
+is gone, or names the rule no more, is named too: `no longer proved or checked by:
+food_is_low`, and in `--json` as `dropped`. A theorem that got another name is both
+dropped and, under its new one, what proves the rule.
 
 With `--links`, a rule also names the answers that its scenarios ran on, as
 `pubtest links` kept them in coverage/links.json: those recorded of a server,

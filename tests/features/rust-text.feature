@@ -83,10 +83,33 @@ Feature: What a Rust file says
         | what                                      | before                               | counted     | says           |
         | a known macro                             | println!                             | not counted | the same       |
         | a known macro called by its path          | std::println!                        | not counted | the same       |
+        | a known macro that a field is made with   | S { a: vec!                          | not counted | the same       |
         | a macro that nobody listed                | quote!                               | counted     | something else |
         | another crate's macro by a known name     | defmt::println!                      | counted     | something else |
         | one that was imported by a known name     | use defmt::println;⏎println!         | counted     | something else |
         | one that the file itself wrote            | macro_rules! vec { () => {} }⏎vec!   | counted     | something else |
+
+    Scenario Outline: The layout inside a known macro, where another file of the crate <does>
+      When I compare the Rust file some.rs `println!(a b)` with `println!(a⏎b)` beside `<beside>`
+      Then they say <says>
+
+      Examples:
+        | does                             | beside                                  | says           |
+        | writes a macro of that name      | macro_rules! println { () => {} } mod some; | something else |
+        | writes one, with a raw name      | macro_rules! r#println { () => {} }     | something else |
+        | writes a macro of another name   | macro_rules! other { () => {} } mod some; | the same     |
+
+    Scenario Outline: However <what> is laid out, it is seen
+      When I compare the Rust file `<one>` with `<other>`
+      Then they say something else
+
+      Examples:
+        | what                     | one                                              | other                                            |
+        | a call by a path         | defmt :: println ! (a b)                         | defmt :: println ! (a⏎b)                         |
+        | an attribute             | # [ tool ]⏎/// One.⏎struct S;                    | # [ tool ]⏎/// Two.⏎struct S;                    |
+        | a derive                 | #[ derive ( clap :: Parser ) ]⏎/// One.⏎struct S; | #[ derive ( clap :: Parser ) ]⏎/// Two.⏎struct S; |
+        | an import from the root  | use ::defmt::println;⏎println!(a b)              | use ::defmt::println;⏎println!(a⏎b)              |
+        | an import without a root | use {defmt::println};⏎println!(a b)              | use {defmt::println};⏎println!(a⏎b)              |
 
     Scenario: A comment that moves nothing inside such a macro counts as well
       When I compare the Rust file `quote!(a /* one */ b)` with `quote!(a /* two */ b)`

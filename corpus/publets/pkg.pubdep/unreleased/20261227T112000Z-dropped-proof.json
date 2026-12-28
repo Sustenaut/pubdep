@@ -1,0 +1,4 @@
+{
+  "category": "added",
+  "change": "`pubdep classify` names the theorem or the model's property that a changed rule lost: `no longer proved or checked by`, `dropped` in `--json`"
+}
