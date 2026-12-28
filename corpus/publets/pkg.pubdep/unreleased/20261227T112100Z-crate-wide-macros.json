@@ -1,4 +1,0 @@
-{
-  "category": "fixed",
-  "change": "A macro that a crate writes itself under a standard name, such as `write!`, is known in every file of the crate and not only in its own: what it is given there counts as it is written, so an edit that it may read is a change"
-}

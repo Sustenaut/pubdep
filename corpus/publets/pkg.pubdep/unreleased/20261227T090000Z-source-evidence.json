@@ -1,4 +1,0 @@
-{
-  "category": "added",
-  "change": "`pubdep source NEW --have OLD --out FILE` finds where each file of a third-party release comes from (rebuilt by OSS Rebuild, in the project's public source, or unexplained), and `pubdep external --source FILE` puts it in the report, with what the version we have could show and the new one can't. It needs the extra `pubdep[source]`"
-}
