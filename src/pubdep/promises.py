@@ -44,6 +44,7 @@ class Promise:
     cases: list[str]  # what its scenarios show it for
     assumes: str  # what it takes for granted, or nothing
     restated: list[str] = field(default_factory=list)  # those of its theorems or properties that state something else
+    dropped: list[str] = field(default_factory=list)  # those that named it, and are gone or name it no more
     # Its scenarios that ran on a recorded answer or a fault, as the links have them;
     # None when the links were not asked.
     answers: list[dict[str, Any]] | None = None
@@ -65,16 +66,18 @@ def moved(before: tuple[Rules, list[Proof]], now: tuple[Rules, list[Proof]]) -> 
         rule = new.get(name) or old[name]
         proofs = now[1] if name in new else before[1]
         restated: list[str] = []
+        dropped: list[str] = []
         if name in old and name in new:
             was, is_now = _stated(name, before[1]), _stated(name, proofs)
             if old[name].text == rule.text and was == is_now:
                 continue
             how = "changed"
             restated = sorted({one for kind, one in was.keys() & is_now.keys() if was[kind, one] != is_now[kind, one]})
+            dropped = sorted({one for _, one in was.keys() - is_now.keys()})
         else:
             how = "added" if name in new else "gone"
         out.setdefault(rule.cublet, []).append(
-            Promise(name, rule.name, how, *known(rule, proofs), rule.cases, rule.assumes, restated))
+            Promise(name, rule.name, how, *known(rule, proofs), rule.cases, rule.assumes, restated, dropped))
     return out
 
 

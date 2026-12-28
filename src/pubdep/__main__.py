@@ -157,6 +157,8 @@ def _classify(root: Path, ref: str, as_json: bool, linked: bool) -> int:
                     print(f"      {_known(promise)}")
                     if promise.restated:
                         print(f"      states something else than it did: {', '.join(promise.restated)}")
+                    if promise.dropped:
+                        print(f"      no longer proved or checked by: {', '.join(promise.dropped)}")
                     for line in _answers(promise):
                         print(f"      {line}")
                     if promise.assumes:
