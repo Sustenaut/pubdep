@@ -44,13 +44,14 @@ Feature: What stands behind a proof
         def Stone := Nat
         instance odd : LT Stone := ⟨fun _ _ => 3 = 3⟩
         axiom granted : 4 = 4
+        @[simp]def six : Nat := (6)def seven : Nat := 7
         infix:50 " ⊕ " => join
         infix:50 " ⊗ " => meld
         theorem helper : unused = 7 := rfl
 
         omit spare in
         /-- @rule:tool.cuts -/
-        theorem it_cuts (w : Wood) (h : @LT.lt _ odd a a) : cut w = 2 ⊕ three + four + five := by
+        theorem it_cuts (w : Wood) (h : @LT.lt _ odd a a) : cut w = 2 ⊕ three + four + five + six + seven := by
           exact helper ▸ sorry
         variable (later : Nat)
         end Tool
@@ -95,6 +96,8 @@ Feature: What stands behind a proof
         | An instance it names                     | Tool  | 3 = 3                  | True                      | behaviour |
         | An axiom, which its proof may rest on    | Tool  | 4 = 4                  | False                     | behaviour |
         | A definition after another on its line   | Tool  | three : Nat := 3       | three : Nat := 4          | behaviour |
+        | A definition right after an attribute    | Tool  | (6)                    | (8)                       | behaviour |
+        | A definition right after a bracket       | Tool  | seven : Nat := 7       | seven : Nat := 9          | behaviour |
         | An alias                                 | Kinds | := fourth              | := fifth                  | behaviour |
         | A definition Lean doesn't unfold         | Kinds | Nat := 5               | Nat := 6                  | behaviour |
         | A variable above a definition behind it  | Kinds | 5 = 5                  | True                      | behaviour |
@@ -170,6 +173,7 @@ Feature: What stands behind a proof
         | One that sets it with assign               | deep, 11            | deep, 0                  | behaviour |
         | One that sets it with its own assign       | assign(12)          | assign(0)                | behaviour |
         | A second definition on one line            | val unused = MOST + 1 | val unused = 1 val Oak = 2 | behaviour |
+        | A second definition right after a bracket  | val unused = MOST + 1 | val unused = (1)val Oak = 2 | behaviour |
         | Where that variable starts                 | bad' = false        | bad' = true              | behaviour |
         | A definition the action names              | n > MOST            | n >= MOST                | behaviour |
         | A name given inside the action             | val n = 3           | val n = 1                | behaviour |

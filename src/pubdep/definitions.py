@@ -60,12 +60,14 @@ _QUINT_NAMED = r"val|def|action|temporal|run|var|const|type"
 
 # By kind of proof (proofs.LANGUAGES): where a definition starts. Its first word is
 # the language's own, so it is one wherever it stands, also after another on its line.
+# White space needn't stand before it: `@[simp]def` and `(1)def` start one too.
+_BEFORE = r"(?<![^\s\])}⟩»;\"])"
 STARTS = {
     "proofs": re.compile(
-        rf"(?<!\S)(?:(?P<named>{_LEAN_NAMED})\s+(?P<name>«[^»\n]*»|⟨[^⟩]*⟩|[^\s:({{\[⦃]+)|(?P<symbol>{_LEAN_SYMBOL})\b"
+        rf"{_BEFORE}(?:(?P<named>{_LEAN_NAMED})\s+(?P<name>«[^»\n]*»|⟨[^⟩]*⟩|[^\s:({{\[⦃]+)|(?P<symbol>{_LEAN_SYMBOL})\b"
         r"|(?P<implied>(?:deriving\s+)?instance)\b(?!\s*[\],])|(?P<above>variable|include|omit)\b)"),
     "models": re.compile(
-        rf"(?<![^\s{{}}])(?:(?P<named>{_QUINT_NAMED})\s+(?P<name>\w+)|(?P<implied>assume|import)\b"
+        rf"(?:{_BEFORE}|(?<={{))(?:(?P<named>{_QUINT_NAMED})\s+(?P<name>\w+)|(?P<implied>assume|import)\b"
         r"|(?P<symbol>(?!))|(?P<above>(?!)))"),
 }
 # What may end one: any command at the head of a line.
