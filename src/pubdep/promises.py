@@ -81,12 +81,13 @@ def moved(before: tuple[Rules, list[Proof]], now: tuple[Rules, list[Proof]]) -> 
     return out
 
 
-def _stated(rule: str, proofs: list[Proof]) -> dict[tuple[str, str], list[str]]:
-    """What the proofs and models of a rule state, by their kind and name: two may share one."""
-    out: dict[tuple[str, str], list[str]] = {}
-    for proof in sorted(proofs, key=lambda proof: proof.states):
+def _stated(rule: str, proofs: list[Proof]) -> dict[tuple[str, str], list[list[str]]]:
+    """What the proofs and models of a rule state, with the definitions behind
+    it, by their kind and name: two may share one."""
+    out: dict[tuple[str, str], list[list[str]]] = {}
+    for proof in sorted(proofs, key=lambda proof: [proof.states, *proof.behind]):
         if proof.rule == rule:
-            out.setdefault((proof.kind, proof.name), []).append(proof.states)
+            out.setdefault((proof.kind, proof.name), []).append([proof.states, *proof.behind])
     return out
 
 
