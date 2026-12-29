@@ -29,6 +29,7 @@ Feature: What stands behind a proof
         /-- How many. -/
         def two : Nat := one + one
         def unused : Nat := 7
+        section def three : Nat := 3
         @[simp] def cut (w : Wood) : Nat :=
           match w with
           | .oak => two
@@ -37,12 +38,20 @@ Feature: What stands behind a proof
           add a _ := a
         instance : Add Metal where
           add a _ := a
+        instance (priority := low) (n : Nat := 3) : LE Wood := ⟨fun _ _ => 1 = 1⟩
+        instance (priority := low) (n : Nat := 3) : LE Metal := ⟨fun _ _ => 2 = 2⟩
+        instance : HAdd Nat String Nat := ⟨fun a _ => a⟩
+        def Stone := Nat
+        instance odd : LT Stone := ⟨fun _ _ => 3 = 3⟩
+        axiom granted : 4 = 4
+        @[simp]def six : Nat := (6)def seven : Nat := 7
         infix:50 " ⊕ " => join
         infix:50 " ⊗ " => meld
         theorem helper : unused = 7 := rfl
 
+        omit spare in
         /-- @rule:tool.cuts -/
-        theorem it_cuts (w : Wood) : cut w = 2 ⊕ 0 := by
+        theorem it_cuts (w : Wood) (h : @LT.lt _ odd a a) : cut w = 2 ⊕ three + four + five + six + seven := by
           exact helper ▸ sorry
         variable (later : Nat)
         end Tool
@@ -60,6 +69,10 @@ Feature: What stands behind a proof
         open Nat in
         private def join (a b : Nat) := a + b
         def meld (a b : Nat) := a * b
+        variable (strict : 5 = 5)
+        alias four := fourth
+        irreducible_def five : Nat := 5
+        variable (loose : 6 = 6)
         """
       And the copy's record is written
 
@@ -78,6 +91,17 @@ Feature: What stands behind a proof
         | What a symbol it uses stands for         | Tool  | => join                | => meld                   | behaviour |
         | A definition only that symbol names      | Kinds | := a + b               | := b                      | behaviour |
         | A variable above it                      | Tool  | (spare : Nat)          | (spare : False)           | behaviour |
+        | An instance with a priority              | Tool  | 1 = 1                  | True                      | behaviour |
+        | An instance of none of the package's own | Tool  | fun a _ => a           | fun _ _ => 0              | behaviour |
+        | An instance it names                     | Tool  | 3 = 3                  | True                      | behaviour |
+        | An axiom, which its proof may rest on    | Tool  | 4 = 4                  | False                     | behaviour |
+        | A definition after another on its line   | Tool  | three : Nat := 3       | three : Nat := 4          | behaviour |
+        | A definition right after an attribute    | Tool  | (6)                    | (8)                       | behaviour |
+        | A definition right after a bracket       | Tool  | seven : Nat := 7       | seven : Nat := 9          | behaviour |
+        | An alias                                 | Kinds | := fourth              | := fifth                  | behaviour |
+        | A definition Lean doesn't unfold         | Kinds | Nat := 5               | Nat := 6                  | behaviour |
+        | A variable above a definition behind it  | Kinds | 5 = 5                  | True                      | behaviour |
+        | A variable it is told to leave out       | Tool  | omit spare in          |                           | behaviour |
         | A second definition of a name it uses    | Tool  | end Tool               | def Other.two := 3\nend Tool | behaviour |
 
       Examples: Not behind it
@@ -85,6 +109,8 @@ Feature: What stands behind a proof
         | A definition nothing here names          | Tool  | unused : Nat := 7      | unused : Nat := 8         | same      |
         | A type nothing here names                | Kinds | \| iron                | \| iron \| tin            | same      |
         | An instance of such a type               | Tool  | Metal where\n  add a _ := a | Metal where\n  add _ a := a | same |
+        | One of such a type, with a priority      | Tool  | 2 = 2                  | True                      | same      |
+        | A variable below each definition behind it | Kinds | 6 = 6                | True                      | same      |
         | A symbol it doesn't use                  | Tool  | => meld                | => join                   | same      |
         | A definition only its proof names        | Tool  | helper : unused = 7    | helper : 7 = unused       | same      |
         | A variable below it                      | Tool  | (later : Nat)          | (later : False)           | same      |
@@ -115,6 +141,8 @@ Feature: What stands behind a proof
           type Metal = Iron | Tin
           var bad: bool
           var other: int
+          var deep: int
+          var far: int
           pure def over(n) = n > MOST
           action init = all { bad' = false, other' = 0 }
           action cut = {
@@ -122,11 +150,13 @@ Feature: What stands behind a proof
             all { bad' = over(n), other' = other }
           }
           action rest = all { other' = 1 }
+          action dig = assign(deep, 11)
+          action go = far.assign(12)
           action step = any { cut, rest }
           val n = 5
           val unused = MOST + 1
           // @rule:tool.cuts
-          val neverBad = not(bad) and Oak != Fir
+          val neverBad = not(bad) and Oak != Fir and deep + far > 0
         }
         module small { import tool(MOST = 3, SPARE = 1).* }
         """
@@ -140,6 +170,10 @@ Feature: What stands behind a proof
       Examples: It rests on it
         | what                                       | old                 | new                      | moved     |
         | The action that sets a variable it names   | bad' = over(n)      | bad' = false             | behaviour |
+        | One that sets it with assign               | deep, 11            | deep, 0                  | behaviour |
+        | One that sets it with its own assign       | assign(12)          | assign(0)                | behaviour |
+        | A second definition on one line            | val unused = MOST + 1 | val unused = 1 val Oak = 2 | behaviour |
+        | A second definition right after a bracket  | val unused = MOST + 1 | val unused = (1)val Oak = 2 | behaviour |
         | Where that variable starts                 | bad' = false        | bad' = true              | behaviour |
         | A definition the action names              | n > MOST            | n >= MOST                | behaviour |
         | A name given inside the action             | val n = 3           | val n = 1                | behaviour |

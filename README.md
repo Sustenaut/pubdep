@@ -106,17 +106,26 @@ something else changes the cublet's `behaviour`. One that moves to another file,
 or is proved another way, does not. What a theorem states is its text from the
 name to the `:=` before the proof, comments and spacing aside. The definitions it
 names count with it, and those that they name in turn, wherever under `proofs` they
-stand: all that `theorem safe : Good system` says is in `Good` and `system`. So do
-an `instance` of a type among them, a notation it is written in, and each
-`variable` above it in its file.
+stand: all that `theorem safe : Good system` says is in `Good` and `system`. Some
+count without being named:
+
+- an `instance` of something among them, or of nothing the package defines;
+- a notation whose symbols are written there;
+- each `variable`, `include` and `omit` above the theorem, or above one of the
+  definitions, in its file;
+- every `axiom`, as any proof may rest on it.
 
 pubdep goes by names and doesn't ask Lean what they resolve to. Where a name could
 be one of several it counts all of them, so an edit may be told that changes
-nothing. These change what is stated and are not seen, so look for them in a review:
+nothing. These can change what is stated and are not seen, so look for them in a
+review:
 
-- a definition of another package, such as Lean's own library;
-- an `open`, which can give a name another meaning;
-- a symbol that a macro makes up, and an instance made by an attribute.
+- a definition or an axiom of another package, such as Lean's own library;
+- an `open`, an `export` or a `namespace` that picks another of several definitions
+  with one name;
+- a `set_option`, such as one that lets a misspelt name be a variable;
+- a symbol or a name that a macro, or a command that runs a program, makes up;
+- an instance made by an attribute.
 
 A property of a [Quint](https://quint-lang.org) model says which rule it checks
 in the same way, in the comment lines right above its `val` or `temporal`:
@@ -136,9 +145,13 @@ What a property states is its whole body, and what that rests on: the definition
 it names, as for a theorem, and for each state variable among them the actions that
 set it, up to the step that takes them. An edit of the model's steps so moves the
 `behaviour` of every rule whose property is about the states they reach, and an edit
-of a constant's value, or of what is assumed of it, does too. Start each definition
-on its own line, and indent one inside a property further than the property: one
-that is not is read as the next definition.
+of a constant's value, or of what is assumed of it, does too. Indent a definition
+inside a property further than the property: one that is not is read as the next
+definition.
+
+How a model is searched is not seen, so look for that in a review too: the start,
+the step, the invariant and the number of steps its suite gives. A shorter search
+checks less.
 
 ### A Rust workspace
 
