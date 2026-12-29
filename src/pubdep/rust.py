@@ -73,6 +73,7 @@ class Crate:
     spec: str | None
     library: bool
     lib_name: str = ""
+    binaries: list[str] = field(default_factory=list)
     programs: list[str] | None = None  # those it starts and doesn't name (programs.py)
     uses: dict[str, str] = field(default_factory=dict)
     third_party: dict[str, str] = field(default_factory=dict)
@@ -242,7 +243,7 @@ def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
         workspace.cublets[package["name"]] = Crate(
             package["name"], Path(package["manifest_path"]).parent, cublet.get("tier"),
             list(cublet.get("tests", TESTS)), cublet.get("spec"), bool(libs), libs[0] if libs else "",
-            cublet.get("programs"))
+            [target["name"] for target in package["targets"] if "bin" in target["kind"]], cublet.get("programs"))
     nodes = {node["id"]: node for node in (meta.get("resolve") or {}).get("nodes", [])}
     for member in members:
         crate = workspace.cublets[packages[member]["name"]]
@@ -349,7 +350,8 @@ def computed(workspace: Workspace) -> dict[str, Any]:
         if crate.unresolved:
             entry["unresolved"] = sorted(crate.unresolved)
         out[name] = entry
-    block = {"name": workspace.name, "ecosystem": ECOSYSTEM, "tier0_primitives": workspace.primitives}
+    block = {"name": workspace.name, "ecosystem": ECOSYSTEM, "tier0_primitives": workspace.primitives
+             } | programs.given({name: crate.name for crate in workspace.cublets.values() for name in crate.binaries})
     return {"format": FORMAT, "package": block, "cublets": out}
 
 

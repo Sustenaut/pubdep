@@ -61,6 +61,20 @@ Feature: The programs a cublet starts
       When I read what the copy's record says of the programs "sample-tool" starts
       Then the result is "{'programs': ['pub']}"
 
+  @rule:programs.given
+  Rule: The record says which programs a package installs, and the cublet each starts
+
+    Scenario: A Python package's scripts
+      Given a copy of the fixture "sample"
+      And "pyproject.toml" gains the line "scripts = {sample = 'sample.tool:run', other = 'elsewhere:run'}" under "[project]" in the copy
+      When I work out the copy's record
+      Then the result's "package.programs" is "{'sample': 'tool'}"
+
+    Scenario: A workspace's binaries
+      Given a copy of the fixture "workspace"
+      When I work out the copy's record
+      Then the result's "package.programs" is "{'sample-tool': 'sample-tool'}"
+
   @rule:programs.checked
   Rule: The check warns of a program nobody named, and fails on a declared one the code doesn't mention
 

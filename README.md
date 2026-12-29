@@ -54,8 +54,9 @@ are cublets.
 
 A package depends on what it runs as it does on what it imports: one that starts
 `pubrel` needs a pubrel that answers it. The record lists the programs each cublet's
-code starts, `git` as well as our own. pubdep knows no fleet, so whoever reads the
-record says which of them are packages of it. pubint reads the calls (its
+code starts, `git` as well as our own. A package's own record says, in `package.programs`,
+which programs it installs and the cublet each one starts, so the records of a fleet
+together tell which package a program comes from. pubint reads the calls (its
 `program_runs`), as its scan does.
 
 Where the code doesn't say which program it starts, because another module hands it

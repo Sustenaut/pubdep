@@ -6,8 +6,9 @@ path worked out), the cublet's declaration says it, and `programs` in the record
 holds both. With no declaration the record says `unnamed_programs`, so a reader of
 it knows that the list may be short.
 
-The record names programs, not the packages they come from: whether `pubrel` is one
-of the fleet's is for the reader to say, who knows the fleet. No id counts them, as
+The record names programs, not the packages they come from. Each package's own record
+says which programs it installs and the cublet each starts (`given`), so who holds the
+records of a fleet can tell that `pubrel` is one of its packages. No id counts them, as
 the record can't say which version will run; what a program gives its user is
 settled when it runs.
 """
@@ -29,6 +30,11 @@ def listed(files: dict[str, str], declared: list[str] | None) -> dict[str, Any]:
     found = _names(files)
     named = sorted({name for name in found if name} | set(declared or []))
     return ({"programs": named} if named else {}) | ({"unnamed_programs": True} if None in found and declared is None else {})
+
+
+def given(programs: dict[str, str]) -> dict[str, Any]:
+    """What a package's record says of the programs it installs, each with the cublet it starts."""
+    return {"programs": dict(sorted(programs.items()))} if programs else {}
 
 
 def problems(name: str, files: dict[str, str], declared: list[str] | None) -> list[str]:

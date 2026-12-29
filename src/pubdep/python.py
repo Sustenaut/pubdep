@@ -319,8 +319,16 @@ def computed(package: Package) -> dict[str, Any]:
         if cublet.unresolved:
             entry["unresolved"] = sorted(cublet.unresolved)
         out[name] = entry
-    package_block = {"name": _distribution(package), "ecosystem": "pypi", "tier0_primitives": package.primitives}
+    package_block = {"name": _distribution(package), "ecosystem": "pypi", "tier0_primitives": package.primitives
+                     } | programs.given(_scripts(package))
     return {"format": FORMAT, "package": package_block, "cublets": out, "_tiers": tiers}
+
+
+def _scripts(package: Package) -> dict[str, str]:
+    """The programs the package installs, and the cublet each one starts."""
+    scripts = _pyproject(package.root).get("project", {}).get("scripts", {})
+    return {name: cublet for name, entry in scripts.items()
+            if entry.split(".")[0].split(":")[0] == package.name and (cublet := _own(entry.split(":")[0], package))}
 
 
 def _distribution(package: Package) -> str:

@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "db38d3c3f07fab2b59fd99b2f7bff7c415c0f97ecdca70cd9de636129ce01496",
       "contract": null,
-      "implementation": "948641571e860c16f30294d9c8df464398ef6b1f3115f41e58b7af7f5c718bca",
+      "implementation": "4dffc99f25811693dcfaa8155cf2cc6ab624f34a7d7ad761230eaaf71bfab43c",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -58,7 +58,7 @@
     "change": {
       "behaviour": "baa12de4c7fa134ac9d289d61b8c3d156869acbbef72fc49c6df72039a444eed",
       "contract": null,
-      "implementation": "532c52f501434905e87046dc66afffafd33af743532ba7cca83ae88a2c5d0ea1",
+      "implementation": "19efc19db7e40aa7eda72df328cfbd16d03868c4c59a73a3d6bae06883fc99d5",
       "interface": "dbb3d361e9de0f9d356fed35815b2a070a6fe197021208755c850dc30ed3c0b5",
       "programs": [
         "git"
@@ -162,15 +162,16 @@
       ]
     },
     "programs": {
-      "behaviour": "dee26a25d9af43c5876ce03dc633773e8725690216530f45acbd21e5445865f7",
+      "behaviour": "1f949f195d12a5568d5b19fcd5da84d2e13680870ad2cf96812111cd3931c88a",
       "contract": null,
-      "implementation": "c13b54b2fb21ab72d618eb8846bd98e61b2ded3e30b0066aade3ce62bdfaa247",
-      "interface": "faf03d4774d53b29d765825afed32d82b8136a3561fb7d8430b8454846ca22eb",
+      "implementation": "b3cc43173c96cba557ae23f16ff96ec8311b1d986f109a0f76de773c0c7729bc",
+      "interface": "b12e721a1b726dd950d49b72ecb0f054a2a9a4b39dafe4684c2b1099e8126e7b",
       "rules": [
         "programs.checked",
+        "programs.given",
         "programs.named"
       ],
-      "source": "12a349688e3dc10a01a794f5fcdfa1a9861ff5f5d0c02f61825bb571570e61ff",
+      "source": "a40f9eb1f1b4501a3c2861074ae2b876ac5073ab38170f2b45a86b54a921f57d",
       "tests": [],
       "third_party": [
         "pypi:pubint"
@@ -218,7 +219,7 @@
     "python": {
       "behaviour": "58cfdf1349fe7b082784917ef6abe8b9109ebd154b801b0a7af1b1a444681edc",
       "contract": null,
-      "implementation": "f41c5ce0893da9cdad25592074a3f4a3941be4e8104fa4fd153e927c10ad5757",
+      "implementation": "f358eaac47f07bd214d01c7b724f394f730c20d6057bb55d241c9f2f6cda9554",
       "interface": "372f3998fa249d3ab985984e1ddfb5c108002c00811ad493e1997c493130da50",
       "rules": [
         "python.current",
@@ -228,7 +229,7 @@
         "python.tiers",
         "python.uses"
       ],
-      "source": "fc6b5064c5d03d594fcfa6c38e2c8b75658d166a895844490d1aaa37aa098fc1",
+      "source": "cdf01aa9915e533544e5df7a6555c4da51fcf1d6ab4a497ad0224dd35f797d87",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -334,8 +335,8 @@
     "rust": {
       "behaviour": "c5ad22ca470256a5049367a603a850bdeffbc60e312156434496d2967af5dc14",
       "contract": null,
-      "implementation": "e9be37658bbb72b497de80f91548423181218c3a7da4c60cd78e7a4fe41f5f23",
-      "interface": "b4b99555f5737e23848e15c9e7f125490f00da74dbdf7670769c6b40456de4bb",
+      "implementation": "6ecbd34b46da77ff58381c4c0c7c8631cc9a96a534b3da34b47e776b046f82ed",
+      "interface": "e792ff5f7ecabe787b4ec0f6cf4c200f9bc609b4c937f74dfaa175c1319c3635",
       "programs": [
         "cargo"
       ],
@@ -350,7 +351,7 @@
         "rust.tiers",
         "rust.uses"
       ],
-      "source": "053b223c3775b5243b7ebb3dc7d44d74a72529dc17cd3cd4ace2dc31f5cf540e",
+      "source": "f2c1482f8bcc22c52422c717a2799ba876a1c99590c6a5f8b24427d57bdf221a",
       "tests": [],
       "third_party": [
         "pypi:pubint"
@@ -430,6 +431,9 @@
   "package": {
     "ecosystem": "pypi",
     "name": "pubdep",
+    "programs": {
+      "pubdep": "__main__"
+    },
     "tier0_primitives": []
   }
 }
