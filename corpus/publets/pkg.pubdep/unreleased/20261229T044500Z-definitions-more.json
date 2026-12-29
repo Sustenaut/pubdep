@@ -1,4 +1,0 @@
-{
-  "category": "changed",
-  "change": "More of what stands behind a proof or a model's property counts in its cublet's `behaviour`: a Lean `variable` above a definition it names, in any file, an instance with a priority, an instance of another package's type or one named by the statement, `alias`, `irreducible_def`, every `axiom`, a definition that follows another command or a closing bracket on its line, and a Quint action that sets a variable with `assign`. The `behaviour` of a cublet with such proofs or models moves once: write the record again"
-}

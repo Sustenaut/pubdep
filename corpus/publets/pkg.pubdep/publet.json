@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.3.1 is released as v0.3.1 from commit 87a638d4a41925d3801f3b30d6de12d1b53a121e.",
+      "content": "pubdep 0.4.0 is released as v0.4.0 from commit f3a56974c037b1d1d0538df47dd8dfa6b3a56b96.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.3.1",
+            "0.4.0",
             "",
             "",
-            "v0.3.1",
-            "87a638d4a41925d3801f3b30d6de12d1b53a121e"
+            "v0.4.0",
+            "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
           ]
         ]
       },
-      "scope": "the published release v0.3.1 of pubdep",
+      "scope": "the published release v0.4.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "87a638d4a41925d3801f3b30d6de12d1b53a121e"
+          "revision": "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.3.1 was released on 2026-12-28 from commit 87a638d4a41925d3801f3b30d6de12d1b53a121e with these changes.",
+      "content": "pubdep 0.4.0 was released on 2026-12-29 from commit f3a56974c037b1d1d0538df47dd8dfa6b3a56b96 with these changes.",
       "data": {
         "columns": [
           {
@@ -57,37 +57,29 @@
         ],
         "rows": [
           [
-            "added",
-            "`pubdep source NEW --have OLD --out FILE` finds where each file of a third-party release comes from (rebuilt by OSS Rebuild, in the project's public source, or unexplained), and `pubdep external --source FILE` puts it in the report, with what the version we have could show and the new one can't. It needs the extra `pubdep[source]`"
+            "changed",
+            "The definitions that a proof or a model's property names, and those they name in turn, count in its cublet's `behaviour`, and for a model the actions that set the variables it is about. An edit there is seen, and `pubdep classify` says that the proof states something else than it did. The `behaviour` of a cublet with such proofs or models moves once: write the record again. The first `classify` across that says of such a cublet that what it promises moved and names no rule"
           ],
           [
-            "internal",
-            "Move to the latest pub* releases"
-          ],
-          [
-            "added",
-            "`pubdep classify` names the theorem or the model's property that a changed rule lost: `no longer proved or checked by`, `dropped` in `--json`"
-          ],
-          [
-            "fixed",
-            "A macro that a crate writes itself under a standard name, such as `write!`, is known in every file of the crate and not only in its own: what it is given there counts as it is written, so an edit that it may read is a change"
+            "changed",
+            "More of what stands behind a proof or a model's property counts in its cublet's `behaviour`: a Lean `variable` above a definition it names, in any file, an instance with a priority, an instance of another package's type or one named by the statement, `alias`, `irreducible_def`, every `axiom`, a definition that follows another command or a closing bracket on its line, and a Quint action that sets a variable with `assign`. The `behaviour` of a cublet with such proofs or models moves once: write the record again"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.3.1 of pubdep",
+      "scope": "the published release v0.4.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "87a638d4a41925d3801f3b30d6de12d1b53a121e"
+          "revision": "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.3.1 passed these security checks before release on 2026-12-28.",
+      "content": "pubdep 0.4.0 passed these security checks before release on 2026-12-29.",
       "data": {
         "columns": [
           {
@@ -119,44 +111,44 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/52392469775"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/52460501819"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "7393499fa76be1a52a6fc736719bea303efe8149e83d032908fb66f2edfa0a84"
+            "922ac5cfb283dd6331c757271010562dabd25350749bcf9cefe4879e9cd13268"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "87a638d4a41925d3801f3b30d6de12d1b53a121e"
+            "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "87a638d4a41925d3801f3b30d6de12d1b53a121e"
+            "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.3.1 of pubdep",
+      "scope": "the published release v0.4.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "87a638d4a41925d3801f3b30d6de12d1b53a121e"
+          "revision": "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
         }
       ]
     }
   },
-  "created": "2026-12-28T00:00:00Z",
+  "created": "2026-12-29T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
