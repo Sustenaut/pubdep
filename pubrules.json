@@ -4,7 +4,7 @@
   "ci": {
     "language": "python",
     "release": {
-      "pubrel": "0.11.2"
+      "pubrel": "0.11.3"
     },
     "with": {
       "setup": "make venv && cargo install --locked cargo-public-api@0.53.0",
