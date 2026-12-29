@@ -33,12 +33,15 @@ def _cargo(part: str) -> str:
 def takes(ecosystem: str, asked: str, released: str | None, to: str) -> str:
     """What waits.py asks of a range: whether it takes the version that is out and
     the one to come (`both`), only the one to come (`next`), or not that one
-    (`outside`). A range that can't be read is `outside`: a person looks."""
+    (`outside`). A range that can't be read is `outside`: a person looks. Where the
+    version that is out isn't known, a range may need the one to come."""
     try:
         parts = [part for part in asked.split(",") if part.strip() not in ("", "*")]
         spec = SpecifierSet(",".join(map(_cargo, parts) if ecosystem == "crates" else parts))
         if not spec.contains(Version(to), prereleases=True):
             return "outside"
-        return "both" if released is None or spec.contains(Version(released), prereleases=True) else "next"
+        if released is None:
+            return "next" if len(spec) else "both"
+        return "both" if spec.contains(Version(released), prereleases=True) else "next"
     except (InvalidSpecifier, InvalidVersion):
         return "outside"

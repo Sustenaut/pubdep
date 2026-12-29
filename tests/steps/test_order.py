@@ -9,7 +9,7 @@ import pytest
 from pubtest.steps import phrase
 from pytest_bdd import given, scenarios, when
 
-from pubdep import order, ranges
+from pubdep import manifests, order, ranges
 from pubdep.waits import answer
 
 scenarios("order.feature")
@@ -24,11 +24,15 @@ def fleet() -> dict:
     return {}
 
 
+def _change(kind: str) -> dict:
+    return {"class": kind, "moved": kind != "promise", "within": "implementation-only" if kind == "interface-break" else kind}
+
+
 def _report(name: str, to: str, released: str, cublets: dict, changes: dict, ecosystem: str = "pypi") -> dict:
     return {"to": {name: to}, "facts": {
-        "format": order.FORMAT, "ecosystem": ecosystem, "packages": {name: {"version": released, "requires": {}}},
-        "programs": {}, "cublets": {one: {"tier": 2, "uses": [], "programs": [], **entry} for one, entry in cublets.items()},
-        "changes": {one: {"class": kind, "moved": kind != "promise"} for one, kind in changes.items()}, "unread": []}}
+        "format": order.FORMAT, "ecosystem": ecosystem, "packages": {name: {"version": None if released == "none" else released, "module": name, "requires": {}}},
+        "programs": {}, "cublets": {one: {"tier": 2, "uses": [], "inside": [], "programs": [], "unresolved": [], **entry} for one, entry in cublets.items()},
+        "changes": {one: _change(kind) for one, kind in changes.items()}, "unread": []}}
 
 
 @given(phrase('"{repo}" releases "{package}" {to} after {released}, where "{one}" had an "{kind}" and "{two}" is as it was'))
@@ -63,13 +67,13 @@ def crate_uses(fleet, repo, crate, to, released, one, used):
 
 @given(phrase('"{cublet}" of "{repo}" had an "{kind}"'))
 def also_changed(fleet, cublet, repo, kind):
-    fleet[repo]["facts"]["changes"][cublet] = {"class": kind, "moved": True}
+    fleet[repo]["facts"]["changes"][cublet] = _change(kind)
 
 
 @given(phrase('"{repo}" asks for "{package}" "{asked}"'))
 def asks(fleet, repo, package, asked):
     for one in fleet[repo]["facts"]["packages"].values():
-        one["requires"][package] = asked
+        one["requires"][package] = manifests._need(asked, asked if "/" in asked else "")
 
 
 @given(phrase('"{repo}" keeps no record, and asks for "{package}" "{asked}"'))
@@ -94,6 +98,16 @@ def installs(fleet, repo, program, cublet):
     fleet[repo]["facts"]["programs"][program] = cublet
 
 
+@given(phrase('"{cublet}" of "{repo}" uses "{used}" beside it'))
+def uses_inside(fleet, cublet, repo, used):
+    fleet[repo]["facts"]["cublets"][cublet]["inside"].append(used)
+
+
+@given(phrase('"{cublet}" of "{repo}" imports "{module}", which was not found'))
+def imports_unresolved(fleet, cublet, repo, module):
+    fleet[repo]["facts"]["cublets"][cublet]["unresolved"].append(module)
+
+
 @when("I put them in order")
 def in_order(pubtest_ctx, fleet):
     def run() -> str:
@@ -106,7 +120,7 @@ def in_order(pubtest_ctx, fleet):
 @when("I put them in order and read why")
 def in_order_why(pubtest_ctx, fleet):
     pubtest_ctx.attempt(lambda: "; ".join(
-        f"{name} waits for {edge['on']}{', and needs a person' if edge['person'] else ''}: {order.why(edge)}"
+        f"{name} waits for {edge['on']}{', and needs a person' if edge['answer'] == 'person' else ''}: {order.why(edge)}"
         for name, said in order.waits(fleet).items() for edge in said["waits"]))
 
 

@@ -485,14 +485,21 @@ say so:
 |---|---|
 | had an `output-change` or is `unknown` | waits |
 | had an `interface-break` | waits, and needs a person |
-| changed in any other way | need not wait, unless it is built with exact versions (tiers 3 and 4) and code moved |
+| changed in any other way | need not wait, unless code moved and it is built with exact versions: a cublet of tier 3 or 4, or a manifest that names one version or an address |
 | changed, and the user's range leaves the new version out | waits, and needs a person to move the range |
-| whichever, and the user takes only the new version | waits |
+| whichever, and the user's manifest takes only the new version, its code naming the package or not | waits |
+
+Who starts a program is asked about every cublet the program reaches, not its first alone:
+the user's tests may replay an old answer of it, so they wouldn't notice. A public name that
+is gone inside the program breaks nobody who only starts it. Imports are followed one step:
+if `lib` waits for `base`, who uses `lib` isn't told to wait for `base`, and gets it with its
+next lock.
 
 What only the tests use is no edge. A package without a record counts as a whole: what it
-needs is what its manifest says, and what it changed is `unknown`. "Need not wait" is as
+needs is what its manifest says, and what it changed is `unknown`; so is a cublet its user names and it doesn't have. "Need not wait" is as
 good as the rules the cublet states: the user's own suite, on the new version, is what
-confirms it. The table is written and proved in Lean ([proofs](proofs/README.md)).
+confirms it. A person is needed before the user can take the *newest*; released alone, it
+still works with the version that is out. The table is written and proved in Lean ([proofs](proofs/README.md)).
 
 ## Development
 

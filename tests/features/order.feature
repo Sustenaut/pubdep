@@ -60,6 +60,19 @@ Feature: Which packages wait for which
       When I put them in order and read why
       Then the result is "app waits for lib: cli uses lib's one: its code moved, and nothing it promises did; it needs the new version"
 
+    Scenario Outline: A manifest that takes only the new version, of a package whose code it <how>
+      Given "lib" releases "lib" 1.1 after 1.0, where "one" had an "implementation-only" and "two" is as it was
+      And "lib" installs the program "libtool", which starts "one"
+      And "app" releases "app" 2.1 after 2.0, where "cli" <does>
+      And "app" asks for "lib" ">=1.1"
+      When I put them in order and read why
+      Then the result is "app waits for lib: <why>"
+
+      Examples:
+        | how           | does             | why                                                                                                                      |
+        | does not name | uses "nothing"   | app asks for the new version of lib                                                                                      |
+        | starts        | starts "libtool" | cli starts libtool, of lib, which runs one: its code moved, and nothing it promises did; it needs the new version |
+
   @rule:waits.person
   Rule: A person is asked for where the interface broke, or a range leaves out a version that changed
 
@@ -88,6 +101,21 @@ Feature: Which packages wait for which
       When I put them in order
       Then the result is "lib 1, app 2"
 
+    Scenario Outline: A package that asks for <asked> gets a quiet change only by its own release
+      Given "lib" releases "lib" 1.1 after 1.0, where "one" had an "implementation-only" and "two" is as it was
+      And "app" releases "app" 2.1 after 2.0, where "cli" uses "lib:one"
+      And "app" asks for "lib" "<asked>"
+      When I put them in order and read why
+      Then the result is "app waits for lib: cli uses lib's one: its code moved, and nothing it promises did; <said>"
+
+      Examples:
+        | asked                                                  | said                            |
+        | ==1.0                                                  | it is built with exact versions |
+        | https://example.invalid/v1.0/lib-1.0-py3-none-any.whl  | it is built with exact versions |
+        | https://example.invalid/v1.1/lib-1.1-py3-none-any.whl  | it needs the new version        |
+        | git+https://example.invalid/lib@v1.0                   | it is built with exact versions |
+        | git+https://example.invalid/lib@main                   | it is built with exact versions |
+
   @rule:order.edges
   Rule: An edge comes from what a cublet uses or starts, whichever name it is known by
 
@@ -102,6 +130,21 @@ Feature: Which packages wait for which
 
     Scenario: A program that starts a cublet that did not change
       Given "lib" installs the program "libtool", which starts "two"
+      And "app" releases "app" 2.1 after 2.0, where "cli" starts "libtool"
+      When I put them in order
+      Then the result is "app 1, lib 1"
+
+    Scenario: A program whose first cublet uses the one that changed
+      Given "lib" installs the program "libtool", which starts "two"
+      And "two" of "lib" uses "one" beside it
+      And "app" releases "app" 2.1 after 2.0, where "cli" starts "libtool"
+      When I put them in order and read why
+      Then the result is "app waits for lib: cli starts libtool, of lib, which runs one: its code or what it uses moved, and so did its rules or vectors"
+
+    Scenario: A name that only the program's own cublets import is no break for who starts it
+      Given "lib" installs the program "libtool", which starts "two"
+      And "two" of "lib" uses "one" beside it
+      And "one" of "lib" had an "interface-break"
       And "app" releases "app" 2.1 after 2.0, where "cli" starts "libtool"
       When I put them in order
       Then the result is "app 1, lib 1"
@@ -139,6 +182,31 @@ Feature: Which packages wait for which
       Given "app" releases "app" 2.1 after 2.0, where "cli" uses "nothing"
       And "app" keeps no record, and asks for "lib" ">=1"
       And "one" of "lib" had an "output-change"
+      When I put them in order
+      Then the result is "lib 1, app 2"
+
+    Scenario: A cublet the package no longer has
+      Given "app" releases "app" 2.1 after 2.0, where "cli" uses "lib:ghost"
+      When I put them in order and read why
+      Then the result is "app waits for lib: cli uses lib's ghost: its code or what it uses moved, and no rule or vector says what it does"
+
+    Scenario: An import that was not found is said
+      Given "app" releases "app" 2.1 after 2.0, where "cli" uses "nothing"
+      And "cli" of "app" imports "lib.ghost", which was not found
+      When I put them in order and read what isn't known
+      Then the result is "app: cli imports lib.ghost, which was not found"
+
+    Scenario: An import that was not found counts as the whole package it names
+      Given "app" releases "app" 2.1 after 2.0, where "cli" uses "nothing"
+      And "cli" of "app" imports "lib.ghost", which was not found
+      And "two" of "lib" had an "output-change"
+      When I put them in order
+      Then the result is "lib 1, app 2"
+
+    Scenario: A version that is out and isn't known
+      Given "lib" releases "lib" 1.1 after none, where "one" had an "implementation-only" and "two" is as it was
+      And "app" releases "app" 2.1 after 2.0, where "cli" uses "lib:one"
+      And "app" asks for "lib" ">=1.1"
       When I put them in order
       Then the result is "lib 1, app 2"
 
