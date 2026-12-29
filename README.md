@@ -104,13 +104,19 @@ whether it says what the rule says is for a person to read. A proof is part of
 what the cublet promises, as a scenario is: one that goes, is renamed or states
 something else changes the cublet's `behaviour`. One that moves to another file,
 or is proved another way, does not. What a theorem states is its text from the
-name to the `:=` before the proof, comments and spacing aside. Two things change
-what is stated and leave `behaviour` as it was, so look for them in a review:
+name to the `:=` before the proof, comments and spacing aside. The definitions it
+names count with it, and those that they name in turn, wherever under `proofs` they
+stand: all that `theorem safe : Good system` says is in `Good` and `system`. So do
+an `instance` of a type among them, a notation it is written in, and each
+`variable` above it in its file.
 
-- **A definition the statement uses**, which pubdep does not follow. All that
-  `val neverBroken = not(broken)` says is in `broken`, and an edit there is not seen.
-- **A Lean `variable` or `include` above the theorem**, which adds a hypothesis
-  that is not in its text.
+pubdep goes by names and doesn't ask Lean what they resolve to. Where a name could
+be one of several it counts all of them, so an edit may be told that changes
+nothing. These change what is stated and are not seen, so look for them in a review:
+
+- a definition of another package, such as Lean's own library;
+- an `open`, which can give a name another meaning;
+- a symbol that a macro makes up, and an instance made by an attribute.
 
 A property of a [Quint](https://quint-lang.org) model says which rule it checks
 in the same way, in the comment lines right above its `val` or `temporal`:
@@ -126,8 +132,13 @@ The models are the `.qnt` files under `models`, or the directories
 record keeps the two apart. Whether the property holds is for the suite that
 searches the model to say; pubdep does not run Quint.
 
-What a property states is its whole body. Indent a definition inside it further
-than the property: one that is not is read as the next definition.
+What a property states is its whole body, and what that rests on: the definitions
+it names, as for a theorem, and for each state variable among them the actions that
+set it, up to the step that takes them. An edit of the model's steps so moves the
+`behaviour` of every rule whose property is about the states they reach, and an edit
+of a constant's value, or of what is assumed of it, does too. Start each definition
+on its own line, and indent one inside a property further than the property: one
+that is not is read as the next definition.
 
 ### A Rust workspace
 

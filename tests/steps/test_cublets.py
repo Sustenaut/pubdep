@@ -26,6 +26,7 @@ scenarios("rust.feature")
 scenarios("rust-rules.feature")
 scenarios("rules.feature")
 scenarios("proofs.feature")
+scenarios("definitions.feature")
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"

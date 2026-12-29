@@ -141,7 +141,7 @@ Feature: The proofs of the rules
       Then the result's "cublets.tool.models" is "{'tool.cuts': ['alwaysCuts']}"
       And the result's "cublets.tool.proofs" is "{'tool.cuts': ['it_cuts']}"
 
-    Scenario Outline: <what> changes the behaviour of the rule's cublet alone
+    Scenario Outline: In a model, <what> changes the behaviour of the rule's cublet alone
       Given the copy's record is written
       And "models/tool.qnt" has "<old>" replaced by "<new>" in the copy
       When I compare the copy's ids with its record
@@ -166,7 +166,7 @@ Feature: The proofs of the rules
         | A comment beside it     | pieces == two    | pieces == two // or more             |
         | How it is laid out      | pieces == two    | pieces ==\n            two           |
 
-    Scenario Outline: <what> is refused
+    Scenario Outline: <what> in a model is refused
       Given "models/tool.qnt" has "<old>" replaced by "<new>" in the copy
       When I check the copy's cublets
       Then the result includes "<said>"
@@ -193,7 +193,7 @@ Feature: The proofs of the rules
       When I list the copy's rules
       Then the result does not include "checked by"
 
-    Scenario: They may stand elsewhere
+    Scenario: Models may stand elsewhere
       Given the copy's "models/tool.qnt" is moved to "quint/tool.qnt"
       And "pyproject.toml" gains the line "models = ["quint"]" under "[tool.pubdep]" in the copy
       When I list the copy's rules

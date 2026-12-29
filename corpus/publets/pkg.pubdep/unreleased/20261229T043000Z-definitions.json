@@ -1,0 +1,4 @@
+{
+  "category": "changed",
+  "change": "The definitions that a proof or a model's property names, and those they name in turn, count in its cublet's `behaviour`, and for a model the actions that set the variables it is about. An edit there is seen, and `pubdep classify` says that the proof states something else than it did. The `behaviour` of a cublet with such proofs or models moves once: write the record again. The first `classify` across that says of such a cublet that what it promises moved and names no rule"
+}

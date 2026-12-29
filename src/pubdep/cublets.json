@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "db38d3c3f07fab2b59fd99b2f7bff7c415c0f97ecdca70cd9de636129ce01496",
       "contract": null,
-      "implementation": "96d23010defe5d5613db3f859ffbe52ec3a5ad426b7494970375376a59c307d1",
+      "implementation": "91aee43d91c8f6173165ffa918f2399147a2f7a4eaa92e40639bb326796e723b",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -58,7 +58,7 @@
     "change": {
       "behaviour": "baa12de4c7fa134ac9d289d61b8c3d156869acbbef72fc49c6df72039a444eed",
       "contract": null,
-      "implementation": "ce3357a2fbaeb4b95bccbdfdb588dbf879d0520cfa9e919fca3663d3ac9c0639",
+      "implementation": "914b8414cc6611db7d48256ef6eea4685b70422cc05cf82b73ae25aa43c045dd",
       "interface": "dbb3d361e9de0f9d356fed35815b2a070a6fe197021208755c850dc30ed3c0b5",
       "rules": [
         "change.base",
@@ -82,7 +82,7 @@
       ]
     },
     "classes": {
-      "behaviour": "73743ba94ef0069030aa6f9ec5281c6d7f937b484b5d4947fd84d3358ebec9ad",
+      "behaviour": "a798f51ac69ab4b636294ece6e890dc15b7b0927f00d9d5f0d36aae57a22782d",
       "contract": "07973c2c79a44c58af6a008798307a359435386c812eb27869c2a52c9484e496",
       "implementation": "37746a8cce8f6b078b0b837cd98a2e084f0a7f78fc23469d54e73dfd4a6cd2be",
       "interface": "678f6e956e7dfe899ac8d8ab91e01d3468c6292830f84f82f5d14396ea648afd",
@@ -126,6 +126,21 @@
       "tier": 2,
       "uses": []
     },
+    "definitions": {
+      "behaviour": "17dcc5683d7acba170f16bc831e5e3cf2294f99bc5d744756937e779e4a27df7",
+      "contract": null,
+      "implementation": "ae6e07db1a0441883ec4af8c35dd78e075ff41a7d4df9fb531823d27e1449ccb",
+      "interface": "975e9ee939ce2d363703df005511a4d5442d2426ed656593313c2b41cae9fb71",
+      "rules": [
+        "definitions.lean",
+        "definitions.quint"
+      ],
+      "source": "88f8b73bb6983e0b8e22a7a12ba58f292ffee324c45666f133682807eba37bf7",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": []
+    },
     "external": {
       "behaviour": "33979c2c74ffa9231b582877e4ac4edeb16c9826489ae6d16476f144b118b55d",
       "contract": null,
@@ -144,15 +159,15 @@
       ]
     },
     "promises": {
-      "behaviour": "cd23e1cfde60592ce2d9c32d674526b2d30827e6cc9c29cfb1e874740455adf3",
+      "behaviour": "169d6488dc0dd9bf7e3bebc7c4359aa8437c84fd98d2fcf44d3f5d99a18b0da4",
       "contract": null,
-      "implementation": "eae78b14bee47de549512e0a8542e75a53b8b20a6c0e7858d636870eac1495ec",
+      "implementation": "973bc6dfe677f30a753e8d36f564518ae50a2694957ddf8643ecfac8b76d5ff6",
       "interface": "6360647883f2379dc00bf22e4710e8e739c2edfb025b919c0283e176a20b90c7",
       "rules": [
         "promises.answered",
         "promises.moved"
       ],
-      "source": "f765ac4bf5f2caad8c84b2ff25130769b6ad86696e53d402f80b3cec9e16a907",
+      "source": "e9059399efc6498d067739b8f0ae3199e7e0d8b0d7291714ef20e391cf470ea9",
       "tests": [],
       "third_party": [],
       "tier": 2,
@@ -162,27 +177,28 @@
       ]
     },
     "proofs": {
-      "behaviour": "616398785179c9cd866e5100b217b22e32fa94111673de94399202344cfc38c9",
+      "behaviour": "433d2a3d7e0063a2901f5d5e56ff7e16df71427abbcfa32565bef2265e8dc0dd",
       "contract": null,
-      "implementation": "50eda8190645f764e1c22abaf45c5c763f1060b1dd4a0fecccd43367afdda95c",
-      "interface": "01e509a4b8ec882a7c7e7fd0291b8284183d10b4a6e3b5e1658d6f910baf76b0",
+      "implementation": "051fe371e2416dc0655066e8b8fcf5fb210d7ea9823f4b8941a2f5a16b84c752",
+      "interface": "8f9c2d75586e05947ce63f4f7e6057f0ff75395484a235256b3d506d3f54ae10",
       "rules": [
         "proofs.models",
         "proofs.names",
         "proofs.where"
       ],
-      "source": "0e90d7863a5ce0f9207ec16286932002a8e25ef41df34a1e090e5e9d50fb89ee",
+      "source": "94d2cd9b2161aaaf26ce8e26d91840cf76f661622f283496b7f783a9bfb93992",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
+        "definitions",
         "rules"
       ]
     },
     "python": {
       "behaviour": "58cfdf1349fe7b082784917ef6abe8b9109ebd154b801b0a7af1b1a444681edc",
       "contract": null,
-      "implementation": "e08ada521418cb3a52624357a91404a56d3c56be922acf4bc8ef3a4d9d7b79a1",
+      "implementation": "a0de73138a466fe0a5e71680b5c2ba770fe51aecbc1fa90e72bd1edf4758c46f",
       "interface": "47fdc6056344c6498083019d25d97847eff36ef493de691755729e9939f79666",
       "rules": [
         "python.current",
@@ -297,7 +313,7 @@
     "rust": {
       "behaviour": "c5ad22ca470256a5049367a603a850bdeffbc60e312156434496d2967af5dc14",
       "contract": null,
-      "implementation": "b6223a19279377c1b88958667a116a6c72f0b3c5b7e692427c16dbcdee125436",
+      "implementation": "38fd9d3d04f316bd2b2b6c275675386d1ee44b93c3090950cf485608a0c512fd",
       "interface": "07f17cf9fe66c84a53817c54a332d2d9f6f5aa12a0c168b0a226caed3b1cf714",
       "rules": [
         "rust.declared",

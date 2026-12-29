@@ -21,9 +21,9 @@ A rule's proofs and models are part of its cublet's `behaviour`, by their names 
 what they state: one that goes, is renamed or states something else changes it. One
 that moves to another file, or is proved another way, does not. What a theorem
 states is the text from its name to the `:=` before its proof; what a property
-states is its whole body. Comments and spacing count for nothing. A definition
-that either uses is not followed, nor a Lean `variable` above the theorem, so those
-can change what is stated unseen.
+states is its whole body. Comments and spacing count for nothing. The definitions
+behind either count with it, by their text (definitions.py, which says what is not
+followed).
 
 This reads the claim and nothing more. Lean says whether the theorem holds,
 the suite that searches the model whether the property does, and a person
@@ -35,10 +35,11 @@ from __future__ import annotations
 import json
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from pubdep import definitions
 from pubdep.rules import TAG, Rules
 
 NAMED = re.compile(rf"{TAG}(\S*)")
@@ -88,6 +89,7 @@ class Proof:
     path: str
     line: int  # of the rule's id
     states: str = ""  # its statement, without comments and with single spaces
+    behind: list[str] = field(default_factory=list)  # the text of each definition behind it, the same way
 
     @property
     def where(self) -> str:
@@ -158,9 +160,10 @@ def read(root: Path, settings: dict[str, Any], rules: Rules) -> tuple[list[Proof
     proofs: list[Proof] = []
     problems: list[str] = []
     for kind, language in LANGUAGES.items():
-        for path in (path for directory in settings.get(kind, [kind])
-                     for path in _files(root / directory, language.suffix)):
-            text = path.read_text(encoding="utf-8")
+        texts = {path: path.read_text(encoding="utf-8") for directory in settings.get(kind, [kind])
+                 for path in _files(root / directory, language.suffix)}
+        defined = {path: definitions.read(text, kind, language.skipped) for path, text in texts.items()}
+        for path, text in texts.items():
             claims = _claims(text, language)
             for tag in NAMED.finditer(text):
                 claim = next((claim for start, end, claim in claims if start < tag.start() < end), None)
@@ -173,6 +176,7 @@ def read(root: Path, settings: dict[str, Any], rules: Rules) -> tuple[list[Proof
                 elif proof.rule not in known:
                     problems.append(f"{proof.where}: {name} {language.verb} no rule there is: {proof.rule!r}")
                 else:
+                    proof.behind = definitions.behind(proof.states, kind, claim.start(1), defined[path], list(defined.values()))
                     proofs.append(proof)
     return sorted(proofs, key=lambda proof: (proof.rule, proof.path, proof.line)), problems
 
@@ -184,10 +188,10 @@ def speaking(rules: Rules, proofs: list[Proof], cublet: str) -> tuple[dict[str, 
     said = {f"rule:{rule}": text for rule, text in kept.items()}
     listed: dict[str, Any] = {"rules": sorted(kept)} if kept else {}
     for kind, language in LANGUAGES.items():
-        found = {rule: sorted((proof.name, proof.states) for proof in proofs if proof.kind == kind and proof.rule == rule)
+        found = {rule: sorted((proof.name, proof.states, *proof.behind) for proof in proofs if proof.kind == kind and proof.rule == rule)
                  for rule in sorted(kept)}
         if found := {rule: named for rule, named in found.items() if named}:
-            listed[kind] = {rule: [name for name, _ in named] for rule, named in found.items()}
+            listed[kind] = {rule: [name for name, *_ in named] for rule, named in found.items()}
             said |= {f"{language.noun}:{rule}": json.dumps(named, ensure_ascii=False).encode()
                      for rule, named in found.items()}
     return said, listed

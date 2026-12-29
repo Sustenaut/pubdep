@@ -373,6 +373,23 @@ Feature: The class of a change
         | theorem  | proofs/Tool.lean | /--     | -/  | theorem | :  | proved             |
         | property | models/tool.qnt  | //      |     | val     | =  | checked in a model |
 
+    Scenario Outline: A <kind> that reads as it did, over a definition that doesn't, is named too
+      Given the copy's "<path>" reads:
+        """
+        <definition> good = 1 == 1
+        <comment> @rule:tool.runs <end>
+        <claim> runs <is> good := rfl
+        """
+      And the copy is committed again with its record
+      And "<path>" has "1 == 1" replaced by "true" in the copy
+      When I run classify on the copy since "HEAD"
+      Then the result includes "states something else than it did: runs"
+
+      Examples:
+        | kind     | path             | definition | comment | end | claim   | is |
+        | theorem  | proofs/Tool.lean | def        | /--     | -/  | theorem | :  |
+        | property | models/tool.qnt  | def        | //      |     | val     | =  |
+
     Scenario Outline: A <kind> that <went> is named, and the rule is known by what is left
       Given the copy's "<path>" reads:
         """
