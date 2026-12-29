@@ -78,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
         return _rust(root, args)
     package = python.read(root)
     if args.check:
+        for line in python.warnings(package):
+            print(f"pubdep: warning: {line}", file=sys.stderr)
         found = python.problems(package)
         for line in found:
             print(f"pubdep: {line}", file=sys.stderr)

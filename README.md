@@ -19,6 +19,7 @@ a package that uses this one can read it. For each cublet:
 | `tier` | 0 to 4; a cublet uses only cublets of its own tier or lower |
 | `uses` | cublets it uses: its own package's by name, other packages' as `package:cublet` |
 | `third_party` | other packages it imports, as `pypi:name` |
+| `programs` | the programs its code starts, by name; there only when it has some. `unnamed_programs` is true when it starts one that nobody named ([Programs](#programs)) |
 | `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: what the cublet promises to do. `rules` is there only when it has some |
 | `proofs`, `models` | the theorems that prove its rules, and the properties of models that check them, by rule; counted in `behaviour` too, and each there only when it has some |
 | `contract` | its SPEC's id, or null when it has none |
@@ -48,6 +49,27 @@ tests = ["cublets/core/vectors.json"]
 A package laid out as pubbase is (`cublets/NAME/cublet.json` beside
 `cublets/NAME/SPEC.md`) is read that way instead, and only its declared modules
 are cublets.
+
+### Programs
+
+A package depends on what it runs as it does on what it imports: one that starts
+`pubrel` needs a pubrel that answers it. The record lists the programs each cublet's
+code starts, `git` as well as our own. pubdep knows no fleet, so whoever reads the
+record says which of them are packages of it. pubint reads the calls (its
+`program_runs`), as its scan does.
+
+Where the code doesn't say which program it starts, because another module hands it
+in or it is worked out, the check warns and the record says `unnamed_programs`. Name
+them, or say `[]` when none of them matters:
+
+```toml
+[tool.pubdep.cublets.derived]
+programs = ["pubdep"]             # in a crate: under [package.metadata.cublet]
+```
+
+A name declared this way must stand in the cublet's code, so one that is no longer
+started doesn't stay. No id counts the programs, since the record can't say which
+version of one will run.
 
 ### Rules
 
