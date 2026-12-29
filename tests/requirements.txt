@@ -6,6 +6,7 @@ pubtestrules==0.8.15
 pubbase>=0.3,<0.4
 pubint>=0.29.2
 gherkin-official>=29
+packaging>=24
 # And its extra's, `external`.
 tree-sitter>=0.25
 tree-sitter-javascript>=0.25

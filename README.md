@@ -467,6 +467,33 @@ source is good. A publisher's proof is read, and its signature is not checked.
 pip install 'pubdep[external,source]'
 ```
 
+## The order of a release
+
+When several packages have something to release, one waits for another only where the
+code it ships uses something that the other changed in a way it may notice. Two steps
+say so:
+
+1. `pubdep facts REF`, in each repository, prints what it ships, what its cublets use and
+   start of other packages, which versions it takes, and the class of each change since REF,
+   its last release.
+2. `pubdep.order.waits({repository: {"facts": ..., "to": {package: version}}})` takes those
+   of every repository that has something to release. It gives each one its wave, whom it
+   waits for and why (`order.why` says it in words), what it uses and need not wait for, and
+   what isn't known of it.
+
+| The used cublet | Its user |
+|---|---|
+| had an `output-change` or is `unknown` | waits |
+| had an `interface-break` | waits, and needs a person |
+| changed in any other way | need not wait, unless it is built with exact versions (tiers 3 and 4) and code moved |
+| changed, and the user's range leaves the new version out | waits, and needs a person to move the range |
+| whichever, and the user takes only the new version | waits |
+
+What only the tests use is no edge. A package without a record counts as a whole: what it
+needs is what its manifest says, and what it changed is `unknown`. "Need not wait" is as
+good as the rules the cublet states: the user's own suite, on the new version, is what
+confirms it. The table is written and proved in Lean ([proofs](proofs/README.md)).
+
 ## Development
 
 ```sh

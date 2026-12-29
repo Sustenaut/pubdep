@@ -8,9 +8,11 @@ LEAN_HOME ?= $(CURDIR)/proofs/.lean/lean-$(LEAN_VERSION)-linux
 
 check: sync-check rules ## Everything CI runs
 
-classes: $(LEAN_HOME)/bin/lean ## Write the change classes' Python and vectors from proofs/Classes.lean
+classes: $(LEAN_HOME)/bin/lean ## Write the Python and vectors that proofs/*.lean print
 	$(LEAN_HOME)/bin/lean --run proofs/Classes.lean > src/pubdep/classes.py
 	$(LEAN_HOME)/bin/lean --run proofs/Classes.lean cases > tests/vectors/classes.json
+	$(LEAN_HOME)/bin/lean --run proofs/Waits.lean > src/pubdep/waits.py
+	$(LEAN_HOME)/bin/lean --run proofs/Waits.lean cases > tests/vectors/waits.json
 
 proofs: $(LEAN_HOME)/bin/lean ## Check the Lean proofs, and that the Python is what they print
 	cd proofs && PATH="$(LEAN_HOME)/bin:$$PATH" ../.venv/bin/python -m pytest -q $(PYTEST_ARGS)

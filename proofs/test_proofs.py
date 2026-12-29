@@ -12,7 +12,6 @@ from pytest_bdd import parsers, scenarios, then, when
 from pubdep import python
 
 HERE = Path(__file__).parent
-CLASSES = HERE / "Classes.lean"
 # Lean's own: a proof that uses no more is checked by Lean's kernel throughout.
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
 
@@ -33,13 +32,16 @@ def _lean(*arguments: str, text: str | None = None) -> str:
 
 @when("Lean is asked what each theorem that names a rule rests on")
 def _axioms(seen: dict) -> None:
-    theorems = sorted({proof.name for proof in python.read(HERE.parent).proofs if proof.kind == "proofs"})
-    asked = "".join(f"#print axioms Classes.{theorem}\n" for theorem in theorems)
-    said = _lean("--stdin", text=f"{CLASSES.read_text(encoding='utf-8')}\n{asked}")
-    says = re.findall(r"'Classes\.(\S+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", said)
-    assert theorems and sorted(theorem for theorem, _ in says) == theorems, said
-    seen["gaps"] = re.findall(r"declaration uses .sorry.*", said)
-    seen["axioms"] = {theorem: set(re.split(r",\s*", axioms)) if axioms else set() for theorem, axioms in says}
+    proofs = [proof for proof in python.read(HERE.parent).proofs if proof.kind == "proofs"]
+    seen["gaps"], seen["axioms"] = [], {}
+    for file in sorted(HERE.glob("[!.]*.lean")):
+        theorems = sorted({f"{file.stem}.{proof.name}" for proof in proofs if Path(proof.path).name == file.name})
+        asked = "".join(f"#print axioms {theorem}\n" for theorem in theorems)
+        said = _lean("--stdin", text=f"{file.read_text(encoding='utf-8')}\n{asked}")
+        says = re.findall(r"'(\S+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", said)
+        assert theorems and sorted(theorem for theorem, _ in says) == theorems, said
+        seen["gaps"] += re.findall(r"declaration uses .sorry.*", said)
+        seen["axioms"] |= {theorem: set(re.split(r",\s*", axioms)) if axioms else set() for theorem, axioms in says}
 
 
 @then("each rests on nothing but propext, Classical.choice and Quot.sound")
@@ -48,14 +50,14 @@ def _standard(seen: dict) -> None:
     assert not more, f"these rest on more: {more}"
 
 
-@then("Lean warns of no gap in the file, in a theorem that names no rule either")
+@then("Lean warns of no gap in the files, in a theorem that names no rule either")
 def _whole(seen: dict) -> None:
     assert not seen["gaps"], seen["gaps"]
 
 
-@when(parsers.parse('Lean prints the classes as "{what}"'))
-def _prints(seen: dict, what: str) -> None:
-    seen["printed"] = _lean("--run", str(CLASSES), what)
+@when(parsers.parse('Lean runs "{source}" for its "{what}"'))
+def _prints(seen: dict, source: str, what: str) -> None:
+    seen["printed"] = _lean("--run", str(HERE / source), what)
 
 
 @then(parsers.parse('it is the text of "{file}"'))

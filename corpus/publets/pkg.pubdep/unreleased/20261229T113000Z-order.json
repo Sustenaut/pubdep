@@ -1,0 +1,4 @@
+{
+  "category": "added",
+  "change": "`pubdep facts REF` prints what a repository ships, what its cublets use of other packages, the versions it takes and what changed since REF; `pubdep.order.waits` takes the facts of every repository that has something to release and says which waits for which, for which cublet and why. Proved of a model in Lean: a change to outputs, an unknown one or a broken interface is always waited for, and any other makes nobody wait whose range takes it, unless it is built with exact versions. Needs `packaging`"
+}

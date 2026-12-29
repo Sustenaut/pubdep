@@ -11,10 +11,10 @@ from commands import said
 from pubtest.steps import phrase
 from pytest_bdd import given, scenarios, when
 
-from pubdep import change, python, rust
+from pubdep import change, manifests, python, rust
 from pubdep.classes import classify
 
-scenarios("classify.feature", "classify-rust.feature")
+scenarios("classify.feature", "classify-rust.feature", "facts.feature")
 
 TESTS = Path(__file__).resolve().parents[1]
 SRC = "src/sample"
@@ -212,3 +212,20 @@ def run_classify_links_json(pubtest_ctx, ref):
 @when(phrase('I run classify on the copy since "{ref}" as JSON'))
 def run_classify_json(pubtest_ctx, ref):
     pubtest_ctx.attempt(lambda: json.loads(said("classify", "--json", "--root", str(pubtest_ctx.copy), "--", ref)))
+
+
+@given(phrase('the module "{path}" of the copy now starts "{program}"'))
+def module_starts(pubtest_ctx, path, program):
+    module = pubtest_ctx.copy / path
+    module.write_text(f'{module.read_text(encoding="utf-8")}\nimport subprocess\nsubprocess.run(["{program}"])\n', encoding="utf-8")
+
+
+@when(phrase('I read the copy\'s facts since "{ref}"'))
+def read_facts(pubtest_ctx, ref):
+    pubtest_ctx.attempt(lambda: json.loads(said("facts", "--root", str(pubtest_ctx.copy), "--", ref)))
+
+
+@when("I read the crates the copy's manifests name")
+def read_crates(pubtest_ctx):
+    (pubtest_ctx.copy / "pyproject.toml").unlink()
+    pubtest_ctx.attempt(lambda: manifests.packages(pubtest_ctx.copy))

@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "db38d3c3f07fab2b59fd99b2f7bff7c415c0f97ecdca70cd9de636129ce01496",
       "contract": null,
-      "implementation": "4dffc99f25811693dcfaa8155cf2cc6ab624f34a7d7ad761230eaaf71bfab43c",
+      "implementation": "c7fd222810e320a1f5f4e0c0fcd9ab5850bfc2f5ecf98215e5d57eb6fe86c146",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -23,7 +23,7 @@
         "__main__.rules",
         "__main__.rust-rules"
       ],
-      "source": "9de98994b1c4225f4ca31703f9bc4b605f4118697cd07af4b0ef3b3d20bfe1e4",
+      "source": "625b3802815413ea9d9f1a3caa76691fe698403fc557ebc683f7667d5e76beec",
       "tests": [],
       "third_party": [
         "pypi:cryptography"
@@ -34,6 +34,7 @@
         "change",
         "classes",
         "external",
+        "order",
         "promises",
         "pubbase:errors",
         "pubbase:paths",
@@ -85,7 +86,7 @@
       ]
     },
     "classes": {
-      "behaviour": "a798f51ac69ab4b636294ece6e890dc15b7b0927f00d9d5f0d36aae57a22782d",
+      "behaviour": "3e96c2231b20a05fe600f122a187628451419c30b5bfd135b81fe83913af9c34",
       "contract": "07973c2c79a44c58af6a008798307a359435386c812eb27869c2a52c9484e496",
       "implementation": "37746a8cce8f6b078b0b837cd98a2e084f0a7f78fc23469d54e73dfd4a6cd2be",
       "interface": "678f6e956e7dfe899ac8d8ab91e01d3468c6292830f84f82f5d14396ea648afd",
@@ -159,6 +160,44 @@
       "uses": [
         "release",
         "syntax"
+      ]
+    },
+    "manifests": {
+      "behaviour": null,
+      "contract": null,
+      "implementation": "ef0280d9fd3d19bb3bc54446188d210a0dfa410b8dadca37fedb7410c46374f2",
+      "interface": "dbf85e5ea8574d483e346d9b433cf75774573476a8392ae3aadd086d3533f9d3",
+      "source": "dfad104f6dc0dc95e12d95d92036187e2750f025f8db0f0c85fc929c4e89c254",
+      "tests": [],
+      "third_party": [
+        "pypi:packaging"
+      ],
+      "tier": 2,
+      "uses": []
+    },
+    "order": {
+      "behaviour": "74630f7d81eda6d125848a90d14c7e62faaf324a8468d4c83911f3a2253a2357",
+      "contract": null,
+      "implementation": "d632cfdd7e6714e62620a242256b7eab1465afdfb0d2182856edba0509cc36cc",
+      "interface": "4d805e32574aa30309861f434c936f55c120c6e8b6af82e7f4b9bfaefcce5104",
+      "rules": [
+        "order.edges",
+        "order.facts",
+        "order.unknown",
+        "order.waves"
+      ],
+      "source": "a9246216d41b2e511a5f8f4cf7770112d079e293b6118318876507415233d850",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": [
+        "change",
+        "classes",
+        "manifests",
+        "python",
+        "ranges",
+        "rust",
+        "waits"
       ]
     },
     "programs": {
@@ -239,6 +278,22 @@
         "pubbase:ids",
         "rules"
       ]
+    },
+    "ranges": {
+      "behaviour": "078545d1b356622575a5125563843f0d4d8d8e3ec847173b0e880e7dcfe0bace",
+      "contract": null,
+      "implementation": "c19db08cb93605945a37325c5f7096f110a49fa4ad5736ea6d45578d50008417",
+      "interface": "fa46cd891b4b4c2af461a1dad0b2f4bb919788f22e0bcb18f9cf8c3f9e052f04",
+      "rules": [
+        "ranges.takes"
+      ],
+      "source": "fa452ba7ca02c896f5330644b746959d3867298b23e9773b9c18405e1fb68766",
+      "tests": [],
+      "third_party": [
+        "pypi:packaging"
+      ],
+      "tier": 2,
+      "uses": []
     },
     "reads_javascript": {
       "behaviour": "eb64aa577d9cf714c22f1522b9b21e305c0c24780cbe8b545934caaed50a1c80",
@@ -423,6 +478,47 @@
         "pypi:tree-sitter-rust",
         "pypi:tree-sitter-typescript"
       ],
+      "tier": 2,
+      "uses": []
+    },
+    "waits": {
+      "behaviour": "a563f1277842f5fa7dcd493aab7aaa84ed99f89b657d103e72754d5308397c11",
+      "contract": "9430e22791bacd2f30654f6d6574d50bff8b538f5eafa33a320428728bb55cbd",
+      "implementation": "3b4fdb91c3aa0145b0bf7e6794a758057bd5a718e253e3f718ce9e2d5038e8ab",
+      "interface": "8dca33ad80fb33746328af432818e88e9fe6a0253df9d622def54f5b586c7d64",
+      "proofs": {
+        "waits.heard": [
+          "moved_outputs_are_waited_for"
+        ],
+        "waits.needed": [
+          "needed_is_waited_for"
+        ],
+        "waits.person": [
+          "person_means"
+        ],
+        "waits.pinned": [
+          "pinned_waits_for_code"
+        ],
+        "waits.quiet": [
+          "other_is_free"
+        ],
+        "waits.table": [
+          "all_is_all"
+        ]
+      },
+      "rules": [
+        "waits.heard",
+        "waits.needed",
+        "waits.person",
+        "waits.pinned",
+        "waits.quiet",
+        "waits.table"
+      ],
+      "source": "85abd623a4faf102c8c744c3502739ad08b5f17df1c4164c21a7a4d200f11af3",
+      "tests": [
+        "tests/vectors/waits.json"
+      ],
+      "third_party": [],
       "tier": 2,
       "uses": []
     }

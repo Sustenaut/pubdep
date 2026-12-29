@@ -13,7 +13,7 @@ requires-python = ">=3.11"
 authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
 # pubdep is tier 2. The hash and surface rules are pubbase's cublet `ids`, so
 # pubdep and pubbase can never count a cublet differently.
-dependencies = ["pubbase>=0.3,<0.4", "pubint>=0.27.11", "gherkin-official>=29"]
+dependencies = ["pubbase>=0.3,<0.4", "pubint>=0.27.11", "gherkin-official>=29", "packaging>=24"]
 
 # What `pubdep external` reads third-party releases with: compiled parsers, so
 # only who runs it installs them, not every repository with a record.
@@ -48,6 +48,11 @@ tier = 2
 [tool.pubdep.cublets.classes]
 spec = "proofs/Classes.lean"
 tests = ["tests/vectors/classes.json"]
+
+# Printed from Lean too.
+[tool.pubdep.cublets.waits]
+spec = "proofs/Waits.lean"
+tests = ["tests/vectors/waits.json"]
 
 # The cublets record is made from the code, so an edit to it asks for no test.
 [tool.pubtest]
