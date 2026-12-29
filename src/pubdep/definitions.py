@@ -47,7 +47,7 @@ from dataclasses import dataclass
 
 WORDS = {"proofs": re.compile(r"«[^»\n]*»|[\w'!?]+"), "models": re.compile(r"\w+")}
 # What a Quint action says of the next state: `x' = 1`, `assign(x, 1)` or `x.assign(1)`.
-SETS = re.compile(r"(\w+)'\s*=|\bassign\s*\(\s*(?:\w+::)*(\w+)|(\w+)\s*\.\s*assign\b")
+SETS = re.compile(r"\b(\w++)'\s*=|\bassign\s*\(\s*(?:\w++::)*+(\w+)|\b(\w++)\s*+\.\s*assign\b")
 QUOTED = re.compile(r'"((?:\\.|[^"\\])*)"')
 OPENS, CLOSES = "([{⟨⦃⟦", ")]}⟩⦄⟧"
 
