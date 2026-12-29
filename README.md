@@ -490,7 +490,8 @@ say so:
 | whichever, and the user's manifest takes only the new version, its code naming the package or not | waits |
 
 Who starts a program is asked about every cublet the program reaches, not its first alone:
-the user's tests may replay an old answer of it, so they wouldn't notice. A public name that
+the user's tests may replay an old answer of it, so they wouldn't notice. One that is gone counts
+as reached. A public name that
 is gone inside the program breaks nobody who only starts it. Imports are followed one step:
 if `lib` waits for `base`, who uses `lib` isn't told to wait for `base`, and gets it with its
 next lock.

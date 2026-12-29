@@ -70,6 +70,11 @@ def also_changed(fleet, cublet, repo, kind):
     fleet[repo]["facts"]["changes"][cublet] = _change(kind)
 
 
+@given(phrase('"{cublet}" of "{repo}" was taken away'))
+def taken_away(fleet, cublet, repo):
+    fleet[repo]["facts"]["changes"][cublet] = {"class": "interface-break", "moved": True, "within": "unknown"}
+
+
 @given(phrase('"{repo}" asks for "{package}" "{asked}"'))
 def asks(fleet, repo, package, asked):
     for one in fleet[repo]["facts"]["packages"].values():

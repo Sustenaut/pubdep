@@ -108,6 +108,7 @@ class Unit:
             new = set(cublets.get(todo.pop(), {"inside": []})["inside"]) - reached
             reached |= new
             todo += new
+        reached |= changes.keys() - cublets.keys()  # one that is gone may have been part of it
         own = self.changed(package, first)
         found = _worst({name: one for name, one in changes.items() if name in reached - {first}}, "within")
         worst = min((own, found), key=lambda one: WORST.index(one["class"]))
@@ -144,7 +145,7 @@ class Place:
         askers = [ships[_plain(by)]] if _plain(by) in ships else list(ships.values())
         needs = [need for one in askers for name, need in one["requires"].items() if _plain(name) == _plain(self.package)]
         released = self.unit.ships().get(_plain(self.package), {}).get("version")
-        said = [ranges.takes("pypi" if need["range"].startswith("==") else self.unit.facts["ecosystem"],
+        said = [ranges.takes("pypi" if need["range"].startswith("==") else user.facts["ecosystem"],
                              need["range"], released, self.unit.to[self.package]) for need in needs]
         said = ["both" if need["exact"] and one == "outside" else one for need, one in zip(needs, said)]
         return Taken(next((worst for worst in ("outside", "next") if worst in said), "both"), any(need["exact"] for need in needs))

@@ -141,6 +141,20 @@ Feature: Which packages wait for which
       When I put them in order and read why
       Then the result is "app waits for lib: cli starts libtool, of lib, which runs one: its code or what it uses moved, and so did its rules or vectors"
 
+    Scenario: A cublet the program may have run is gone
+      Given "lib" installs the program "libtool", which starts "two"
+      And "gone" of "lib" was taken away
+      And "app" releases "app" 2.1 after 2.0, where "cli" starts "libtool"
+      When I put them in order and read why
+      Then the result is "app waits for lib: cli starts libtool, of lib, which runs gone: its code or what it uses moved, and no rule or vector says what it does"
+
+    Scenario: A crate's program is asked for as the user's own manifest writes ranges
+      Given "space" is a Rust workspace that releases "kit" 1.3.0 after 1.2.0, where "kit" and "other" had an "implementation-only"
+      And "app" releases "app" 2.1 after 2.0, where "cli" starts "kit"
+      And "app" asks for "kit" "~=1.2"
+      When I put them in order
+      Then the result is "app 1, lib 1, space 1"
+
     Scenario: A name that only the program's own cublets import is no break for who starts it
       Given "lib" installs the program "libtool", which starts "two"
       And "two" of "lib" uses "one" beside it
