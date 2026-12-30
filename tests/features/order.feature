@@ -14,7 +14,7 @@ Feature: Which packages wait for which
   @rule:waits.heard
   Rule: Who uses a cublet whose outputs may have moved, or whose interface broke, waits
 
-    Scenario: Every such use
+    Scenario: Every use of a change that may have moved its outputs
       When I answer the uses whose kind is "output-change, unknown, interface-break"
       Then the result is "person, waits"
 
@@ -49,7 +49,7 @@ Feature: Which packages wait for which
   @rule:waits.needed
   Rule: Who takes only the version to come waits for it
 
-    Scenario: Every such use
+    Scenario: Every use that takes only the version to come
       When I answer the uses that take "next"
       Then the result is "person, waits"
 
@@ -90,7 +90,7 @@ Feature: Which packages wait for which
   @rule:waits.pinned
   Rule: Who is built with exact versions waits wherever code it uses moved
 
-    Scenario: Every such use
+    Scenario: Every use that is pinned and whose code moved
       When I answer the uses that are pinned and whose code moved
       Then the result is "person, waits"
 

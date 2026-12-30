@@ -482,7 +482,7 @@
       "uses": []
     },
     "waits": {
-      "behaviour": "0bdf6d9cfbe3533ebe95edaa7e80c4593f28f1ac15133446d17b2b4a9def6388",
+      "behaviour": "acfac94bdfec9fd757bfdefdee55318377e275b95b00b5e54b77d8a469fdc74a",
       "contract": "9430e22791bacd2f30654f6d6574d50bff8b538f5eafa33a320428728bb55cbd",
       "implementation": "3b4fdb91c3aa0145b0bf7e6794a758057bd5a718e253e3f718ce9e2d5038e8ab",
       "interface": "8dca33ad80fb33746328af432818e88e9fe6a0253df9d622def54f5b586c7d64",
