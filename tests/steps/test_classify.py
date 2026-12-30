@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import shutil
 import subprocess
 from pathlib import Path
 
 from commands import said
 from pubtest.steps import phrase
-from pytest_bdd import given, scenarios, when
+from pytest_bdd import given, parsers, scenarios, then, when
 
 from pubdep import change, manifests, python, rust
 from pubdep.classes import classify
@@ -91,13 +93,42 @@ def gains_module(pubtest_ctx, branch, path):
     _git(root, "checkout", "-q", "work")
 
 
-@given(phrase('the copy\'s branch "{branch}" has no record'))
-def no_record(pubtest_ctx, branch):
+def _without_record(root: Path) -> None:
+    (root / SRC / "cublets.json").unlink()
+
+
+def _older_record(root: Path) -> None:
+    (root / SRC / "cublets.json").write_text('{"format": 2, "items": {}}\n', encoding="utf-8")
+
+
+def _undeclared(root: Path) -> None:
+    _without_record(root)
+    text = (root / "pyproject.toml").read_text(encoding="utf-8")
+    (root / "pyproject.toml").write_text(text[:text.index("[tool.pubdep]")], encoding="utf-8")
+
+
+def _cycle(root: Path) -> None:
+    _without_record(root)
+    for one, other in (("one", "other"), ("other", "one")):
+        (root / SRC / f"{one}.py").write_text(f"from sample import {other}\n", encoding="utf-8")
+
+
+BASES = {"no record": _without_record, "a record of format 2": _older_record, "no [tool.pubdep] table": _undeclared,
+         "a cycle and no record": _cycle, "no package": lambda root: shutil.rmtree(root / SRC)}
+
+
+@given(parsers.re(f"the copy's branch \"(?P<branch>[^\"]+)\" has (?P<what>{'|'.join(map(re.escape, BASES))})"))
+def another_base(pubtest_ctx, branch, what):
+    """The commit has it; the files are put back after."""
     root = pubtest_ctx.copy
     _git(root, "checkout", "-q", "-b", branch)
-    _git(root, "rm", "-q", f"{SRC}/cublets.json")
-    _git(root, "commit", "-q", "-m", "no record")
+    BASES[what](root)
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", what)
     _git(root, "checkout", "-q", "-B", "work")
+    _git(root, "rm", "-q", "-r", "--cached", ".")
+    _git(root, "checkout", "main", "--", ".")
+    _git(root, "clean", "-fdq", SRC)
 
 
 @given(phrase('the copy\'s branch "{branch}" has no workspace'))
@@ -166,8 +197,14 @@ def by_class(pubtest_ctx, classes):
 
 @when(phrase('I classify the copy since "{ref}"'))
 def classified(pubtest_ctx, ref):
+    pubtest_ctx.since = ref
     pubtest_ctx.attempt(lambda: ", ".join(
         f"{one.cublet}: {one.kind}" for one in sorted(change.since(pubtest_ctx.copy, ref), key=lambda one: one.cublet)))
+
+
+@then(phrase('the result is the same as since "{ref}"'))
+def same_as_since(pubtest_ctx, ref):
+    assert change.since(pubtest_ctx.copy, pubtest_ctx.since) == change.since(pubtest_ctx.copy, ref) != []
 
 
 @when(phrase('I classify the copy since "{ref}" and look at its files'))
