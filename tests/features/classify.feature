@@ -229,11 +229,17 @@ Feature: The class of a change
         | a record of format 2   |
         | no [tool.pubdep] table |
 
-    Scenario: A commit whose cublets use each other in a cycle can't be worked out
-      Given the copy's branch "bare" has a cycle and no record
+    Scenario Outline: A commit with <what> can't be worked out
+      Given the copy's branch "bare" has <what>
       When I run classify on the copy since "bare"
-      Then the result includes "has no record, and none can be made: cublets use each other in a cycle"
+      Then the result includes "<said>"
       And the result includes "exit 1"
+
+      Examples:
+        | what                            | said                                                                      |
+        | a cycle and no record           | has no record, and none can be made: cublets use each other in a cycle    |
+        | a broken module and no record   | has no record, and none can be made: a module can't be read               |
+        | a broken pyproject.toml         | can't be read                                                             |
 
   @rule:__main__.classify
   Rule: The report groups the cublets by class, worst first, and says what moved
