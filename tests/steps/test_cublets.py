@@ -27,6 +27,7 @@ scenarios("rust-rules.feature")
 scenarios("rules.feature")
 scenarios("proofs.feature")
 scenarios("definitions.feature")
+scenarios("programs.feature")
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -171,6 +172,11 @@ def read_slice(pubtest_ctx, path):
         record = json.loads((pubtest_ctx.copy / path).read_text(encoding="utf-8"))
         return {"package": record["package"]["name"], "cublets": str(sorted(record["cublets"]))}
     pubtest_ctx.attempt(slice_of)
+
+
+@when(phrase('I read what the copy\'s record says of the programs "{cublet}" starts'))
+def read_programs(pubtest_ctx, cublet):
+    pubtest_ctx.attempt(lambda: {key: said for key, said in _record(pubtest_ctx.copy)["cublets"][cublet].items() if "programs" in key})
 
 
 @when("I check the copy's cublets as the program does")

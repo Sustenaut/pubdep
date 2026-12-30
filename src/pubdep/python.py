@@ -4,11 +4,11 @@ A cublet is one module of the package. A package declares its cublets in one of
 two ways:
 
 - `cublets/NAME/cublet.json` for each cublet (pubbase's way): `tier`, `uses`
-  (checked against the module's imports) and `tests`; the contract is
+  (checked against the module's imports), `tests` and `programs`; the contract is
   `cublets/NAME/SPEC.md`; the module is `src/PACKAGE/NAME.py`. Only the
   declared modules are cublets.
 - `[tool.pubdep]` in pyproject.toml: `tier` for every module of the package,
-  and `[tool.pubdep.cublets."NAME"]` with `tier`, `spec` and `tests` for one.
+  and `[tool.pubdep.cublets."NAME"]` with `tier`, `spec`, `tests` and `programs` for one.
   Every module is a cublet, named by its dotted path inside the package
   (`cli`, `steps.common`, `__init__`).
 
@@ -32,7 +32,7 @@ from typing import Any
 
 from pubbase import ids
 
-from pubdep import proofs, rules
+from pubdep import programs, proofs, rules
 
 FORMAT = 3
 TIERS = range(5)
@@ -52,6 +52,7 @@ class Cublet:
     tests: list[str]
     spec: str | None
     declared_uses: list[str] | None = None
+    programs: list[str] | None = None  # those it starts and doesn't name (programs.py)
     uses: dict[str, str] = field(default_factory=dict)
     third_party: dict[str, str] = field(default_factory=dict)
     unresolved: list[str] = field(default_factory=list)
@@ -107,6 +108,10 @@ def read(root: Path) -> Package:
     return package
 
 
+def _files(package: Package, cublet: Cublet) -> dict[str, str]:
+    return {_rel(package.root, cublet.module): cublet.module.read_text(encoding="utf-8")}
+
+
 def _module(package: str, cublet: str) -> str:
     """The module a cublet is, as code imports it."""
     return package if cublet == "__init__" else f"{package}.{cublet.removesuffix('.__init__')}"
@@ -124,7 +129,7 @@ def _cublets(root: Path, config: dict[str, Any]) -> Package:
             package.cublets[path.parent.name] = Cublet(
                 path.parent.name, directory / f"{path.parent.name}.py", cublet.get("tier"),
                 sorted(cublet.get("tests", [])), _rel(root, spec) if spec.is_file() else None,
-                sorted(cublet.get("uses", [])))
+                sorted(cublet.get("uses", [])), cublet.get("programs"))
         return package
     per_cublet = tool.get("cublets", {})
     for module in sorted(directory.rglob("*.py")):
@@ -133,7 +138,7 @@ def _cublets(root: Path, config: dict[str, Any]) -> Package:
         cublet_name = ".".join(module.relative_to(directory).with_suffix("").parts)
         own = per_cublet.get(cublet_name, {})
         package.cublets[cublet_name] = Cublet(cublet_name, module, own.get("tier", tool.get("tier")),
-                                        sorted(own.get("tests", [])), own.get("spec"))
+                                        sorted(own.get("tests", [])), own.get("spec"), programs=own.get("programs"))
     for unknown in sorted(set(per_cublet) - set(package.cublets)):
         package.problems.append(f"[tool.pubdep.cublets.{unknown!r}] names no module of {name}")
     return package
@@ -310,12 +315,20 @@ def computed(package: Package) -> dict[str, Any]:
             "interface": ids.interface_id(ids.python_surface(cublet.module.read_text(encoding="utf-8"))),
             "behaviour": ids.behaviour_id(tests | said),
             "contract": ids.contract_id(spec.read_bytes() if spec and spec.is_file() else None),
-        } | listed
+        } | listed | programs.listed(_files(package, cublet), cublet.programs)
         if cublet.unresolved:
             entry["unresolved"] = sorted(cublet.unresolved)
         out[name] = entry
-    package_block = {"name": _distribution(package), "ecosystem": "pypi", "tier0_primitives": package.primitives}
+    package_block = {"name": _distribution(package), "ecosystem": "pypi", "tier0_primitives": package.primitives
+                     } | programs.given(_scripts(package))
     return {"format": FORMAT, "package": package_block, "cublets": out, "_tiers": tiers}
+
+
+def _scripts(package: Package) -> dict[str, str]:
+    """The programs the package installs, and the cublet each one starts."""
+    scripts = _pyproject(package.root).get("project", {}).get("scripts", {})
+    return {name: cublet for name, entry in scripts.items()
+            if entry.split(".")[0].split(":")[0] == package.name and (cublet := _own(entry.split(":")[0], package))}
 
 
 def _distribution(package: Package) -> str:
@@ -334,6 +347,8 @@ def problems(package: Package) -> list[str]:
         for path in cublet.tests:
             if not (package.root / path).is_file():
                 found.append(f"cublet {name} names a test {path} that is not there")
+        if cublet.module.is_file():
+            found += programs.problems(name, _files(package, cublet), cublet.programs)
     if found:
         return found
     try:
@@ -366,6 +381,13 @@ def problems(package: Package) -> list[str]:
 def dump(record: dict[str, Any]) -> str:
     """cublets.json's text: sorted keys, two-space indent, a final newline."""
     return json.dumps({k: v for k, v in record.items() if not k.startswith("_")}, indent=2, sort_keys=True) + "\n"
+
+
+def warnings(package: Package) -> list[str]:
+    """What the check names but does not fail on: the programs its record can't list."""
+    unnamed = {name: programs.listed(_files(package, cublet), cublet.programs)
+               for name, cublet in package.cublets.items() if cublet.module.is_file()}
+    return programs.warnings(unnamed, "[tool.pubdep.cublets.{!r}] programs")
 
 
 def write(package: Package) -> Path:

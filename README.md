@@ -19,6 +19,7 @@ a package that uses this one can read it. For each cublet:
 | `tier` | 0 to 4; a cublet uses only cublets of its own tier or lower |
 | `uses` | cublets it uses: its own package's by name, other packages' as `package:cublet` |
 | `third_party` | other packages it imports, as `pypi:name` |
+| `programs` | the programs its code starts, by name; there only when it has some. `unnamed_programs` is true when it starts one that nobody named ([Programs](#programs)) |
 | `tests`, `rules`, `behaviour` | its vectors, the ids of the rules it keeps, and the id of both: what the cublet promises to do. `rules` is there only when it has some |
 | `proofs`, `models` | the theorems that prove its rules, and the properties of models that check them, by rule; counted in `behaviour` too, and each there only when it has some |
 | `contract` | its SPEC's id, or null when it has none |
@@ -48,6 +49,28 @@ tests = ["cublets/core/vectors.json"]
 A package laid out as pubbase is (`cublets/NAME/cublet.json` beside
 `cublets/NAME/SPEC.md`) is read that way instead, and only its declared modules
 are cublets.
+
+### Programs
+
+A package depends on what it runs as it does on what it imports: one that starts
+`pubrel` needs a pubrel that answers it. The record lists the programs each cublet's
+code starts, `git` as well as our own. A package's own record says, in `package.programs`,
+which programs it installs and the cublet each one starts, so the records of a fleet
+together tell which package a program comes from. pubint reads the calls (its
+`program_runs`), as its scan does.
+
+Where the code doesn't say which program it starts, because another module hands it
+in or it is worked out, the check warns and the record says `unnamed_programs`. Name
+them, or say `[]` when none of them matters:
+
+```toml
+[tool.pubdep.cublets.derived]
+programs = ["pubdep"]             # in a crate: under [package.metadata.cublet]
+```
+
+A name declared this way must stand in the cublet's code, so one that is no longer
+started doesn't stay. No id counts the programs, since the record can't say which
+version of one will run.
 
 ### Rules
 
@@ -443,6 +466,41 @@ source is good. A publisher's proof is read, and its signature is not checked.
 ```sh
 pip install 'pubdep[external,source]'
 ```
+
+## The order of a release
+
+When several packages have something to release, one waits for another only where the
+code it ships uses something that the other changed in a way it may notice. Two steps
+say so:
+
+1. `pubdep facts REF`, in each repository, prints what it ships, what its cublets use and
+   start of other packages, which versions it takes, and the class of each change since REF,
+   its last release.
+2. `pubdep.order.waits({repository: {"facts": ..., "to": {package: version}}})` takes those
+   of every repository that has something to release. It gives each one its wave, whom it
+   waits for and why (`order.why` says it in words), what it uses and need not wait for, and
+   what isn't known of it.
+
+| The used cublet | Its user |
+|---|---|
+| had an `output-change` or is `unknown` | waits |
+| had an `interface-break` | waits, and needs a person |
+| changed in any other way | need not wait, unless code moved and it is built with exact versions: a cublet of tier 3 or 4, or a manifest that names one version or an address |
+| changed, and the user's range leaves the new version out | waits, and needs a person to move the range |
+| whichever, and the user's manifest takes only the new version, its code naming the package or not | waits |
+
+Who starts a program is asked about every cublet the program reaches, not its first alone:
+the user's tests may replay an old answer of it, so they wouldn't notice. One that is gone counts
+as reached. A public name that
+is gone inside the program breaks nobody who only starts it. Imports are followed one step:
+if `lib` waits for `base`, who uses `lib` isn't told to wait for `base`, and gets it with its
+next lock.
+
+What only the tests use is no edge. A package without a record counts as a whole: what it
+needs is what its manifest says, and what it changed is `unknown`; so is a cublet its user names and it doesn't have. "Need not wait" is as
+good as the rules the cublet states: the user's own suite, on the new version, is what
+confirms it. A person is needed before the user can take the *newest*; released alone, it
+still works with the version that is out. The table is written and proved in Lean ([proofs](proofs/README.md)).
 
 ## Development
 

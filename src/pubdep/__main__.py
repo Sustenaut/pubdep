@@ -29,7 +29,7 @@ from pathlib import Path
 
 from pubbase import Outside, confined
 
-from pubdep import change, promises, python, rust
+from pubdep import change, order, promises, python, rust
 from pubdep.classes import SAYS
 from pubdep.rules import NoLinks, unproven
 
@@ -55,6 +55,10 @@ def main(argv: list[str] | None = None) -> int:
                           help="name the recorded answers and the faults that each moved rule's scenarios ran on, "
                                "from a traced run (coverage/links.json, from pubtest links)")
     compared.add_argument("--root", type=Path, default=Path.cwd(), help="the package's source tree (default: here)")
+    known = commands.add_parser("facts", allow_abbrev=False,
+                                help="as JSON, what the order of a release needs to know of this repository (order.py)")
+    known.add_argument("ref", help="its last release; where its packages were released apart, the oldest of them")
+    known.add_argument("--root", type=Path, default=Path.cwd(), help="the repository's source tree (default: here)")
     outside = commands.add_parser("external", allow_abbrev=False, help="what a third-party release gained")
     outside.add_argument("new", type=Path, metavar="NEW", help="its archive: .whl, .tar.gz, .tgz (npm) or .crate")
     outside.add_argument("--have", type=Path, metavar="OLD", help="the archive of the version we have (default: none, all is new)")
@@ -72,12 +76,17 @@ def main(argv: list[str] | None = None) -> int:
     root = args.root.resolve()
     if args.command == "classify":
         return _classify(root, args.ref, args.json, args.links)
+    if args.command == "facts":
+        print(json.dumps(order.facts(root, args.ref), indent=2))
+        return 0
     if args.command == "rules":
         return _rules(root, args.check)
     if rust.is_workspace(root):
         return _rust(root, args)
     package = python.read(root)
     if args.check:
+        for line in python.warnings(package):
+            print(f"pubdep: warning: {line}", file=sys.stderr)
         found = python.problems(package)
         for line in found:
             print(f"pubdep: {line}", file=sys.stderr)

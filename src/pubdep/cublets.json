@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "db38d3c3f07fab2b59fd99b2f7bff7c415c0f97ecdca70cd9de636129ce01496",
       "contract": null,
-      "implementation": "802e4c3e6767a9745958250a112d6cf0547b2eb1795063efffd1c8958c7c5b7d",
+      "implementation": "20eb00b99bca30869a1fa9426038e2f77e88e993e2ebdebd13b360b0baa21ed2",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -23,7 +23,7 @@
         "__main__.rules",
         "__main__.rust-rules"
       ],
-      "source": "55770ae143a6cf1a28d345c373b046ba68c91957f67e8ec4789557ca776ae9ff",
+      "source": "625b3802815413ea9d9f1a3caa76691fe698403fc557ebc683f7667d5e76beec",
       "tests": [],
       "third_party": [
         "pypi:cryptography"
@@ -34,6 +34,7 @@
         "change",
         "classes",
         "external",
+        "order",
         "promises",
         "pubbase:errors",
         "pubbase:paths",
@@ -58,8 +59,11 @@
     "change": {
       "behaviour": "baa12de4c7fa134ac9d289d61b8c3d156869acbbef72fc49c6df72039a444eed",
       "contract": null,
-      "implementation": "eca5113a08436240fbb42e33d7415407ac9dfbfada230978a268a76ff8e4332a",
+      "implementation": "55a45c76502e6023945b00529afb630b9a2dbbc57bafa50faa48cf8a737b2f3d",
       "interface": "dbb3d361e9de0f9d356fed35815b2a070a6fe197021208755c850dc30ed3c0b5",
+      "programs": [
+        "git"
+      ],
       "rules": [
         "change.base",
         "change.classes",
@@ -82,7 +86,7 @@
       ]
     },
     "classes": {
-      "behaviour": "a798f51ac69ab4b636294ece6e890dc15b7b0927f00d9d5f0d36aae57a22782d",
+      "behaviour": "3e96c2231b20a05fe600f122a187628451419c30b5bfd135b81fe83913af9c34",
       "contract": "07973c2c79a44c58af6a008798307a359435386c812eb27869c2a52c9484e496",
       "implementation": "37746a8cce8f6b078b0b837cd98a2e084f0a7f78fc23469d54e73dfd4a6cd2be",
       "interface": "678f6e956e7dfe899ac8d8ab91e01d3468c6292830f84f82f5d14396ea648afd",
@@ -158,6 +162,62 @@
         "syntax"
       ]
     },
+    "manifests": {
+      "behaviour": null,
+      "contract": null,
+      "implementation": "5a4a14539bfa6e20ab6ad74d98789bafb09786e62273ec86d685bee8c0acb4c5",
+      "interface": "465a179bf200c665302854eea929fe33dd5633d75584df8619fecaa129fb5a55",
+      "source": "37a1919e4c3741131995c29fde6916eb852419aaba677a4b540f83f377991e09",
+      "tests": [],
+      "third_party": [
+        "pypi:packaging"
+      ],
+      "tier": 2,
+      "uses": []
+    },
+    "order": {
+      "behaviour": "3eac0fab76791e6e833e14b7d3cd7dd37d7e00c56f616ad5cb4074b5b5363c29",
+      "contract": null,
+      "implementation": "548382c912513917bfd39af61fe554ac4d92c99b2ee9184998ada172814a9771",
+      "interface": "6f55be820bd4a8f16da9a1972ed7a5b5f3af042710aeb134150839afad794cd8",
+      "rules": [
+        "order.edges",
+        "order.facts",
+        "order.unknown",
+        "order.waves"
+      ],
+      "source": "95e99bf050a5c8f08c54a2c3cda9dc88c34bd1988130fd1ae8076a2e7d26a844",
+      "tests": [],
+      "third_party": [],
+      "tier": 2,
+      "uses": [
+        "change",
+        "classes",
+        "manifests",
+        "python",
+        "ranges",
+        "rust",
+        "waits"
+      ]
+    },
+    "programs": {
+      "behaviour": "1f949f195d12a5568d5b19fcd5da84d2e13680870ad2cf96812111cd3931c88a",
+      "contract": null,
+      "implementation": "76dffa3da93e61d3bee0fb2fb8981baa560f6b9542166e93b76700d9f40a7dbb",
+      "interface": "b12e721a1b726dd950d49b72ecb0f054a2a9a4b39dafe4684c2b1099e8126e7b",
+      "rules": [
+        "programs.checked",
+        "programs.given",
+        "programs.named"
+      ],
+      "source": "a40f9eb1f1b4501a3c2861074ae2b876ac5073ab38170f2b45a86b54a921f57d",
+      "tests": [],
+      "third_party": [
+        "pypi:pubint"
+      ],
+      "tier": 2,
+      "uses": []
+    },
     "promises": {
       "behaviour": "169d6488dc0dd9bf7e3bebc7c4359aa8437c84fd98d2fcf44d3f5d99a18b0da4",
       "contract": null,
@@ -198,8 +258,8 @@
     "python": {
       "behaviour": "58cfdf1349fe7b082784917ef6abe8b9109ebd154b801b0a7af1b1a444681edc",
       "contract": null,
-      "implementation": "f3b852b0af04141ace7ab19697441caab59822d754208456cefe2d0cc0b14467",
-      "interface": "47fdc6056344c6498083019d25d97847eff36ef493de691755729e9939f79666",
+      "implementation": "f0442650d3989781daeb4813880db780de2752926fbcf31c53a324790b49e825",
+      "interface": "372f3998fa249d3ab985984e1ddfb5c108002c00811ad493e1997c493130da50",
       "rules": [
         "python.current",
         "python.ids",
@@ -208,15 +268,32 @@
         "python.tiers",
         "python.uses"
       ],
-      "source": "e8c4ed2b83bf0548e4cd2d0a1ef9a151259ad17f13c4dc2a407a5b215174c2c4",
+      "source": "cdf01aa9915e533544e5df7a6555c4da51fcf1d6ab4a497ad0224dd35f797d87",
       "tests": [],
       "third_party": [],
       "tier": 2,
       "uses": [
+        "programs",
         "proofs",
         "pubbase:ids",
         "rules"
       ]
+    },
+    "ranges": {
+      "behaviour": "078545d1b356622575a5125563843f0d4d8d8e3ec847173b0e880e7dcfe0bace",
+      "contract": null,
+      "implementation": "2e0814e18bfc949a9b012bbf2568d00bb9d786c2f6f291e2f29f55e132ec771c",
+      "interface": "fa46cd891b4b4c2af461a1dad0b2f4bb919788f22e0bcb18f9cf8c3f9e052f04",
+      "rules": [
+        "ranges.takes"
+      ],
+      "source": "b1107bd7ad1151a68e4f0fd6c5dbc33bc7fa46b77531618c3febac62f8255841",
+      "tests": [],
+      "third_party": [
+        "pypi:packaging"
+      ],
+      "tier": 2,
+      "uses": []
     },
     "reads_javascript": {
       "behaviour": "eb64aa577d9cf714c22f1522b9b21e305c0c24780cbe8b545934caaed50a1c80",
@@ -313,8 +390,11 @@
     "rust": {
       "behaviour": "c5ad22ca470256a5049367a603a850bdeffbc60e312156434496d2967af5dc14",
       "contract": null,
-      "implementation": "4824cd4a444424419d61bb03f4fb230b81092f9ed6f32d10756aefb133c26c52",
-      "interface": "07f17cf9fe66c84a53817c54a332d2d9f6f5aa12a0c168b0a226caed3b1cf714",
+      "implementation": "309193253e2f88641484e0ab6498726bd084d6410b0d3d324c773d19ff13f13f",
+      "interface": "e792ff5f7ecabe787b4ec0f6cf4c200f9bc609b4c937f74dfaa175c1319c3635",
+      "programs": [
+        "cargo"
+      ],
       "rules": [
         "rust.declared",
         "rust.interface",
@@ -326,13 +406,14 @@
         "rust.tiers",
         "rust.uses"
       ],
-      "source": "3dbd78fbbba92a28deefe233b351304edaae91686e44a15161fb47b313008001",
+      "source": "f2c1482f8bcc22c52422c717a2799ba876a1c99590c6a5f8b24427d57bdf221a",
       "tests": [],
       "third_party": [
         "pypi:pubint"
       ],
       "tier": 2,
       "uses": [
+        "programs",
         "proofs",
         "pubbase:ids",
         "python",
@@ -399,12 +480,56 @@
       ],
       "tier": 2,
       "uses": []
+    },
+    "waits": {
+      "behaviour": "acfac94bdfec9fd757bfdefdee55318377e275b95b00b5e54b77d8a469fdc74a",
+      "contract": "9430e22791bacd2f30654f6d6574d50bff8b538f5eafa33a320428728bb55cbd",
+      "implementation": "3b4fdb91c3aa0145b0bf7e6794a758057bd5a718e253e3f718ce9e2d5038e8ab",
+      "interface": "8dca33ad80fb33746328af432818e88e9fe6a0253df9d622def54f5b586c7d64",
+      "proofs": {
+        "waits.heard": [
+          "moved_outputs_are_waited_for"
+        ],
+        "waits.needed": [
+          "needed_is_waited_for"
+        ],
+        "waits.person": [
+          "person_means"
+        ],
+        "waits.pinned": [
+          "pinned_waits_for_code"
+        ],
+        "waits.quiet": [
+          "other_is_free"
+        ],
+        "waits.table": [
+          "all_is_all"
+        ]
+      },
+      "rules": [
+        "waits.heard",
+        "waits.needed",
+        "waits.person",
+        "waits.pinned",
+        "waits.quiet",
+        "waits.table"
+      ],
+      "source": "85abd623a4faf102c8c744c3502739ad08b5f17df1c4164c21a7a4d200f11af3",
+      "tests": [
+        "tests/vectors/waits.json"
+      ],
+      "third_party": [],
+      "tier": 2,
+      "uses": []
     }
   },
   "format": 3,
   "package": {
     "ecosystem": "pypi",
     "name": "pubdep",
+    "programs": {
+      "pubdep": "__main__"
+    },
     "tier0_primitives": []
   }
 }

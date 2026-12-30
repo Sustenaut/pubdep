@@ -7,6 +7,7 @@ manifest:
     tier = 1                      # required, 0 to 4
     spec = "SPEC.md"              # its contract, beside Cargo.toml; none: no contract
     tests = ["tests/**"]          # its behaviour (default tests/**, testdata/**, vectors/**)
+    programs = ["pub"]            # those it starts and doesn't name where it does (programs.py)
 
 and the workspace in the root manifest:
 
@@ -42,7 +43,7 @@ from typing import Any
 
 from pubbase import ids
 
-from pubdep import proofs, rules, rust_text
+from pubdep import programs, proofs, rules, rust_text
 from pubdep.python import FORMAT, TIERS, Cycle, dump
 
 ECOSYSTEM = "crates"
@@ -72,6 +73,8 @@ class Crate:
     spec: str | None
     library: bool
     lib_name: str = ""
+    binaries: list[str] = field(default_factory=list)
+    programs: list[str] | None = None  # those it starts and doesn't name (programs.py)
     uses: dict[str, str] = field(default_factory=dict)
     third_party: dict[str, str] = field(default_factory=dict)
     unresolved: list[str] = field(default_factory=list)
@@ -239,7 +242,8 @@ def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
                 if any(kind in ("lib", "rlib", "proc-macro") for kind in target["kind"])]
         workspace.cublets[package["name"]] = Crate(
             package["name"], Path(package["manifest_path"]).parent, cublet.get("tier"),
-            list(cublet.get("tests", TESTS)), cublet.get("spec"), bool(libs), libs[0] if libs else "")
+            list(cublet.get("tests", TESTS)), cublet.get("spec"), bool(libs), libs[0] if libs else "",
+            [target["name"] for target in package["targets"] if "bin" in target["kind"]], cublet.get("programs"))
     nodes = {node["id"]: node for node in (meta.get("resolve") or {}).get("nodes", [])}
     for member in members:
         crate = workspace.cublets[packages[member]["name"]]
@@ -293,6 +297,12 @@ def _source_files(crate: Crate, root: Path) -> dict[str, bytes]:
     return files
 
 
+def _code(crate: Crate) -> dict[str, str]:
+    """The crate's Rust code by its path in the crate, for the programs it starts."""
+    return {path.relative_to(crate.directory).as_posix(): path.read_text(encoding="utf-8")
+            for path in sorted(crate.directory.glob("src/**/*.rs"))}
+
+
 def source(workspace: Workspace, name: str) -> str:
     """The id of a crate's own code."""
     return ids.source_id(_source_files(workspace.cublets[name], workspace.root))
@@ -336,11 +346,12 @@ def computed(workspace: Workspace) -> dict[str, Any]:
             "interface": ids.interface_id({"rust": crate.surface or []}),
             "behaviour": ids.behaviour_id({path: (root / path).read_bytes() for path in vectors} | said),
             "contract": ids.contract_id(spec.read_bytes() if spec and spec.is_file() else None),
-        } | listed
+        } | listed | programs.listed(_code(crate), crate.programs)
         if crate.unresolved:
             entry["unresolved"] = sorted(crate.unresolved)
         out[name] = entry
-    block = {"name": workspace.name, "ecosystem": ECOSYSTEM, "tier0_primitives": workspace.primitives}
+    block = {"name": workspace.name, "ecosystem": ECOSYSTEM, "tier0_primitives": workspace.primitives
+             } | programs.given({name: crate.name for crate in workspace.cublets.values() for name in crate.binaries})
     return {"format": FORMAT, "package": block, "cublets": out}
 
 
@@ -367,10 +378,13 @@ def _includes_record(crate: Crate) -> bool:
 
 
 def warnings(workspace: Workspace) -> list[str]:
-    """What the check names but does not fail on: crates with no contract yet (spec R1)."""
+    """What the check names but does not fail on: crates with no contract yet (spec R1),
+    and the programs a record can't list."""
+    unnamed = {name: programs.listed(_code(crate), crate.programs) for name, crate in workspace.cublets.items()}
     return [f"cublet {name} has no contract (spec in [package.metadata.cublet])"
             for name, crate in workspace.cublets.items()
-            if not crate.spec or not (crate.directory / crate.spec).is_file()]
+            if not crate.spec or not (crate.directory / crate.spec).is_file()] + programs.warnings(
+                unnamed, "[package.metadata.cublet] programs")
 
 
 def problems(workspace: Workspace) -> list[str]:
@@ -382,6 +396,7 @@ def problems(workspace: Workspace) -> list[str]:
             found.append(f"cublet {name} has no tier from 0 to 4 ([package.metadata.cublet] tier)")
         if not _includes_record(crate):
             found.append(f"cublet {name}'s include list leaves out cublets.json, so its slice would not ship")
+        found += programs.problems(name, _code(crate), crate.programs)
     if found:
         return found
     try:

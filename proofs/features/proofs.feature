@@ -1,4 +1,4 @@
-Feature: The classes are proved, and the Python is what Lean prints
+Feature: The rules are proved, and the Python is what Lean prints
   Lean checks a proof when it reads the file. A proof can still rest on an
   assumption: `sorry` leaves a gap Lean only warns of, and an `axiom` adds what
   it likes. So each theorem that says it proves a rule (`@rule:` in its doc
@@ -7,13 +7,15 @@ Feature: The classes are proved, and the Python is what Lean prints
   Scenario: Every theorem that names a rule rests on Lean's own axioms alone
     When Lean is asked what each theorem that names a rule rests on
     Then each rests on nothing but propext, Classical.choice and Quot.sound
-    And Lean warns of no gap in the file, in a theorem that names no rule either
+    And Lean warns of no gap in the files, in a theorem that names no rule either
 
   Scenario Outline: <file> is what Lean prints
-    When Lean prints the classes as "<what>"
+    When Lean runs "<source>" for its "<what>"
     Then it is the text of "<file>"
 
     Examples:
-      | what   | file                       |
-      | python | src/pubdep/classes.py      |
-      | cases  | tests/vectors/classes.json |
+      | source       | what   | file                       |
+      | Classes.lean | python | src/pubdep/classes.py      |
+      | Classes.lean | cases  | tests/vectors/classes.json |
+      | Waits.lean   | python | src/pubdep/waits.py        |
+      | Waits.lean   | cases  | tests/vectors/waits.json   |
