@@ -203,7 +203,7 @@ Feature: The class of a change
       Then the result is ""
 
     Scenario Outline: <ref> is refused
-      Given the copy's branch "bare" has no record
+      Given the copy's branch "bare" has no package
       When I run classify on the copy since "<ref>"
       Then the result includes "<said>"
       And the result includes "exit 1"
@@ -212,7 +212,28 @@ Feature: The class of a change
         | ref          | said                                    |
         | nowhere      | git has no commit that nowhere and HEAD share |
         | --output=out | git has no commit that --output=out and HEAD share |
-        | bare         | src/sample/cublets.json is not in         |
+        | bare         | has no package sample here                |
+
+  @rule:change.unrecorded
+  Rule: A commit with no record this pubdep reads is worked out from its own files
+
+    Scenario Outline: A commit with <what>
+      Given the copy's branch "bare" has <what>
+      And "src/sample/core.py" has "(a, b)" replaced by "(a)" in the copy
+      When I classify the copy since "bare"
+      Then the result is the same as since "main"
+
+      Examples:
+        | what                   |
+        | no record              |
+        | a record of format 2   |
+        | no [tool.pubdep] table |
+
+    Scenario: A commit whose cublets use each other in a cycle can't be worked out
+      Given the copy's branch "bare" has a cycle and no record
+      When I run classify on the copy since "bare"
+      Then the result includes "has no record, and none can be made: cublets use each other in a cycle"
+      And the result includes "exit 1"
 
   @rule:__main__.classify
   Rule: The report groups the cublets by class, worst first, and says what moved

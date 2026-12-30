@@ -80,10 +80,10 @@ Feature: The facts of a repository, for the order of a release
       And the result's "cublets" is "None"
       And the result's "unread.0" matches "*no package 'elsewhere'*"
 
-    Scenario: A repository with no record at its last release says that its changes aren't known
+    Scenario: A repository with no package at its last release says that its changes aren't known
       Given a copy of the fixture "sample"
       And the copy is committed with its record
-      And the copy's branch "old" has no record
+      And the copy's branch "old" has no package
       When I read the copy's facts since "old"
       Then the result's "changes" is "None"
-      And the result's "unread.0" matches "*cublets.json is not in*"
+      And the result's "unread.0" matches "*has no package sample here*"

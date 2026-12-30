@@ -70,6 +70,7 @@ class Package:
     problems: list[str] = field(default_factory=list)
     rules: rules.Rules = field(default_factory=rules.Rules)
     proofs: list[proofs.Proof] = field(default_factory=list)
+    declared: dict[str, Any] = field(default_factory=dict)  # its [tool.pubdep] table
 
     @property
     def record_path(self) -> Path:
@@ -96,11 +97,13 @@ def _rel(root: Path, path: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
-def read(root: Path) -> Package:
-    """The package at `root`, its declared cublets, the rules they keep and the proofs of those."""
+def read(root: Path, otherwise: dict[str, Any] | None = None) -> Package:
+    """The package at `root`, its declared cublets, the rules they keep and the proofs of those.
+    `otherwise` is the [tool.pubdep] table it is read by when its pyproject.toml has none."""
     config = _pyproject(root)
+    tool = config.setdefault("tool", {}).setdefault("pubdep", otherwise or {})
     package = _cublets(root, config)
-    tool = config.get("tool", {}).get("pubdep", {})
+    package.declared = tool
     package.rules = rules.read(root, tool.get("features", ["tests/features"]),
                                {cublet: rules.Place(cublet, _module(package.name, cublet)) for cublet in package.cublets})
     package.proofs, wrong = proofs.read(root, tool, package.rules)

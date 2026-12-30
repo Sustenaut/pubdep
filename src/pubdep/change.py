@@ -1,10 +1,10 @@
 """What changed in each cublet since a commit, and the class of each change.
 
 The new side is the source tree. The old side of a Python package is the record
-and the modules git has at the commit. A Rust workspace needs no committed
-record: its old side is worked out as its new one is, from the commit's own
-tree, written out beside the build. classes.py, printed from Lean, says the
-class; this module says what moved:
+and the modules git has at the commit; where the commit keeps no record this
+pubdep reads, it is worked out as the new side is, from the commit's own tree. A
+Rust workspace's always is, written out beside the build. classes.py, printed
+from Lean, says the class; this module says what moved:
 
 - code: the cublet's own `source`; or only its `implementation`, which counts
   what it uses, a third-party package's version included;
@@ -183,14 +183,27 @@ def since(root: Path, ref: str) -> list[Change]:
     return (_rust if rust.is_workspace(root) else _python)(root, git, commit)
 
 
+def _before(there: Path, now: python.Package, commit: str) -> python.Package:
+    """The package as the commit written out at `there` has it."""
+    try:
+        return python.read(there, now.declared)
+    except SystemExit as none:
+        raise NoBase(f"{commit[:12]} has no package {now.name} here") from none
+
+
 def _python(root: Path, git: Git, commit: str) -> list[Change]:
     package = python.read(root)
-    before = git.text(commit, package.record_path)
-    if before is None:
-        raise NoBase(f"{package.record_path.relative_to(root).as_posix()} is not in {commit[:12]}")
-    record = json.loads(before)
-    if record.get("format") != python.FORMAT:
-        raise NoBase(f"the record in {commit[:12]} is of format {record.get('format')}, not {python.FORMAT}")
+    with tempfile.TemporaryDirectory(prefix="pubdep-") as beside:
+        there = Path(beside) / "before"
+        git.write(commit, there)
+        there_was = _before(there, package, commit)
+        kept = there_was.record_path
+        record = json.loads(kept.read_text(encoding="utf-8")) if kept.is_file() else {}
+        if record.get("format") != python.FORMAT:
+            try:
+                record = python.computed(there_was)
+            except python.Cycle as cycle:
+                raise NoBase(f"{commit[:12]} has no record, and none can be made: {cycle}") from cycle
     old = record["cublets"]
 
     def compared(name: str) -> tuple[list[str], list[str]]:
@@ -202,10 +215,6 @@ def _python(root: Path, git: Git, commit: str) -> list[Change]:
         now = ids.python_surface(module.read_text(encoding="utf-8"))
         return lost(read, now), gained(read, now)
 
-    with tempfile.TemporaryDirectory(prefix="pubdep-") as beside:
-        there = Path(beside) / "before"
-        git.write(commit, there)
-        there_was = python.read(there)
     said = promises.moved((there_was.rules, there_was.proofs), (package.rules, package.proofs))
     return _changes(old, python.computed(package)["cublets"], compared, said)
 

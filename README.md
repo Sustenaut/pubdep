@@ -350,7 +350,13 @@ outputs did, nothing says. That and `unknown` always need a person to look.
 `unknown`, and the rules as `promises`. With `--links` each has
 `answers`, its scenarios with their `replays` and `faults` as in links.json; without, null.
 
-A Python package is compared with the record committed at that commit. A Rust
+A Python package is compared with the record committed at that commit. Where the
+commit has none, or one of an older format, what each cublet was is worked out
+from the commit's own files, read by today's `[tool.pubdep]` table if the commit
+has none. The packages it uses are then those installed now, so a dependency that
+moved to another version since isn't among the changes. A package can so be
+compared with a release from before it had a record, and can keep its record out
+of git. A Rust
 workspace needs none: its files at that commit are written out under the target
 directory, and what each crate was is worked out from them. Only a crate whose
 own code moved has its interface read, which takes a build of its documentation

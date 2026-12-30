@@ -1,0 +1,4 @@
+{
+  "category": "added",
+  "change": "`pubdep classify` and `pubdep facts` compare a Python package with a commit that has no record, or one of an older format: what each cublet was is worked out from the commit's own files, with the packages installed now. So a package can be compared with a release from before it had a record, and can keep its record out of git"
+}
