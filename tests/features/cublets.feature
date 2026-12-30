@@ -87,6 +87,23 @@ Feature: A package's cublets record
       When I check the copy's cublets
       Then the result includes "cublet core names data src/sample/words/*.txt that is not there"
 
+    Scenario: A file git ignores counts in none, as no commit has it
+      Given a copy of the fixture "sample"
+      And "pyproject.toml" gains the line "data = ['src/sample/words/*']" under "[tool.pubdep.cublets.core]" in the copy
+      And the copy's "src/sample/words/en.txt" reads "hello"
+      And the copy's ".gitignore" reads "*.swp"
+      And the copy is a git repository
+      And the copy's record is written
+      And the copy's "src/sample/words/en.swp" reads "half"
+      When I compare the copy's ids with its record
+      Then the result is "__init__: same, core: same, tool: same"
+
+    Scenario: A module that is no cublet is warned of as one to declare
+      Given a copy of the fixture "declared"
+      And the copy's "src/pubbase/later.py" reads "LATER = 1"
+      When I check the copy's cublets as the program does
+      Then the result includes "modules that are no cublet: src/pubbase/later.py: declare each as one"
+
     Scenario: Files that count in no cublet are warned of, and fail nothing
       Given a copy of the fixture "sample"
       And the copy's "src/sample/words/en.txt" reads "hello"

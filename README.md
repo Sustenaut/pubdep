@@ -61,7 +61,8 @@ one is a change of the cublet. The record lists the files as `data`:
 data = ["src/integrations/plugins/*.json"]
 ```
 
-A pattern that matches no file fails the check. The check warns of files in the
+A file git ignores never counts, since no commit has it. A pattern that matches no
+other file fails the check. The check warns of files in the
 package's directory that no cublet counts. A crate can't name its data files yet: of
 a crate only the Rust code and the manifest's dependencies count.
 

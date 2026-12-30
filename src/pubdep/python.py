@@ -26,6 +26,7 @@ import json
 import sys
 import tomllib
 from dataclasses import dataclass, field
+from functools import cached_property
 from importlib import metadata, util
 from pathlib import Path
 from typing import Any
@@ -77,6 +78,17 @@ class Package:
     def record_path(self) -> Path:
         return self.directory / "cublets.json"
 
+    @cached_property
+    def beside(self) -> dict[str, set[Path]]:
+        """The files each `data` pattern names, and under "" those of the package's directory.
+        None of them is one git ignores, which no commit has: an old side would lack it.
+        Nor the record, which is made from them."""
+        patterns = {pattern for cublet in self.cublets.values() for pattern in cublet.data}
+        found = {pattern: set(self.root.glob(pattern)) for pattern in patterns} | {"": set(self.directory.rglob("*"))}
+        files = {path for paths in found.values() for path in paths if path.is_file()} - {self.record_path}
+        files -= _ignored(self.root, files)
+        return {pattern: paths & files for pattern, paths in found.items()}
+
 
 def _pyproject(root: Path) -> dict[str, Any]:
     path = root / "pyproject.toml"
@@ -116,23 +128,27 @@ def _files(package: Package, cublet: Cublet) -> dict[str, str]:
     return {_rel(package.root, cublet.module): cublet.module.read_text(encoding="utf-8")}
 
 
-def _matching(package: Package, pattern: str) -> set[Path]:
-    """The files a `data` pattern names. The record is none: it is made from them."""
-    return {path for path in package.root.glob(pattern) if path.is_file() and path != package.record_path}
+def _ignored(root: Path, files: set[Path]) -> set[Path]:
+    """Those git ignores: none where `root` is in no repository."""
+    from integrations.calls import Caller
+    said = Caller("", "pubdep").run("local.tools", "git-local", ["git", "check-ignore", "-z", "--stdin"], cwd=root,
+                                    input="\0".join(_rel(root, path) for path in sorted(files)))
+    return {root / name for name in said.stdout.decode("utf-8", "surrogateescape").split("\0") if name}
 
 
 def _data(package: Package, cublet: Cublet) -> list[Path]:
     """The files a cublet reads, as it declares them."""
-    return sorted(set().union(*(_matching(package, pattern) for pattern in cublet.data)))
+    return sorted(set().union(*(package.beside[pattern] for pattern in cublet.data)))
 
 
-def _uncounted(package: Package) -> list[str]:
-    """The files in the package's directory that count in no cublet's ids, as patterns."""
+def _uncounted(package: Package) -> tuple[list[str], list[str]]:
+    """What in the package's directory counts in no cublet's ids: modules, and other files as patterns."""
     counted = {path for cublet in package.cublets.values() for path in (cublet.module, *_data(package, cublet))}
-    counted |= {package.record_path, package.directory / "py.typed"}
-    left = [path for path in package.directory.rglob("*")
-            if path.is_file() and path not in counted and "__pycache__" not in path.parts]
-    return sorted({f"{_rel(package.root, path.parent)}/*{path.suffix}" for path in left})
+    # An __init__ that is no cublet only hands on the names of those that are (`_exports`).
+    counted |= {package.directory / "py.typed", package.directory / "__init__.py"}
+    left = [path for path in package.beside[""] - counted if "__pycache__" not in path.parts]
+    return (sorted(_rel(package.root, path) for path in left if path.suffix == ".py"),
+            sorted({f"{_rel(package.root, path.parent)}/*{path.suffix}" for path in left if path.suffix != ".py"}))
 
 
 def _module(package: str, cublet: str) -> str:
@@ -374,7 +390,7 @@ def problems(package: Package) -> list[str]:
             if not (package.root / path).is_file():
                 found.append(f"cublet {name} names a test {path} that is not there")
         found += [f"cublet {name} names data {pattern} that is not there"
-                  for pattern in cublet.data if not _matching(package, pattern)]
+                  for pattern in cublet.data if not package.beside[pattern]]
         if cublet.module.is_file():
             found += programs.problems(name, _files(package, cublet), cublet.programs)
     if found:
@@ -417,8 +433,11 @@ def warnings(package: Package) -> list[str]:
     unnamed = {name: programs.listed(_files(package, cublet), cublet.programs)
                for name, cublet in package.cublets.items() if cublet.module.is_file()}
     said = programs.warnings(unnamed, "[tool.pubdep.cublets.{!r}] programs")
-    if left := _uncounted(package):
-        said.append(f"files that count in no cublet: {', '.join(left)}: list them in the data of the cublet that reads them")
+    modules, files = _uncounted(package)
+    if modules:
+        said.append(f"modules that are no cublet: {', '.join(modules)}: declare each as one")
+    if files:
+        said.append(f"files that count in no cublet: {', '.join(files)}: list them in the data of the cublet that reads them")
     return said
 
 

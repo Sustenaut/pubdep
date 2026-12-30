@@ -75,6 +75,11 @@ def file_reads(pubtest_ctx, path, text):
     file.write_text(f"{text}\n", encoding="utf-8")
 
 
+@given("the copy is a git repository")
+def a_repository(pubtest_ctx):
+    subprocess.run(["git", "init", "-q"], cwd=pubtest_ctx.copy, check=True)
+
+
 @given("the copy's record is written")
 def written(pubtest_ctx):
     pubtest_ctx.written = _record(pubtest_ctx.copy)
