@@ -53,6 +53,7 @@ class Cublet:
     spec: str | None
     declared_uses: list[str] | None = None
     programs: list[str] | None = None  # those it starts and doesn't name (programs.py)
+    data: list[str] = field(default_factory=list)  # the files it reads, as patterns from the root
     uses: dict[str, str] = field(default_factory=dict)
     third_party: dict[str, str] = field(default_factory=dict)
     unresolved: list[str] = field(default_factory=list)
@@ -115,6 +116,25 @@ def _files(package: Package, cublet: Cublet) -> dict[str, str]:
     return {_rel(package.root, cublet.module): cublet.module.read_text(encoding="utf-8")}
 
 
+def _matching(package: Package, pattern: str) -> set[Path]:
+    """The files a `data` pattern names. The record is none: it is made from them."""
+    return {path for path in package.root.glob(pattern) if path.is_file() and path != package.record_path}
+
+
+def _data(package: Package, cublet: Cublet) -> list[Path]:
+    """The files a cublet reads, as it declares them."""
+    return sorted(set().union(*(_matching(package, pattern) for pattern in cublet.data)))
+
+
+def _uncounted(package: Package) -> list[str]:
+    """The files in the package's directory that count in no cublet's ids, as patterns."""
+    counted = {path for cublet in package.cublets.values() for path in (cublet.module, *_data(package, cublet))}
+    counted |= {package.record_path, package.directory / "py.typed"}
+    left = [path for path in package.directory.rglob("*")
+            if path.is_file() and path not in counted and "__pycache__" not in path.parts]
+    return sorted({f"{_rel(package.root, path.parent)}/*{path.suffix}" for path in left})
+
+
 def _module(package: str, cublet: str) -> str:
     """The module a cublet is, as code imports it."""
     return package if cublet == "__init__" else f"{package}.{cublet.removesuffix('.__init__')}"
@@ -132,7 +152,7 @@ def _cublets(root: Path, config: dict[str, Any]) -> Package:
             package.cublets[path.parent.name] = Cublet(
                 path.parent.name, directory / f"{path.parent.name}.py", cublet.get("tier"),
                 sorted(cublet.get("tests", [])), _rel(root, spec) if spec.is_file() else None,
-                sorted(cublet.get("uses", [])), cublet.get("programs"))
+                sorted(cublet.get("uses", [])), cublet.get("programs"), sorted(cublet.get("data", [])))
         return package
     per_cublet = tool.get("cublets", {})
     for module in sorted(directory.rglob("*.py")):
@@ -141,7 +161,8 @@ def _cublets(root: Path, config: dict[str, Any]) -> Package:
         cublet_name = ".".join(module.relative_to(directory).with_suffix("").parts)
         own = per_cublet.get(cublet_name, {})
         package.cublets[cublet_name] = Cublet(cublet_name, module, own.get("tier", tool.get("tier")),
-                                        sorted(own.get("tests", [])), own.get("spec"), programs=own.get("programs"))
+                                        sorted(own.get("tests", [])), own.get("spec"), programs=own.get("programs"),
+                                        data=sorted(own.get("data", [])))
     for unknown in sorted(set(per_cublet) - set(package.cublets)):
         package.problems.append(f"[tool.pubdep.cublets.{unknown!r}] names no module of {name}")
     return package
@@ -288,7 +309,7 @@ def computed(package: Package) -> dict[str, Any]:
     done: dict[str, str] = {}
 
     def source(cublet: Cublet) -> str:
-        return ids.source_id({_rel(package.root, cublet.module): cublet.module.read_bytes()})
+        return ids.source_id({_rel(package.root, path): path.read_bytes() for path in (cublet.module, *_data(package, cublet))})
 
     def implementation(name: str, seen: tuple[str, ...] = ()) -> str:
         if name in seen:
@@ -319,6 +340,8 @@ def computed(package: Package) -> dict[str, Any]:
             "behaviour": ids.behaviour_id(tests | said),
             "contract": ids.contract_id(spec.read_bytes() if spec and spec.is_file() else None),
         } | listed | programs.listed(_files(package, cublet), cublet.programs)
+        if cublet.data:
+            entry["data"] = [_rel(package.root, path) for path in _data(package, cublet)]
         if cublet.unresolved:
             entry["unresolved"] = sorted(cublet.unresolved)
         out[name] = entry
@@ -350,6 +373,8 @@ def problems(package: Package) -> list[str]:
         for path in cublet.tests:
             if not (package.root / path).is_file():
                 found.append(f"cublet {name} names a test {path} that is not there")
+        found += [f"cublet {name} names data {pattern} that is not there"
+                  for pattern in cublet.data if not _matching(package, pattern)]
         if cublet.module.is_file():
             found += programs.problems(name, _files(package, cublet), cublet.programs)
     if found:
@@ -387,10 +412,14 @@ def dump(record: dict[str, Any]) -> str:
 
 
 def warnings(package: Package) -> list[str]:
-    """What the check names but does not fail on: the programs its record can't list."""
+    """What the check names but does not fail on: the programs its record can't list,
+    and the files whose changes it can't tell."""
     unnamed = {name: programs.listed(_files(package, cublet), cublet.programs)
                for name, cublet in package.cublets.items() if cublet.module.is_file()}
-    return programs.warnings(unnamed, "[tool.pubdep.cublets.{!r}] programs")
+    said = programs.warnings(unnamed, "[tool.pubdep.cublets.{!r}] programs")
+    if left := _uncounted(package):
+        said.append(f"files that count in no cublet: {', '.join(left)}: list them in the data of the cublet that reads them")
+    return said
 
 
 def write(package: Package) -> Path:

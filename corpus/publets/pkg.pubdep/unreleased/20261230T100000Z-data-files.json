@@ -1,0 +1,4 @@
+{
+  "category": "added",
+  "change": "`[tool.pubdep.cublets.NAME] data` names the files a Python cublet reads, as patterns: they count in its `source`, so a change in one is a change of the cublet, and the record lists them. `pubdep cublets --check` warns of files in the package's directory that no cublet counts"
+}
