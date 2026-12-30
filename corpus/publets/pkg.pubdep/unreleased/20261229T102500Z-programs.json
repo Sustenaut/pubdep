@@ -1,4 +1,0 @@
-{
-  "category": "added",
-  "change": "cublets.json lists the `programs` each cublet's code starts, and says `unnamed_programs` where it starts one that nobody named; `[tool.pubdep.cublets.NAME] programs` (in a crate `[package.metadata.cublet] programs`) names those. `package.programs` in it says which programs the package installs, and the cublet each starts. `pubdep cublets --check` warns of the unnamed and fails on a declared one that the code doesn't mention. No id moves, but the record of a package that starts or installs a program is out of date until it is written again"
-}

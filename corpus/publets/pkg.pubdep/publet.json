@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.4.0 is released as v0.4.0 from commit f3a56974c037b1d1d0538df47dd8dfa6b3a56b96.",
+      "content": "pubdep 0.4.1 is released as v0.4.1 from commit d0862fb36c06765f365c2f4deb430e8b5d65e905.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.4.0",
+            "0.4.1",
             "",
             "",
-            "v0.4.0",
-            "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
+            "v0.4.1",
+            "d0862fb36c06765f365c2f4deb430e8b5d65e905"
           ]
         ]
       },
-      "scope": "the published release v0.4.0 of pubdep",
+      "scope": "the published release v0.4.1 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
+          "revision": "d0862fb36c06765f365c2f4deb430e8b5d65e905"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.4.0 was released on 2026-12-29 from commit f3a56974c037b1d1d0538df47dd8dfa6b3a56b96 with these changes.",
+      "content": "pubdep 0.4.1 was released on 2026-12-30 from commit d0862fb36c06765f365c2f4deb430e8b5d65e905 with these changes.",
       "data": {
         "columns": [
           {
@@ -57,29 +57,33 @@
         ],
         "rows": [
           [
-            "changed",
-            "The definitions that a proof or a model's property names, and those they name in turn, count in its cublet's `behaviour`, and for a model the actions that set the variables it is about. An edit there is seen, and `pubdep classify` says that the proof states something else than it did. The `behaviour` of a cublet with such proofs or models moves once: write the record again. The first `classify` across that says of such a cublet that what it promises moved and names no rule"
+            "added",
+            "cublets.json lists the `programs` each cublet's code starts, and says `unnamed_programs` where it starts one that nobody named; `[tool.pubdep.cublets.NAME] programs` (in a crate `[package.metadata.cublet] programs`) names those. `package.programs` in it says which programs the package installs, and the cublet each starts. `pubdep cublets --check` warns of the unnamed and fails on a declared one that the code doesn't mention. No id moves, but the record of a package that starts or installs a program is out of date until it is written again"
           ],
           [
-            "changed",
-            "More of what stands behind a proof or a model's property counts in its cublet's `behaviour`: a Lean `variable` above a definition it names, in any file, an instance with a priority, an instance of another package's type or one named by the statement, `alias`, `irreducible_def`, every `axiom`, a definition that follows another command or a closing bracket on its line, and a Quint action that sets a variable with `assign`. The `behaviour` of a cublet with such proofs or models moves once: write the record again"
+            "added",
+            "`pubdep facts REF` prints what a repository ships, what its cublets use of other packages, the versions it takes and what changed since REF; `pubdep.order.waits` takes the facts of every repository that has something to release and says which waits for which, for which cublet and why. Proved of a model in Lean: a change to outputs, an unknown one or a broken interface is always waited for, and any other makes nobody wait whose range takes it, unless it is built with exact versions. Needs `packaging`"
+          ],
+          [
+            "internal",
+            "Move to the latest pub* releases"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.4.0 of pubdep",
+      "scope": "the published release v0.4.1 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
+          "revision": "d0862fb36c06765f365c2f4deb430e8b5d65e905"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.4.0 passed these security checks before release on 2026-12-29.",
+      "content": "pubdep 0.4.1 passed these security checks before release on 2026-12-30.",
       "data": {
         "columns": [
           {
@@ -111,44 +115,44 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/52460501819"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/52699681490"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "922ac5cfb283dd6331c757271010562dabd25350749bcf9cefe4879e9cd13268"
+            "e1372ee1246fac9463714b7a981c888b8e857de2b8da9226e1f57eae8759c89f"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
+            "d0862fb36c06765f365c2f4deb430e8b5d65e905"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
+            "d0862fb36c06765f365c2f4deb430e8b5d65e905"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.4.0 of pubdep",
+      "scope": "the published release v0.4.1 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "f3a56974c037b1d1d0538df47dd8dfa6b3a56b96"
+          "revision": "d0862fb36c06765f365c2f4deb430e8b5d65e905"
         }
       ]
     }
   },
-  "created": "2026-12-29T00:00:00Z",
+  "created": "2026-12-30T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
