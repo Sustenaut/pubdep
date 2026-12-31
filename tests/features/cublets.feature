@@ -56,6 +56,62 @@ Feature: A package's cublets record
       When I compare the copy's ids with its record
       Then the result is "__init__: same, core: source, implementation, interface, tool: implementation"
 
+  @rule:python.data
+  Rule: The files a cublet says it reads count as its own code
+
+    Scenario Outline: A data file that is <change>
+      Given a copy of the fixture "sample"
+      And "pyproject.toml" gains the line "data = ['src/sample/words/*.txt']" under "[tool.pubdep.cublets.core]" in the copy
+      And the copy's "src/sample/words/en.txt" reads "hello"
+      And the copy's record is written
+      And the copy's "src/sample/words/<file>" reads "<text>"
+      When I compare the copy's ids with its record
+      Then the result is "<moved>"
+
+      Examples:
+        | change    | file   | text  | moved                                                              |
+        | changed   | en.txt | hi    | __init__: same, core: source, implementation, tool: implementation |
+        | added     | et.txt | tere  | __init__: same, core: source, implementation, tool: implementation |
+        | as it was | en.txt | hello | __init__: same, core: same, tool: same                             |
+
+    Scenario: The record lists them
+      Given a copy of the fixture "sample"
+      And "pyproject.toml" gains the line "data = ['src/sample/words/*.txt']" under "[tool.pubdep.cublets.core]" in the copy
+      And the copy's "src/sample/words/en.txt" reads "hello"
+      When I work out the copy's record
+      Then the result's "cublets.core.data" is "['src/sample/words/en.txt']"
+
+    Scenario: A pattern that names no file is refused
+      Given a copy of the fixture "sample"
+      And "pyproject.toml" gains the line "data = ['src/sample/words/*.txt']" under "[tool.pubdep.cublets.core]" in the copy
+      When I check the copy's cublets
+      Then the result includes "cublet core names data src/sample/words/*.txt that is not there"
+
+    Scenario: A file git ignores counts in none, as no commit has it
+      Given a copy of the fixture "sample"
+      And "pyproject.toml" gains the line "data = ['src/sample/words/*']" under "[tool.pubdep.cublets.core]" in the copy
+      And the copy's "src/sample/words/en.txt" reads "hello"
+      And the copy's ".gitignore" reads "*.swp"
+      And the copy is a git repository
+      And the copy's record is written
+      And the copy's "src/sample/words/en.swp" reads "half"
+      When I compare the copy's ids with its record
+      Then the result is "__init__: same, core: same, tool: same"
+
+    Scenario: A module that is no cublet is warned of as one to declare
+      Given a copy of the fixture "declared"
+      And the copy's "src/pubbase/later.py" reads "LATER = 1"
+      When I check the copy's cublets as the program does
+      Then the result includes "modules that are no cublet: src/pubbase/later.py: declare each as one"
+
+    Scenario: Files that count in no cublet are warned of, and fail nothing
+      Given a copy of the fixture "sample"
+      And the copy's "src/sample/words/en.txt" reads "hello"
+      And the copy's record is written
+      When I check the copy's cublets as the program does
+      Then the result includes "0: "
+      And the result includes "files that count in no cublet: src/sample/words/*.txt"
+
   @rule:python.tiers
   Rule: A cublet uses only what its tier may
 

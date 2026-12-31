@@ -68,6 +68,18 @@ def no_tier(pubtest_ctx):
     target.write_text(re.sub(r"(?m)^tier = 2\n", "", target.read_text(encoding="utf-8")), encoding="utf-8")
 
 
+@given(phrase('the copy\'s "{path}" reads "{text}"'))
+def file_reads(pubtest_ctx, path, text):
+    file = pubtest_ctx.copy / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f"{text}\n", encoding="utf-8")
+
+
+@given("the copy is a git repository")
+def a_repository(pubtest_ctx):
+    subprocess.run(["git", "init", "-q"], cwd=pubtest_ctx.copy, check=True)
+
+
 @given("the copy's record is written")
 def written(pubtest_ctx):
     pubtest_ctx.written = _record(pubtest_ctx.copy)

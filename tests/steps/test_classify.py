@@ -113,7 +113,14 @@ def _cycle(root: Path) -> None:
         (root / SRC / f"{one}.py").write_text(f"from sample import {other}\n", encoding="utf-8")
 
 
-BASES = {"no record": _without_record, "a record of format 2": _older_record, "no [tool.pubdep] table": _undeclared,
+def _broken_module(root: Path) -> None:
+    _without_record(root)
+    (root / SRC / "broken.py").write_text("def (:\n", encoding="utf-8")
+
+
+BASES = {"a broken module and no record": _broken_module,
+         "a broken pyproject.toml": lambda root: (root / "pyproject.toml").write_text("[\n", encoding="utf-8"),
+         "no record": _without_record, "a record of format 2": _older_record, "no [tool.pubdep] table": _undeclared,
          "a cycle and no record": _cycle, "no package": lambda root: shutil.rmtree(root / SRC)}
 
 

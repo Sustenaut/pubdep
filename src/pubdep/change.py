@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -189,6 +190,8 @@ def _before(there: Path, now: python.Package, commit: str) -> python.Package:
         return python.read(there, now.declared)
     except SystemExit as none:
         raise NoBase(f"{commit[:12]} has no package {now.name} here") from none
+    except tomllib.TOMLDecodeError as wrong:
+        raise NoBase(f"the pyproject.toml of {commit[:12]} can't be read: {wrong}") from wrong
 
 
 def _python(root: Path, git: Git, commit: str) -> list[Change]:
@@ -204,6 +207,8 @@ def _python(root: Path, git: Git, commit: str) -> list[Change]:
                 record = python.computed(there_was)
             except python.Cycle as cycle:
                 raise NoBase(f"{commit[:12]} has no record, and none can be made: {cycle}") from cycle
+            except SyntaxError as wrong:
+                raise NoBase(f"{commit[:12]} has no record, and none can be made: a module can't be read: {wrong}") from wrong
     old = record["cublets"]
 
     def compared(name: str) -> tuple[list[str], list[str]]:

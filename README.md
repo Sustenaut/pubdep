@@ -50,6 +50,22 @@ A package laid out as pubbase is (`cublets/NAME/cublet.json` beside
 `cublets/NAME/SPEC.md`) is read that way instead, and only its declared modules
 are cublets.
 
+### Data files
+
+A module often does what a file beside it says. Name the files a cublet reads, as
+patterns from the repository's root, and they count in its `source`, so a change in
+one is a change of the cublet. The record lists the files as `data`:
+
+```toml
+[tool.pubdep.cublets.registry]
+data = ["src/integrations/plugins/*.json"]
+```
+
+A file git ignores never counts, since no commit has it. A pattern that matches no
+other file fails the check. The check warns of files in the
+package's directory that no cublet counts. A crate can't name its data files yet: of
+a crate only the Rust code and the manifest's dependencies count.
+
 ### Programs
 
 A package depends on what it runs as it does on what it imports: one that starts
