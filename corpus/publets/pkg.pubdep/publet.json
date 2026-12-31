@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.4.1 is released as v0.4.1 from commit d0862fb36c06765f365c2f4deb430e8b5d65e905.",
+      "content": "pubdep 0.4.2 is released as v0.4.2 from commit 04d2b9c92b1186d4eff4345ede9cce5ef644203a.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.4.1",
+            "0.4.2",
             "",
             "",
-            "v0.4.1",
-            "d0862fb36c06765f365c2f4deb430e8b5d65e905"
+            "v0.4.2",
+            "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
           ]
         ]
       },
-      "scope": "the published release v0.4.1 of pubdep",
+      "scope": "the published release v0.4.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "d0862fb36c06765f365c2f4deb430e8b5d65e905"
+          "revision": "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.4.1 was released on 2026-12-30 from commit d0862fb36c06765f365c2f4deb430e8b5d65e905 with these changes.",
+      "content": "pubdep 0.4.2 was released on 2026-12-31 from commit 04d2b9c92b1186d4eff4345ede9cce5ef644203a with these changes.",
       "data": {
         "columns": [
           {
@@ -58,32 +58,28 @@
         "rows": [
           [
             "added",
-            "cublets.json lists the `programs` each cublet's code starts, and says `unnamed_programs` where it starts one that nobody named; `[tool.pubdep.cublets.NAME] programs` (in a crate `[package.metadata.cublet] programs`) names those. `package.programs` in it says which programs the package installs, and the cublet each starts. `pubdep cublets --check` warns of the unnamed and fails on a declared one that the code doesn't mention. No id moves, but the record of a package that starts or installs a program is out of date until it is written again"
+            "`pubdep classify` and `pubdep facts` compare a Python package with a commit that has no record, or one of an older format: what each cublet was is worked out from the commit's own files, with the packages installed now. So a package can be compared with a release from before it had a record, and can keep its record out of git"
           ],
           [
             "added",
-            "`pubdep facts REF` prints what a repository ships, what its cublets use of other packages, the versions it takes and what changed since REF; `pubdep.order.waits` takes the facts of every repository that has something to release and says which waits for which, for which cublet and why. Proved of a model in Lean: a change to outputs, an unknown one or a broken interface is always waited for, and any other makes nobody wait whose range takes it, unless it is built with exact versions. Needs `packaging`"
-          ],
-          [
-            "internal",
-            "Move to the latest pub* releases"
+            "`[tool.pubdep.cublets.NAME] data` names the files a Python cublet reads, as patterns: they count in its `source`, so a change in one is a change of the cublet, and the record lists them. `pubdep cublets --check` warns of files in the package's directory that no cublet counts"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.4.1 of pubdep",
+      "scope": "the published release v0.4.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "d0862fb36c06765f365c2f4deb430e8b5d65e905"
+          "revision": "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.4.1 passed these security checks before release on 2026-12-30.",
+      "content": "pubdep 0.4.2 passed these security checks before release on 2026-12-31.",
       "data": {
         "columns": [
           {
@@ -115,44 +111,44 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/52699681490"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/52918819943"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "e1372ee1246fac9463714b7a981c888b8e857de2b8da9226e1f57eae8759c89f"
+            "40dc12eb40d7307471bcb17f11779d571e8cc4898bd66db001a330b94dbd62b8"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "d0862fb36c06765f365c2f4deb430e8b5d65e905"
+            "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "d0862fb36c06765f365c2f4deb430e8b5d65e905"
+            "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.4.1 of pubdep",
+      "scope": "the published release v0.4.2 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "d0862fb36c06765f365c2f4deb430e8b5d65e905"
+          "revision": "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
         }
       ]
     }
   },
-  "created": "2026-12-30T00:00:00Z",
+  "created": "2026-12-31T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
