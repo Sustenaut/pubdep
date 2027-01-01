@@ -228,10 +228,10 @@ A rule's id names the crate and the module of it that keeps the rule,
 `@rule:pubrel.published.retired-key`, and `pubdep rules --check` wants its
 scenarios to run that module. `@rule:CRATE.SLUG` is a rule of the crate's root:
 its lib.rs, or its main.rs where it has no library. The rule counts in the
-crate's `behaviour`. So the default `tests` leave out the features in those
-directories: a crate at the root of its repository, whose tests/ holds them too,
-doesn't count them by their bytes as well. A crate that writes its own `tests`
-gets the files it names.
+crate's `behaviour`. So the default `tests` leave out a feature there when each
+of its scenarios stands under a Rule with an id: a crate at the root of its
+repository, whose tests/ holds the features too, doesn't count it by its bytes
+as well. A crate that writes its own `tests` gets the files it names.
 
 pubdep writes the root `cublets.json` and each crate's own slice, `cublets.json`
 beside its manifest; a crate's `include` list, if it has one, must name it so
@@ -249,7 +249,7 @@ list, what a macro is given that isn't one of the standard library's, and a file
 that the crate takes in with `include_str!`. Two things go unseen: a comment
 that moves the line numbers which `line!()` and a panic report, and another
 crate's macro that gets a standard name by a glob import from that crate
-(`use defmt::*`). One that the crate takes with `#[macro_use]`, or imports by
+(`use defmt::*`), directly or through another module. One that the crate takes with `#[macro_use]`, or imports by
 name somewhere and passes on by a glob import (`use crate::log::*`), is seen.
 A crate's interface is
 the sorted lines cargo-public-api renders from rustdoc's JSON (a binary's is

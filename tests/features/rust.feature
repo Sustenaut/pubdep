@@ -145,18 +145,29 @@ Feature: A Rust workspace's cublets record
       When I check the copy's cublets as the program does
       Then the result includes "0: pubdep: warning: cublet sample-tool has no contract (spec in [package.metadata.cublet])"
 
-    Scenario Outline: A feature that <is> is <counted>
+    Scenario Outline: A feature <that> is <counted>
       Given a copy of the fixture "workspace"
-      And the copy's "crates/core/<path>" reads "Feature: Core"
+      And the copy's "crates/core/<path>" reads:
+        """
+        Feature: Core
+          <first>
+          Scenario: One
+            When I add
+          <then>
+          Scenario: Two
+            When I add
+        """
       And "<manifest>" gains the line "<line>" under "<table>" in the copy
       When I work out the copy's record
       Then the result's "cublets.sample-core.tests" is "<tests>"
 
       Examples:
-        | is                                 | counted     | path                     | manifest                | line                               | table                         | tests |
-        | stands where the rules are read    | left out    | tests/rules/core.feature | Cargo.toml              | features = ['crates/core/tests/rules'] | [workspace.metadata.pubdep] | ['crates/core/vectors/core.json'] |
-        | stands elsewhere                   | a test      | tests/other/core.feature | Cargo.toml              | features = ['crates/core/tests/rules'] | [workspace.metadata.pubdep] | ['crates/core/tests/other/core.feature', 'crates/core/vectors/core.json'] |
-        | the crate's own patterns name      | a test      | tests/features/core.feature | crates/core/Cargo.toml | tests = ['tests/**']             | [package.metadata.cublet]     | ['crates/core/tests/features/core.feature'] |
+        | that                                  | counted  | path                        | first                                    | then                              | manifest               | line                                   | table                         | tests                                                                       |
+        | whose scenarios all have a rule's id  | left out | tests/rules/core.feature    | @rule:sample-core.adds\n  Rule: It adds | # no more                         | Cargo.toml             | features = ['crates/core/tests/rules'] | [workspace.metadata.pubdep] | ['crates/core/vectors/core.json']                                           |
+        | with a scenario under no rule         | a test   | tests/rules/core.feature    | # none                                   | @rule:sample-core.adds\n  Rule: It adds | Cargo.toml      | features = ['crates/core/tests/rules'] | [workspace.metadata.pubdep] | ['crates/core/tests/rules/core.feature', 'crates/core/vectors/core.json']   |
+        | with a rule that has no id            | a test   | tests/rules/core.feature    | @rule:sample-core.adds\n  Rule: It adds | Rule: It adds more                | Cargo.toml             | features = ['crates/core/tests/rules'] | [workspace.metadata.pubdep] | ['crates/core/tests/rules/core.feature', 'crates/core/vectors/core.json']   |
+        | whose rules nobody reads              | a test   | tests/other/core.feature    | @rule:sample-core.adds\n  Rule: It adds | # no more                         | Cargo.toml             | features = ['crates/core/tests/rules'] | [workspace.metadata.pubdep] | ['crates/core/tests/other/core.feature', 'crates/core/vectors/core.json']   |
+        | that the crate's own patterns name    | a test   | tests/rules/core.feature    | @rule:sample-core.adds\n  Rule: It adds | # no more                         | crates/core/Cargo.toml | tests = ['tests/**']                   | [package.metadata.cublet]   | ['crates/core/tests/rules/core.feature']                                    |
 
     Scenario: A tests pattern ending in ** finds the files under it on every Python
       Given a copy of the fixture "workspace"

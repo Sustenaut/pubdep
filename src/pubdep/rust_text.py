@@ -37,7 +37,7 @@ _ATTRIBUTE = re.compile(r"#!?\[([\w:]+)")
 _DERIVE = re.compile(r"\bderive\(([^)]*)\)")
 _USE = re.compile(r"\buse(?: |::|(?={))(\w*)([^;]*)")
 _OWN = re.compile(r"\bmacro_rules!(?:r#)?(\w+)")
-_TAKES = re.compile(r"((?:#\[[^\]]*\])+)extern crate (?:r#)?(\w+)")  # and what stands on it
+_TAKES = re.compile(r"((?:#\[[^\]]*\])+)(?:pub(?:\([^)]*\))? ?)?extern crate (?:r#)?(\w+)")  # and what stands on it
 _STD = {"std", "core", "alloc"}
 # Those that read neither documentation nor layout: the language's own, tokio's two, and what the derives below take.
 _ATTRIBUTES = set("""allow cfg cold default deny deprecated derive doc error expect feature forbid from global_allocator

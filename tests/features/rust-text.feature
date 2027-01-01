@@ -100,6 +100,8 @@ Feature: What a Rust file says
         | writes one inside another macro  | cfg_if! { if #[cfg(a)] { macro_rules! println { () => {} } } } | something else |
         | takes another crate's macros     | #[macro_use] extern crate defmt; mod some; | something else |
         | takes them under another mark    | #[macro_use(println)]⏎#[allow(a)]⏎extern crate defmt; | something else |
+        | takes them and passes them on    | #[macro_use] pub extern crate defmt;    | something else |
+        | passes them on inside the crate  | #[macro_use] pub(crate) extern crate defmt; | something else |
         | takes the standard library's     | #[macro_use] extern crate std; mod some; | the same     |
         | takes another crate, no macros   | extern crate defmt; mod some;           | the same       |
         | writes a macro of another name   | macro_rules! other { () => {} } mod some; | the same     |
