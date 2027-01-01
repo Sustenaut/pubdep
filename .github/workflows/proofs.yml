@@ -1,11 +1,13 @@
 # Check the Lean proofs in proofs/ (proofs/README.md), and that the Python and
 # the vectors made from them are what Lean prints. Apart from ci, since Lean is
-# a 600 MB download that only these files need.
+# a 600 MB download that only these files need. The check is required, so it
+# starts for every change, and passes at once where none of its files moved.
 name: proofs
 
 on:
-  pull_request: { paths: ['proofs/**', 'src/pubdep/classes.py', 'tests/vectors/classes.json', 'tests/requirements.lock', 'Makefile', '.github/workflows/proofs.yml'] }
-  push: { branches: [main], paths: ['proofs/**', 'src/pubdep/classes.py', 'tests/vectors/classes.json', 'tests/requirements.lock', 'Makefile', '.github/workflows/proofs.yml'] }
+  pull_request:
+  merge_group:
+  push: { branches: [main] }
   workflow_dispatch:
 
 permissions:
@@ -16,18 +18,34 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  proofs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 2 }
+      # Each of these events checks out a merge: its first parent is what it merges into.
+      - id: moved
+        env:
+          FILES: >-
+            proofs src/pubdep/classes.py src/pubdep/waits.py tests/vectors tests/requirements.lock Makefile
+            .github/workflows/proofs.yml
+        run: |
+          moved=$(git diff --name-only HEAD^1 HEAD -- $FILES)
+          echo "${moved:-none of its files moved}"
+          if [ -n "$moved" ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.moved.outputs.any == 'true'
         with: { python-version: '3.14' }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.moved.outputs.any == 'true'
         continue-on-error: true
         with:
           path: proofs/.lean
           key: lean-${{ runner.os }}-${{ hashFiles('Makefile') }}
       - run: make venv
+        if: steps.moved.outputs.any == 'true'
       - run: make proofs
+        if: steps.moved.outputs.any == 'true'

@@ -47,7 +47,7 @@ from pubdep import programs, proofs, rules, rust_text
 from pubdep.python import FORMAT, TIERS, Cycle, dump
 
 ECOSYSTEM = "crates"
-TESTS = ["tests/**/*", "testdata/**/*", "vectors/**/*"]
+TESTS = ["tests/**/*", "testdata/**/*", "vectors/**/*"]  # but for the features whose rules are read
 DOC = ("cargo", "doc", "--locked", "--no-deps", "--lib", "--all-features")
 DOC_ENV = {"RUSTC_BOOTSTRAP": "1", "RUSTDOCFLAGS": "-Zunstable-options --output-format json"}
 PUBLIC_API = ("cargo", "public-api", "-sss", "--color", "never")
@@ -75,6 +75,7 @@ class Crate:
     lib_name: str = ""
     binaries: list[str] = field(default_factory=list)
     programs: list[str] | None = None  # those it starts and doesn't name (programs.py)
+    ruled: list[Path] = field(default_factory=list)  # where a feature is no test of it: it counts by its rules
     uses: dict[str, str] = field(default_factory=dict)
     third_party: dict[str, str] = field(default_factory=dict)
     unresolved: list[str] = field(default_factory=list)
@@ -235,6 +236,7 @@ def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
                           list(tool.get("tier0_primitives", [])), {})
     packages = {package["id"]: package for package in meta["packages"]}
     members = set(meta["workspace_members"])
+    features = tool.get("features", ["tests/features"])
     for member in sorted(members, key=lambda m: packages[m]["name"]):
         package = packages[member]
         cublet = ((package.get("metadata") or {}).get("cublet")) or {}
@@ -243,7 +245,8 @@ def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
         workspace.cublets[package["name"]] = Crate(
             package["name"], Path(package["manifest_path"]).parent, cublet.get("tier"),
             list(cublet.get("tests", TESTS)), cublet.get("spec"), bool(libs), libs[0] if libs else "",
-            [target["name"] for target in package["targets"] if "bin" in target["kind"]], cublet.get("programs"))
+            [target["name"] for target in package["targets"] if "bin" in target["kind"]], cublet.get("programs"),
+            [] if "tests" in cublet else [root / directory for directory in features])
     nodes = {node["id"]: node for node in (meta.get("resolve") or {}).get("nodes", [])}
     for member in members:
         crate = workspace.cublets[packages[member]["name"]]
@@ -263,7 +266,7 @@ def _declared(root: Path, meta: dict[str, Any]) -> Workspace:
                 crate.third_party[f"{ECOSYSTEM}:{used['name']}"] = used["version"]
             else:
                 crate.unresolved.append(used["name"])  # a path or git crate with no slice
-    workspace.rules = rules.read(root, tool.get("features", ["tests/features"]), places(workspace))
+    workspace.rules = rules.read(root, features, places(workspace))
     workspace.proofs, wrong = proofs.read(root, tool, workspace.rules)
     workspace.problems += workspace.rules.problems + wrong
     return workspace
@@ -277,7 +280,8 @@ def _pattern(pattern: str) -> str:
 
 def tests(crate: Crate, root: Path) -> list[str]:
     found = {path for pattern in crate.tests for path in crate.directory.glob(_pattern(pattern)) if path.is_file()}
-    return sorted(_rel(root, path) for path in found)
+    return sorted(_rel(root, path) for path in found
+                  if path.suffix != ".feature" or not any(path.is_relative_to(ruled) for ruled in crate.ruled))
 
 
 def _source_files(crate: Crate, root: Path) -> dict[str, bytes]:

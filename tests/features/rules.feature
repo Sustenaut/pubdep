@@ -132,6 +132,36 @@ Feature: The rules a cublet keeps
       When I list the copy's rules
       Then the result includes "  assumes: the tool is ours"
 
+    Scenario: Where the suite was traced, each rule says how many of its tests ran its cublet
+      Given the copy's "coverage/links.json" reads:
+        """
+        {"format": 1,
+         "tests": [{"id": "a", "scenario": "It cuts bread", "tags": ["rule:tool.cuts"]},
+                   {"id": "b", "scenario": "It cuts <what>", "tags": ["rule:tool.cuts"]},
+                   {"id": "c", "scenario": "It cuts <what>", "tags": ["rule:tool.cuts"]},
+                   {"id": "d", "tags": []}],
+         "modules": {"sample.tool": {"functions": {"cut": {"tests": [0, 3]}}}}}
+        """
+      When I list the copy's rules
+      Then the result is:
+        """
+        tool.cuts  It cuts  (tests/features/tool.feature:8)
+          1 of its 3 tests ran tool
+            not: It cuts <what>
+        rules without an id:
+          tests/features/tool.feature:19: It shines
+        cublets with no rule and no test of their own:
+          __init__
+        """
+
+    Scenario: Links that are of no use to it fail no listing
+      Given the copy's "coverage/links.json" reads:
+        """
+        {"format": 2}
+        """
+      When I list the copy's rules
+      Then the result includes "warning: the links are of format 2, not 1"
+
   @rule:rules.borne-out
   Rule: A traced run has to bear a rule out
 

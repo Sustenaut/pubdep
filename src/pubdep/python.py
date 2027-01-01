@@ -28,7 +28,7 @@ import tomllib
 from dataclasses import dataclass, field
 from functools import cached_property
 from importlib import metadata, util
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Any
 
 from pubbase import ids
@@ -83,7 +83,7 @@ class Package:
         """The files each `data` pattern names, and under "" those of the package's directory.
         None of them is one git ignores, which no commit has: an old side would lack it.
         Nor the record, which is made from them."""
-        patterns = {pattern for cublet in self.cublets.values() for pattern in cublet.data}
+        patterns = {pattern for cublet in self.cublets.values() for pattern in cublet.data if not _leaves(pattern)}
         found = {pattern: set(self.root.glob(pattern)) for pattern in patterns} | {"": set(self.directory.rglob("*"))}
         files = {path for paths in found.values() for path in paths if path.is_file()} - {self.record_path}
         files -= _ignored(self.root, files)
@@ -128,17 +128,25 @@ def _files(package: Package, cublet: Cublet) -> dict[str, str]:
     return {_rel(package.root, cublet.module): cublet.module.read_text(encoding="utf-8")}
 
 
+def _leaves(pattern: str) -> bool:
+    """Whether a pattern can name a file outside the root: that one is no part of the commit."""
+    return PurePath(pattern).is_absolute() or ".." in PurePath(pattern).parts
+
+
 def _ignored(root: Path, files: set[Path]) -> set[Path]:
     """Those git ignores: none where `root` is in no repository."""
     from integrations.calls import Caller
     said = Caller("", "pubdep").run("local.tools", "git-local", ["git", "check-ignore", "-z", "--stdin"], cwd=root,
                                     input="\0".join(_rel(root, path) for path in sorted(files)))
+    if said.exit == 128 and any((above / ".git").exists() for above in (root.resolve(), *root.resolve().parents)):
+        complaint = said.stderr.decode("utf-8", "replace").strip()
+        raise SystemExit(f"pubdep: git can't say which files it ignores: {complaint}")
     return {root / name for name in said.stdout.decode("utf-8", "surrogateescape").split("\0") if name}
 
 
 def _data(package: Package, cublet: Cublet) -> list[Path]:
     """The files a cublet reads, as it declares them."""
-    return sorted(set().union(*(package.beside[pattern] for pattern in cublet.data)))
+    return sorted(set().union(*(package.beside.get(pattern, set()) for pattern in cublet.data)))
 
 
 def _uncounted(package: Package) -> tuple[list[str], list[str]]:
@@ -389,8 +397,8 @@ def problems(package: Package) -> list[str]:
         for path in cublet.tests:
             if not (package.root / path).is_file():
                 found.append(f"cublet {name} names a test {path} that is not there")
-        found += [f"cublet {name} names data {pattern} that is not there"
-                  for pattern in cublet.data if not package.beside[pattern]]
+        found += [f"cublet {name} names data {pattern} that {'leaves the repository' if _leaves(pattern) else 'is not there'}"
+                  for pattern in cublet.data if not package.beside.get(pattern)]
         if cublet.module.is_file():
             found += programs.problems(name, _files(package, cublet), cublet.programs)
     if found:

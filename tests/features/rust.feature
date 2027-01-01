@@ -145,6 +145,19 @@ Feature: A Rust workspace's cublets record
       When I check the copy's cublets as the program does
       Then the result includes "0: pubdep: warning: cublet sample-tool has no contract (spec in [package.metadata.cublet])"
 
+    Scenario Outline: A feature that <is> is <counted>
+      Given a copy of the fixture "workspace"
+      And the copy's "crates/core/<path>" reads "Feature: Core"
+      And "<manifest>" gains the line "<line>" under "<table>" in the copy
+      When I work out the copy's record
+      Then the result's "cublets.sample-core.tests" is "<tests>"
+
+      Examples:
+        | is                                 | counted     | path                     | manifest                | line                               | table                         | tests |
+        | stands where the rules are read    | left out    | tests/rules/core.feature | Cargo.toml              | features = ['crates/core/tests/rules'] | [workspace.metadata.pubdep] | ['crates/core/vectors/core.json'] |
+        | stands elsewhere                   | a test      | tests/other/core.feature | Cargo.toml              | features = ['crates/core/tests/rules'] | [workspace.metadata.pubdep] | ['crates/core/tests/other/core.feature', 'crates/core/vectors/core.json'] |
+        | the crate's own patterns name      | a test      | tests/features/core.feature | crates/core/Cargo.toml | tests = ['tests/**']             | [package.metadata.cublet]     | ['crates/core/tests/features/core.feature'] |
+
     Scenario: A tests pattern ending in ** finds the files under it on every Python
       Given a copy of the fixture "workspace"
       And "crates/core/Cargo.toml" gains the line "tests = ['vectors/**']" under "[package.metadata.cublet]" in the copy

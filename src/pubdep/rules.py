@@ -227,3 +227,14 @@ def unproven(rules: Rules, root: Path) -> list[str]:
         elif not tests & ran:
             out.append(f"{rule.where}: no scenario of rule {rule.id} runs a function of {rule.place}")
     return out
+
+
+def fit(rule: Rule, ran_by: dict[str, Any]) -> list[str]:
+    """How many of a rule's tests ran the cublet or module it names, in the
+    links, and the scenarios of those that didn't. Nothing where it has no test there."""
+    functions = ran_by["modules"].get(rule.module, {}).get("functions", {})
+    ran = {at for function in functions.values() for at in function["tests"]}
+    tests = {at: test for at, test in enumerate(ran_by["tests"]) if shows(test, rule.id)}
+    idle = [test.get("scenario", test["id"]) for at, test in tests.items() if at not in ran]
+    said = f"{len(tests) - len(idle)} of its {len(tests)} tests ran {rule.place}"
+    return [said, *(f"  not: {name}" for name in dict.fromkeys(idle))] if tests else []

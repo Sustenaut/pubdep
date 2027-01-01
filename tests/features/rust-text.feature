@@ -97,7 +97,25 @@ Feature: What a Rust file says
         | does                             | beside                                  | says           |
         | writes a macro of that name      | macro_rules! println { () => {} } mod some; | something else |
         | writes one, with a raw name      | macro_rules! r#println { () => {} }     | something else |
+        | writes one inside another macro  | cfg_if! { if #[cfg(a)] { macro_rules! println { () => {} } } } | something else |
+        | takes another crate's macros     | #[macro_use] extern crate defmt; mod some; | something else |
+        | takes them under another mark    | #[macro_use(println)]⏎#[allow(a)]⏎extern crate defmt; | something else |
+        | takes the standard library's     | #[macro_use] extern crate std; mod some; | the same     |
+        | takes another crate, no macros   | extern crate defmt; mod some;           | the same       |
         | writes a macro of another name   | macro_rules! other { () => {} } mod some; | the same     |
+
+    Scenario Outline: A known macro in a file that <globs>, where another file <does>
+      When I compare the Rust file some.rs `<use>println!(a b)` with `<use>println!(a⏎b)` beside `<beside>`
+      Then they say <says>
+
+      Examples:
+        | globs                 | does                                   | use                  | beside                                   | says           |
+        | imports all of that   | passes on another crate's macro        | use crate::log::*;   | mod log { pub use defmt::println; }      | something else |
+        | imports all of that   | passes on one under a known name       | use crate::log::*;   | mod log { pub use defmt::info as println; } | something else |
+        | imports all above it  | imports another crate's macro          | use super::*;        | use defmt::println; mod some;            | something else |
+        | imports all of that   | passes on a macro of another name      | use crate::log::*;   | mod log { pub use defmt::info; }         | the same       |
+        | imports all of that   | passes on the standard library's       | use crate::log::*;   | mod log { pub use std::println; }        | the same       |
+        | imports nothing       | passes on another crate's macro        |                      | mod log { pub use defmt::println; }      | the same       |
 
     Scenario Outline: However <what> is laid out, it is seen
       When I compare the Rust file `<one>` with `<other>`

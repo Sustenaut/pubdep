@@ -1,0 +1,4 @@
+{
+  "category": "changed",
+  "change": "A crate's default `tests` leave out the features whose rules are read (`[workspace.metadata.pubdep] features`), which count by their rules. So a crate at the root of its repository needs no `tests = []`, and the behaviour id of one without it moves once"
+}
