@@ -12,7 +12,8 @@ David on 2026-12-19.
 ## The record
 
 `cublets.json` (format 3) sits in the package's directory and ships with it, so
-a package that uses this one can read it. For each cublet:
+a package that uses this one can read it. It can be committed, or ignored by git
+and made by each build, as pubdep's own is (pubrules' `derived` block). For each cublet:
 
 | Field | What it is |
 |---|---|

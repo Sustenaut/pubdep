@@ -54,10 +54,6 @@ tests = ["tests/vectors/classes.json"]
 spec = "proofs/Waits.lean"
 tests = ["tests/vectors/waits.json"]
 
-# The cublets record is made from the code, so an edit to it asks for no test.
-[tool.pubtest]
-derived = ["src/pubdep/cublets.json"]
-
 [tool.coverage.run]
 source = ["pubdep"]
 patch = ["subprocess"]
