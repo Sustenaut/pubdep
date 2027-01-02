@@ -1,4 +1,0 @@
-{
-  "category": "changed",
-  "change": "`pubdep classify` tells a class's harmless new member from a break: a dataclass's new field with a default, or a method of a class with a base, only gains, while a field without a default, a protocol's method, an abstract one, or a new `__init__` (in a plain class too) is a break. It needs pubbase 0.3.1, which records a class's fields; a record made by an older one is read again, so the ids that moved with it are no change"
-}

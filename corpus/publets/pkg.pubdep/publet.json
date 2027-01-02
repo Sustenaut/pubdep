@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.5.0 is released as v0.5.0 from commit 47b543fd8b6fb8b274c261e1e05397f1bb238f9f.",
+      "content": "pubdep 0.6.0 is released as v0.6.0 from commit 05bea7de04d42508f8cadb511530d9486de8076d.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.5.0",
+            "0.6.0",
             "",
             "",
-            "v0.5.0",
-            "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
+            "v0.6.0",
+            "05bea7de04d42508f8cadb511530d9486de8076d"
           ]
         ]
       },
-      "scope": "the published release v0.5.0 of pubdep",
+      "scope": "the published release v0.6.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
+          "revision": "05bea7de04d42508f8cadb511530d9486de8076d"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.5.0 was released on 2027-01-02 from commit 47b543fd8b6fb8b274c261e1e05397f1bb238f9f with these changes.",
+      "content": "pubdep 0.6.0 was released on 2027-01-02 from commit 05bea7de04d42508f8cadb511530d9486de8076d with these changes.",
       "data": {
         "columns": [
           {
@@ -58,40 +58,24 @@
         "rows": [
           [
             "changed",
-            "A crate's default `tests` leave out a feature under `[workspace.metadata.pubdep] features` when each of its scenarios stands under a Rule with an id, as it counts by its rules. So a crate at the root of its repository needs no `tests = []`, and the behaviour id of one without it moves once"
-          ],
-          [
-            "fixed",
-            "A `data` pattern that is absolute or has `..` is refused by name, and a data file that git can't look at, as one behind a linked directory, is an error. Before, such a pattern could count a file that no commit has, or end in a traceback"
-          ],
-          [
-            "fixed",
-            "A Rust file's layout inside `println!` and the like counts where the crate takes another crate's macros with `#[macro_use]`, passes one on under that name, or writes its own inside another macro such as `cfg_if!`"
-          ],
-          [
-            "added",
-            "`pubdep rules` shows, where coverage/links.json exists, how many of a rule's tests ran its cublet, and the scenarios that didn't"
-          ],
-          [
-            "internal",
-            "Update the locked Python packages"
+            "`pubdep classify` tells a class's harmless new member from a break: a dataclass's new field with a default, or a method of a class with a base, only gains, while a field without a default, a protocol's method, an abstract one, or a new `__init__` (in a plain class too) is a break. It needs pubbase 0.3.1, which records a class's fields; a record made by an older one is read again, so the ids that moved with it are no change"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.5.0 of pubdep",
+      "scope": "the published release v0.6.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
+          "revision": "05bea7de04d42508f8cadb511530d9486de8076d"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.5.0 passed these security checks before release on 2027-01-02.",
+      "content": "pubdep 0.6.0 passed these security checks before release on 2027-01-02.",
       "data": {
         "columns": [
           {
@@ -123,39 +107,39 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/53255385816"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/53280986573"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "c0288829b2e7951e0e7b4105cda23c1f3f3ca85027cffba5bd3e06ccec9e4877"
+            "06f62afbb8f9166f9b75917d104451bb1626fadae1f15dd82d3365797c34f5b3"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
+            "05bea7de04d42508f8cadb511530d9486de8076d"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
+            "05bea7de04d42508f8cadb511530d9486de8076d"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.5.0 of pubdep",
+      "scope": "the published release v0.6.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
+          "revision": "05bea7de04d42508f8cadb511530d9486de8076d"
         }
       ]
     }
