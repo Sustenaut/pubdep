@@ -1,0 +1,1 @@
+{"category": "internal", "change": "The cublets record (cublets.json) is made by each build and no longer committed, so two changes never conflict in it. The wheel still holds it, and each release records its SHA-256"}
