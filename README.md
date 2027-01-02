@@ -9,6 +9,20 @@ blast radius of a change before it is released.
 The design is "Composable publets" (step 1: the cublet contract), decided by
 David on 2026-12-19.
 
+## Installing
+
+<!-- pubrules:begin install -->
+
+From PyPI:
+
+```sh
+pip install pubdep
+```
+
+It installs the command `pubdep`.
+
+<!-- pubrules:end install -->
+
 ## The record
 
 `cublets.json` (format 3) sits in the package's directory and ships with it, so
@@ -566,4 +580,36 @@ make proofs      # the Lean proofs (proofs/README.md)
 ./pubrules sync --check
 ```
 
-Licensed under the Apache License 2.0.
+## Versioning
+
+<!-- pubrules:begin versioning -->
+
+pubrel works out each release's version from what changed since the last one. From 1.0, a change that breaks what users rely on raises the major version, an addition the minor version and a fix the patch version. Below 1.0 each moves one place: at `0.y.z`, a break raises `y`, and anything else raises `z`.
+
+What each release changed is in [`CHANGELOG.md`](https://github.com/Sustenaut/pubdep/blob/main/CHANGELOG.md).
+
+<!-- pubrules:end versioning -->
+
+## Minimum Python version
+
+<!-- pubrules:begin minimum -->
+
+The oldest Python version it runs on is `requires-python` in [`pyproject.toml`](https://github.com/Sustenaut/pubdep/blob/main/pyproject.toml).
+
+<!-- pubrules:end minimum -->
+
+## Security
+
+<!-- pubrules:begin security -->
+
+Please report a vulnerability [privately](https://github.com/Sustenaut/pubdep/security/advisories/new), not in a public issue. [`SECURITY.md`](https://github.com/Sustenaut/pubdep/blob/main/SECURITY.md) says what is checked, and what it doesn't protect against.
+
+<!-- pubrules:end security -->
+
+## Licence
+
+<!-- pubrules:begin licence -->
+
+Licensed under Apache-2.0: see [`LICENSE`](https://github.com/Sustenaut/pubdep/blob/main/LICENSE).
+
+<!-- pubrules:end licence -->
