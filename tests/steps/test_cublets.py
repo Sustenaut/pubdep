@@ -80,6 +80,11 @@ def a_repository(pubtest_ctx):
     subprocess.run(["git", "init", "-q"], cwd=pubtest_ctx.copy, check=True)
 
 
+@given(phrase('the copy\'s "{path}" is a link to "{target}"'))
+def linked(pubtest_ctx, path, target):
+    (pubtest_ctx.copy / path).symlink_to(pubtest_ctx.copy / target, target_is_directory=True)
+
+
 @given("the copy's record is written")
 def written(pubtest_ctx):
     pubtest_ctx.written = _record(pubtest_ctx.copy)

@@ -1,0 +1,4 @@
+{
+  "category": "fixed",
+  "change": "A Rust file's layout inside `println!` and the like counts where the crate takes another crate's macros with `#[macro_use]`, passes one on under that name, or writes its own inside another macro such as `cfg_if!`"
+}

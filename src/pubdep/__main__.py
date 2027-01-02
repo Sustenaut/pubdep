@@ -31,7 +31,7 @@ from pubbase import Outside, confined
 
 from pubdep import change, order, promises, python, rust
 from pubdep.classes import SAYS
-from pubdep.rules import NoLinks, unproven
+from pubdep.rules import NoLinks, fit, links, unproven
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -128,6 +128,12 @@ def _rules(root: Path, check: bool) -> int:
         if not found:
             print(f"{len(package.rules.named)} rules, each run by its scenarios")
     else:
+        ran_by = None
+        if (root / "coverage" / "links.json").is_file():
+            try:
+                ran_by = links(root)
+            except NoLinks as none:
+                print(f"pubdep: warning: {none}", file=sys.stderr)
         for rule in package.rules.named:
             print(f"{rule.id}  {rule.name}  ({rule.where})")
             for proof in package.proofs:
@@ -136,6 +142,8 @@ def _rules(root: Path, check: bool) -> int:
                     print(f"  {said} by {proof.name}  ({proof.where})")
             if rule.assumes:
                 print(f"  assumes: {rule.assumes}")
+            for line in fit(rule, ran_by) if ran_by else []:
+                print(f"  {line}")
         kept = {rule.cublet for rule in package.rules.named} | tested
         for title, lines in (("rules without an id", package.rules.unnamed),
                              ("cublets with no rule and no test of their own", sorted(package.cublets.keys() - kept))):

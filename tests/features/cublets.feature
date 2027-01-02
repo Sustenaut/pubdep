@@ -87,6 +87,27 @@ Feature: A package's cublets record
       When I check the copy's cublets
       Then the result includes "cublet core names data src/sample/words/*.txt that is not there"
 
+    Scenario Outline: A pattern that leaves the repository is refused, whether or not its file is there: <pattern>
+      Given a copy of the fixture "sample"
+      And "pyproject.toml" gains the line "data = ['<pattern>']" under "[tool.pubdep.cublets.core]" in the copy
+      When I check the copy's cublets
+      Then the result includes "cublet core names data <pattern> that leaves the repository"
+
+      Examples:
+        | pattern                     |
+        | ../sample/pyproject.toml    |
+        | src/../../beside.txt        |
+        | /etc/passwd                 |
+
+    Scenario: A data file that git can't look at is an error, as git may ignore it
+      Given a copy of the fixture "sample"
+      And "pyproject.toml" gains the line "data = ['src/sample/words/*.txt']" under "[tool.pubdep.cublets.core]" in the copy
+      And the copy's "real/en.txt" reads "hello"
+      And the copy's "src/sample/words" is a link to "real"
+      And the copy is a git repository
+      When I work out the copy's record
+      Then it is refused, saying "pubdep: git can't say which files it ignores: fatal: pathspec 'src/sample/words/en.txt' is beyond a symbolic link"
+
     Scenario: A file git ignores counts in none, as no commit has it
       Given a copy of the fixture "sample"
       And "pyproject.toml" gains the line "data = ['src/sample/words/*']" under "[tool.pubdep.cublets.core]" in the copy

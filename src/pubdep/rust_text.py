@@ -37,6 +37,7 @@ _ATTRIBUTE = re.compile(r"#!?\[([\w:]+)")
 _DERIVE = re.compile(r"\bderive\(([^)]*)\)")
 _USE = re.compile(r"\buse(?: |::|(?={))(\w*)([^;]*)")
 _OWN = re.compile(r"\bmacro_rules!(?:r#)?(\w+)")
+_TAKES = re.compile(r"((?:#\[[^\]]*\])+)(?:pub(?:\([^)]*\))? ?)?extern crate (?:r#)?(\w+)")  # and what stands on it
 _STD = {"std", "core", "alloc"}
 # Those that read neither documentation nor layout: the language's own, tokio's two, and what the derives below take.
 _ATTRIBUTES = set("""allow cfg cold default deny deprecated derive doc error expect feature forbid from global_allocator
@@ -72,19 +73,26 @@ def said(files: Mapping[str, bytes]) -> dict[str, bytes]:
     it in as text, as a program may print that."""
     read = {path: _read(data) for path, data in files.items()}
     # A macro of the crate may reach each of its files, as one that lib.rs writes above its modules does.
-    own = {name for file in read.values() if file for name in _OWN.findall(file.tight)}
+    # So may one it writes or takes in what another macro is given, as `cfg_if!` is.
+    code = [part for file in read.values() if file for part in (file.tight, *map(_tight, file.texts))]
+    own = {name for part in code for name in _OWN.findall(part)}
+    if any("macro_use" in marks and crate not in _STD for part in code for marks, crate in _TAKES.findall(part)):
+        own |= _MACROS  # the names it takes are written in that crate
+    passed = {name for part in code for root, rest in _USE.findall(part) if root not in _STD
+              for name in re.findall(r"\w+", rest)}
     taken = {name for file in read.values() if file for name in file.taken}
     out = {}
     for path, data in files.items():
         file = read[path]
-        written = file is None or "" in taken or path.rsplit("/", 1)[-1] in taken or not _known(file, own)
+        written = file is None or "" in taken or path.rsplit("/", 1)[-1] in taken or not _known(file, own, passed)
         out[path] = data if written or file is None else json.dumps([" ".join(file.code.split()), file.texts]).encode()
     return out
 
 
-def _known(file: _File, own: set[str]) -> bool:
+def _known(file: _File, own: set[str], passed: set[str]) -> bool:
     """Whether every derive, attribute and listed macro of the file is the one
-    its name says; `own` are the macros its crate writes itself."""
+    its name says; `own` are the macros its crate writes itself, and `passed` the names it
+    imports from elsewhere, which a glob import in this file may take on."""
     code = file.tight
     derived = {name for names in _DERIVE.findall(code) for name in names.split(",") if name}
     bare = derived - {f"{home}::{name}" for name, home in _IMPORTED.items()}
@@ -93,6 +101,8 @@ def _known(file: _File, own: set[str]) -> bool:
     if file.called & own:
         return False
     imports = [(root, set(re.findall(r"\w+", rest))) for root, rest in _USE.findall(code)]
+    if file.called & passed and any(root not in _STD and "*" in rest for root, rest in _USE.findall(code)):
+        return False
     for name in bare | file.called:
         homes = {root for root, names in imports if name in names}
         home = _IMPORTED.get(name) if name in bare else None

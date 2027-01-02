@@ -77,6 +77,7 @@ class Rules:
     named: list[Rule] = field(default_factory=list)
     unnamed: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    whole: set[Path] = field(default_factory=set)  # the features each of whose scenarios a rule with an id counts
 
 
 def _steps(node: dict[str, Any]) -> list[Any]:
@@ -150,6 +151,8 @@ def _feature(found: Rules, path: Path, shown: str, places: dict[str, Place]) -> 
         found.problems += [f"{shown}:{node['location']['line']}: {tag} is on a {node['keyword']}; it names a Rule"
                            for tag in _tags(node)]
     before = [_steps(background) for background in _children(feature, "background")]
+    if not any(_children(node, "scenario") for node in (feature, *(rule for rule in rules if not _tags(rule)))):
+        found.whole.add(path.resolve())
     for rule in rules:
         _rule(found, rule, before, f"{shown}:{rule['location']['line']}", places)
 
@@ -227,3 +230,14 @@ def unproven(rules: Rules, root: Path) -> list[str]:
         elif not tests & ran:
             out.append(f"{rule.where}: no scenario of rule {rule.id} runs a function of {rule.place}")
     return out
+
+
+def fit(rule: Rule, ran_by: dict[str, Any]) -> list[str]:
+    """How many of a rule's tests ran the cublet or module it names, in the
+    links, and the scenarios of those that didn't. Nothing where it has no test there."""
+    functions = ran_by["modules"].get(rule.module, {}).get("functions", {})
+    ran = {at for function in functions.values() for at in function["tests"]}
+    tests = {at: test for at, test in enumerate(ran_by["tests"]) if shows(test, rule.id)}
+    idle = [test.get("scenario", test["id"]) for at, test in tests.items() if at not in ran]
+    said = f"{len(tests) - len(idle)} of its {len(tests)} tests ran {rule.place}"
+    return [said, *(f"  not: {name}" for name in dict.fromkeys(idle))] if tests else []
