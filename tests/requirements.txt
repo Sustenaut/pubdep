@@ -3,7 +3,7 @@
 # The steps and plugin the suite runs with; the nightly moves the pin.
 pubtestrules==0.9.4
 # pubdep's own dependencies: its tests run the source tree, installed without them.
-pubbase>=0.3,<0.4
+pubbase>=0.3.1,<0.4
 pubint>=0.29.4
 gherkin-official>=29
 packaging>=24

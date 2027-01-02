@@ -20,6 +20,7 @@ that is gone breaks whoever used it.
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import tomllib
 from collections.abc import Callable
@@ -35,6 +36,8 @@ from pubdep.promises import Promise
 from pubdep.proofs import LANGUAGES
 
 OPTIONAL = {"variadic-positional", "variadic-keyword"}
+# A new one of these changes how every object of the class is made, kept or compared.
+MAKES = {"__init__", "__new__", "__init_subclass__", "__slots__", "__eq__"}
 
 
 class NoBase(ValueError):
@@ -91,10 +94,6 @@ class Git:
                                  env={"GIT_INDEX_FILE": str(to.with_suffix(".index"))}) is None:
             raise NoBase(f"git cannot write out {commit[:12]}")
 
-    def text(self, commit: str, path: Path) -> str | None:
-        """A file at a commit, or None where it has none."""
-        return self._run("show", f"{commit}:./{path.relative_to(self.root).as_posix()}")
-
 
 def _parameters(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> bool:
     """Whether every call the old parameters took, the new ones take the same way:
@@ -124,16 +123,43 @@ def _kept(old: dict[str, Any], new: dict[str, Any]) -> bool:
     if old["kind"] != new["kind"] or old["kind"] not in ("function", "class"):
         return False
     part = "parameters" if old["kind"] == "function" else "members"
-    if {key: value for key, value in old.items() if key != part} != {
-            key: value for key, value in new.items() if key != part}:
+    apart = {part, "fields"}
+    if {key: value for key, value in old.items() if key not in apart} != {
+            key: value for key, value in new.items() if key not in apart}:
         return False
     if part == "parameters":
         return _parameters(old[part], new[part])
     if not all(name in new[part] and _kept(entry, new[part][name]) for name, entry in old[part].items()):
         return False
-    # A new member of a class with a base or a decorator can change how it is
-    # made or what a subclass must have (a dataclass's field, a Protocol's method).
-    return old[part].keys() == new[part].keys() or not (new["bases"] or new["decorators"])
+    return _fields(old, new) and not any(_asks(new, name) for name in new[part].keys() - old[part].keys())
+
+
+def _names(written: list[str]) -> set[str]:
+    """The bare names of bases or decorators: `Protocol` for `typing.Protocol[T]`."""
+    return {re.split(r"[\[(]", one)[0].rpartition(".")[2] for one in written}
+
+
+def _asks(new: dict[str, Any], name: str) -> bool:
+    """Whether a member a class didn't have asks something of who uses it: of one
+    who implements it, or who makes one of it. A field's share is `_fields`'s to say."""
+    abstract = {"abstractmethod", "abstractproperty"} & _names(new["members"][name].get("decorators", []))
+    return bool(name in MAKES or abstract or "Protocol" in _names(new["bases"])
+                or _names(new["decorators"]) - {"dataclass", "final"})
+
+
+def _fields(old: dict[str, Any], new: dict[str, Any]) -> bool:
+    """Whether every call that made one of the class still does: its fields are all
+    there, first and in order, and those added have a default. One that may have a
+    default (null) is taken for one that has none, and for one that had."""
+    was, now = old["fields"], new["fields"]
+    for before, after in zip(was, now):
+        gained = {**before, "default": True} == after and before["default"] is False
+        if before != after and not gained:
+            return False
+    added = now[len(was):]
+    # What takes a NamedTuple apart names as many as it has.
+    return len(now) >= len(was) and all(one["default"] is True for one in added) and not (
+        added and "NamedTuple" in _names(new["bases"]))
 
 
 def lost(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
@@ -173,10 +199,6 @@ def _moved(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     return said if "source" in said or old["implementation"] == new["implementation"] else ["uses", *said]
 
 
-def _surface(text: str | None) -> dict[str, Any] | None:
-    return None if text is None else ids.python_surface(text)
-
-
 def since(root: Path, ref: str) -> list[Change]:
     """Every cublet that changed since HEAD left `ref`, worst class first."""
     git = Git(root)
@@ -209,16 +231,20 @@ def _python(root: Path, git: Git, commit: str) -> list[Change]:
                 raise NoBase(f"{commit[:12]} has no record, and none can be made: {cycle}") from cycle
             except SyntaxError as wrong:
                 raise NoBase(f"{commit[:12]} has no record, and none can be made: a module can't be read: {wrong}") from wrong
-    old = record["cublets"]
+        old = record["cublets"]
+        # An older pubbase may have named the same surface otherwise, so each is read again. A
+        # record that does not fit its own commit's files says nothing of what is new.
+        surfaces = {name: ids.python_surface(cublet.module.read_text(encoding="utf-8"))
+                    for name, cublet in there_was.cublets.items()
+                    if name in old and cublet.module.is_file() and python.source(there_was, cublet) == old[name]["source"]}
+    for name, surface in surfaces.items():
+        old[name]["interface"] = ids.interface_id(surface)
 
     def compared(name: str) -> tuple[list[str], list[str]]:
-        module = package.cublets[name].module
-        # A record that does not fit its own commit's module says nothing of what is new.
-        read = _surface(git.text(commit, module))
-        if read is None or ids.interface_id(read) != old[name]["interface"]:
+        if name not in surfaces:
             return ["unreadable before"], []
-        now = ids.python_surface(module.read_text(encoding="utf-8"))
-        return lost(read, now), gained(read, now)
+        now = ids.python_surface(package.cublets[name].module.read_text(encoding="utf-8"))
+        return lost(surfaces[name], now), gained(surfaces[name], now)
 
     said = promises.moved((there_was.rules, there_was.proofs), (package.rules, package.proofs))
     return _changes(old, python.computed(package)["cublets"], compared, said)

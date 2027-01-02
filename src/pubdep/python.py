@@ -323,6 +323,11 @@ def _resolve(cublet: Cublet, package: Package, records: dict[str, Any]) -> None:
         cublet.uses[name] = ""  # filled in by its own implementation id
 
 
+def source(package: Package, cublet: Cublet) -> str:
+    """The id of what a cublet says itself: its module, and the files it reads."""
+    return ids.source_id({_rel(package.root, path): path.read_bytes() for path in (cublet.module, *_data(package, cublet))})
+
+
 def computed(package: Package) -> dict[str, Any]:
     """cublets.json's content for the package."""
     records: dict[str, Any] = {}
@@ -331,9 +336,6 @@ def computed(package: Package) -> dict[str, Any]:
     tiers = {f"{record['package']['name']}:{name}": entry["tier"]
              for record in records.values() if record for name, entry in record["cublets"].items()}
     done: dict[str, str] = {}
-
-    def source(cublet: Cublet) -> str:
-        return ids.source_id({_rel(package.root, path): path.read_bytes() for path in (cublet.module, *_data(package, cublet))})
 
     def implementation(name: str, seen: tuple[str, ...] = ()) -> str:
         if name in seen:
@@ -345,7 +347,7 @@ def computed(package: Package) -> dict[str, Any]:
             third = dict(cublet.third_party)
             for module in cublet.unresolved:
                 third[f"unresolved:{module}"] = "unresolved"
-            done[name] = ids.implementation_id(source(cublet), uses, third)
+            done[name] = ids.implementation_id(source(package, cublet), uses, third)
         return done[name]
 
     out = {}
@@ -358,7 +360,7 @@ def computed(package: Package) -> dict[str, Any]:
             "uses": sorted(cublet.uses),
             "third_party": sorted(cublet.third_party),
             "tests": cublet.tests,
-            "source": source(cublet),
+            "source": source(package, cublet),
             "implementation": implementation(name),
             "interface": ids.interface_id(ids.python_surface(cublet.module.read_text(encoding="utf-8"))),
             "behaviour": ids.behaviour_id(tests | said),

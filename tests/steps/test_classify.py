@@ -65,6 +65,22 @@ def was_and_is(pubtest_ctx, path, old, new):
     (root / path).write_text(_module(new), encoding="utf-8")
 
 
+@given(phrase('the record committed on "{branch}" gives the "{ids}" of "{cublet}" another id'))
+def another_id(pubtest_ctx, branch, ids, cublet):
+    root = pubtest_ctx.copy
+    _git(root, "stash", "-q")
+    _git(root, "checkout", "-q", branch)
+    path = python.read(root).record_path
+    record = json.loads(path.read_text(encoding="utf-8"))
+    for name in ids.split(", "):
+        record["cublets"][cublet][name] = "0" * 64
+    path.write_text(json.dumps(record), encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "Another record")
+    _git(root, "checkout", "-q", "-B", "work")
+    _git(root, "stash", "pop", "-q")
+
+
 CORE = "crates/core/src/lib.rs"
 
 

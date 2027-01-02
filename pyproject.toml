@@ -13,7 +13,7 @@ requires-python = ">=3.11"
 authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
 # pubdep is tier 2. The hash and surface rules are pubbase's cublet `ids`, so
 # pubdep and pubbase can never count a cublet differently.
-dependencies = ["pubbase>=0.3,<0.4", "pubint>=0.29.4", "gherkin-official>=29", "packaging>=24"]
+dependencies = ["pubbase>=0.3.1,<0.4", "pubint>=0.29.4", "gherkin-official>=29", "packaging>=24"]
 
 # What `pubdep external` reads third-party releases with: compiled parsers, so
 # only who runs it installs them, not every repository with a record.
