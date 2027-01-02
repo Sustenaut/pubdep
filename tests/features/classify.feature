@@ -185,14 +185,77 @@ Feature: The class of a change
         | def f(a: int): ...                 | def f(a: str): ...                            | interface-break |
         | def f() -> int: ...                | def f() -> str: ...                           | interface-break |
         | class C: a = 1                     | class C: b = 1                                | interface-break |
-        | class C(Protocol): a = 1           | class C(Protocol): a = 1; b = 2               | interface-break |
         | F: int = 1                         | def F(): ...                                  | interface-break |
+
+    Scenario Outline: A class that gains <what> is <class>
+      Given the module "src/sample/api.py" of the copy was committed as "<head> ;  a: int = 1" and is now "<head> ;  a: int = 1 ;  <new>"
+      When I classify the copy since "main"
+      Then the result is "api: <class>"
+
+      Examples: nobody is asked for anything
+        | what                                      | head                              | new                            | class    |
+        | a method, under a base                    | class C(Base):                    | def b(self): ...               | additive |
+        | a field with a default                    | @dataclass ; class C:             | b: int = 2                     | additive |
+        | one in a frozen dataclass                 | @dataclasses.dataclass(frozen=True) ; class C: | b: list = field(default_factory=list) | additive |
+        | a method of a dataclass                   | @dataclass ; class C:             | def b(self): ...               | additive |
+        | a constant of a dataclass                 | @dataclass ; class C:             | B: ClassVar[int] = 2           | additive |
+        | a private field with a default            | @dataclass ; class C:             | _b: int = 2                    | additive |
+        | an annotated name in a plain class        | class C:                          | b: int                         | additive |
+        | a member of an enumeration                | class C(Enum):                    | B = 2                          | additive |
+        | a hash of its own                         | class C(Base):                    | def __hash__(self): ...        | additive |
+
+      Examples: somebody is
+        | what                                      | head                              | new                            | class           |
+        | a field without a default                 | @dataclass(kw_only=True) ; class C: | b: int                       | interface-break |
+        | a private field without a default         | @dataclass(kw_only=True) ; class C: | _b: int                      | interface-break |
+        | a field of a base's without a default     | class C(BaseModel):               | b: int                         | interface-break |
+        | a field that may have a default           | @dataclass ; class C:             | b: Box = Box()                 | interface-break |
+        | a field that a tuple is taken apart into  | class C(NamedTuple):              | b: int = 2                     | interface-break |
+        | a method of a protocol                    | class C(typing.Protocol[T]):      | def b(self): ...               | interface-break |
+        | an abstract method                        | class C(ABC):                     | @abc.abstractmethod ;  def b(self): ... | interface-break |
+        | a member under a decorator nobody knows   | @registered ; class C:            | def b(self): ...               | interface-break |
+        | another way to make one                   | class C:                          | def __init__(self, b): ...     | interface-break |
+        | an equality, which ends its hash          | class C(Base):                    | def __eq__(self, other): ...   | interface-break |
+        | no hash                                   | class C:                          | __hash__ = None                | interface-break |
+        | a length, which may be none               | class C(Base):                    | def __len__(self): ...         | interface-break |
+
+    Scenario Outline: A dataclass's fields <old> becoming <new> is <class>
+      Given the module "src/sample/api.py" of the copy was committed as "@dataclass ; class C: <old>" and is now "@dataclass ; class C: <new>"
+      When I classify the copy since "main"
+      Then the result is "api: <class>"
+
+      Examples:
+        | old                          | new                               | class           |
+        | a: int                       | a: int = 1                        | additive        |
+        | a: int = 1                   | a: int                            | interface-break |
+        | a: int = 1; b: int = 2       | b: int = 2; a: int = 1            | interface-break |
+        | a: int = 1                   | b: int = 2; a: int = 1            | interface-break |
+        | a: int; _b: int = 1          | a: int                            | interface-break |
+        | a: Box = Box()               | a: Box                            | interface-break |
+        | a: Box                       | a: Box = Box()                    | interface-break |
+        | a: int = field(default=1)    | a: int = field(default=1, init=False) | interface-break |
 
     Scenario: The names it gained are said, and those that now do more, but not those that broke
       Given the module "src/sample/api.py" of the copy was committed as "def f(a): ... ; def g(a): ... ; def h(): ..." and is now "def f(a, b=1): ... ; def g(a: int): ... ; def h(): ... ; def k(): ..."
       When I run classify on the copy since "main" as JSON
       Then the result's "0.lost" is "['g']"
       And the result's "0.gained" is "['f', 'k']"
+
+  @rule:change.surfaces
+  Rule: The old interface is read again from the commit, and a record that doesn't fit its commit shows nothing of it
+
+    Background:
+      Given the module "src/sample/api.py" of the copy was committed as "class C: a = 1" and is now "class C: a = 1  # one"
+
+    Scenario: An id that an older pubbase gave the same interface is no change of it
+      Given the record committed on "main" gives the "interface" of "api" another id
+      When I classify the copy since "main"
+      Then the result is "api: implementation-only"
+
+    Scenario: A record made of another source is a break, as nobody can say what it had
+      Given the record committed on "main" gives the "source, interface" of "api" another id
+      When I run classify on the copy since "main" as JSON
+      Then the result's "0.lost" is "['unreadable before']"
 
   @rule:change.base
   Rule: The comparison is with the commit HEAD left the reference at, whole
