@@ -17,5 +17,13 @@
     "schryer": [
       "pub:sha2-384:okigrzj26uydaw3vbauwjrteasakdj5iusalqzafsb5datol3bbbznscipdcj46d2zk2xdwq5flxm"
     ]
+  },
+  "security": {
+    "facts": [
+      {
+        "name": "built files",
+        "run": ".venv/bin/pubrules derived --sums"
+      }
+    ]
   }
 }
