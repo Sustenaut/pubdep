@@ -55,6 +55,7 @@ CI may skip a check that already passed on the same files. CI may also skip chec
 The other workflows:
 
 - `proofs.yml` runs on a pull request, in the merge queue, on a push to `main` and when a person starts it.
+- `third-party.yml` runs on a pull request.
 - `wheel.yml` runs when a release is published and when a person starts it.
 
 <!-- pubrules:end checks -->
@@ -65,7 +66,7 @@ The other workflows:
 
 `pubrel prepare` makes a release's signed record and a pull request that carries it. The release is tagged once that is merged into `main`.
 
-The release's record is signed with a key release.json lists for `schryer`. release.json names no security check to run as the release is cut. CI audits the locked dependencies before that, on every pull request.
+The release's record is signed with a key release.json lists for `schryer`. release.json names no security check to run as the release is cut. CI audits the locked dependencies before that, on every pull request. The record states: built files.
 
 `wheel.yml` builds the wheel from the release's tag and attaches it to the release on GitHub. It uploads the same file to PyPI by trusted publishing, so no PyPI token is stored.
 
