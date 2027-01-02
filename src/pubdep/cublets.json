@@ -14,7 +14,7 @@
     "__main__": {
       "behaviour": "5e3828122a2feff45412b94b7e26abda2fd99534541bf37ab79f6ebaf2146f7f",
       "contract": null,
-      "implementation": "3773ca2dcb7a3147df089815ecad0e150b7061a5275b80b429be8b2ee212a84f",
+      "implementation": "6dd1dfe59d7f31ab0077c0ffebda4e61d998d64d1ce5868bd319beb256fdab66",
       "interface": "974ae6ffb39c22334fc048041421ca50b9552c6ae2e16aab126288f2c6ac9b41",
       "rules": [
         "__main__.classify",
@@ -59,7 +59,7 @@
     "change": {
       "behaviour": "7267ce7a9e4d3e0a2cdf9c3316292919393807b9bf91d51197b34c02693faac4",
       "contract": null,
-      "implementation": "be4edc3b2d3fbc7624320705cfa696e42579bb7dcc8b5b1070347cf7b968a65b",
+      "implementation": "ceede2379c3485bfecd87830cd48fb03d5126d756a0f717c7cf7a44ac588646b",
       "interface": "dbb3d361e9de0f9d356fed35815b2a070a6fe197021208755c850dc30ed3c0b5",
       "programs": [
         "git"
@@ -73,15 +73,14 @@
       ],
       "source": "347e5f76ee6a96376dc39e53804535076a4744b8b60d5fc7a7a0edf0584ac2a5",
       "tests": [],
-      "third_party": [
-        "pypi:pubint"
-      ],
+      "third_party": [],
       "tier": 2,
       "uses": [
         "classes",
         "promises",
         "proofs",
         "pubbase:ids",
+        "pubint:calls",
         "python",
         "rust"
       ]
@@ -179,7 +178,7 @@
     "order": {
       "behaviour": "f3770caca93f5a5c1f1709601b502d4d3359915b3e7638a029b83e8d598c77c1",
       "contract": null,
-      "implementation": "ae1bd4dee91b7e3ed1cac73de5779c791412bd3ac47793ca8b38ecdca219e497",
+      "implementation": "0e9fb1e2a84023e23e673e9b7d0d94ad4b8ba5a158de0b0e81ed044d5e3f9026",
       "interface": "6f55be820bd4a8f16da9a1972ed7a5b5f3af042710aeb134150839afad794cd8",
       "rules": [
         "order.edges",
@@ -204,7 +203,7 @@
     "programs": {
       "behaviour": "1f949f195d12a5568d5b19fcd5da84d2e13680870ad2cf96812111cd3931c88a",
       "contract": null,
-      "implementation": "76dffa3da93e61d3bee0fb2fb8981baa560f6b9542166e93b76700d9f40a7dbb",
+      "implementation": "5de1d2cb12f4a2157e3d74bffffc5e4d33625582d17aac3c3e537c1194975504",
       "interface": "b12e721a1b726dd950d49b72ecb0f054a2a9a4b39dafe4684c2b1099e8126e7b",
       "rules": [
         "programs.checked",
@@ -213,11 +212,11 @@
       ],
       "source": "a40f9eb1f1b4501a3c2861074ae2b876ac5073ab38170f2b45a86b54a921f57d",
       "tests": [],
-      "third_party": [
-        "pypi:pubint"
-      ],
+      "third_party": [],
       "tier": 2,
-      "uses": []
+      "uses": [
+        "pubint:program_runs"
+      ]
     },
     "promises": {
       "behaviour": "169d6488dc0dd9bf7e3bebc7c4359aa8437c84fd98d2fcf44d3f5d99a18b0da4",
@@ -259,7 +258,7 @@
     "python": {
       "behaviour": "1903f6692158503347ff14f2c0e932760b41e391128f0f9ab96de6819c3c668c",
       "contract": null,
-      "implementation": "db82df561bff3c5d76994b7c192e23e34489295fc13ec610ff0ae6976e4f9e35",
+      "implementation": "3ed33d876bf0c2dc403bc7ee56d76c7106c5927c176f26c5ba9d3f5b0dddad8f",
       "interface": "909faf2ce43d54a3b911a9ead860695130b382f1e0e662914e79daf5a904217a",
       "programs": [
         "git"
@@ -275,14 +274,13 @@
       ],
       "source": "0fce3268920ec2330a06f6a6c74760bfb4c419df976a90ca4dd00f64b19d95bb",
       "tests": [],
-      "third_party": [
-        "pypi:pubint"
-      ],
+      "third_party": [],
       "tier": 2,
       "uses": [
         "programs",
         "proofs",
         "pubbase:ids",
+        "pubint:calls",
         "rules"
       ]
     },
@@ -397,7 +395,7 @@
     "rust": {
       "behaviour": "2d2fd470cd2e6044251abd35188f71bb7e382082e6ce2c7082dbeb53e64d1224",
       "contract": null,
-      "implementation": "fcd41d73213880a685f8ba6dc6a20af35f3466c0b94b8f43aaa33a6e0a8b733e",
+      "implementation": "c19cd13dbb1510a14cd570eae93c1d701e1e70d9e4a1bcfebfceff2505399bdb",
       "interface": "409b3d47d63cfc1aa8e6c931b6bbdb6d4a0a055e4b41254f075cb3958f578c17",
       "programs": [
         "cargo"
@@ -415,14 +413,13 @@
       ],
       "source": "42ef6c413b468310bfd11cbb719b160d9dc1969cec4e54580a6d8d74c00f6648",
       "tests": [],
-      "third_party": [
-        "pypi:pubint"
-      ],
+      "third_party": [],
       "tier": 2,
       "uses": [
         "programs",
         "proofs",
         "pubbase:ids",
+        "pubint:calls",
         "python",
         "rules",
         "rust_text"
@@ -448,7 +445,7 @@
     "source": {
       "behaviour": "9bab674549702e309fe72697ab6b5d8e7361e810f27a5528febf661cfec4039b",
       "contract": null,
-      "implementation": "13495cc4c06d482da85388d9e3551c66e1fb7a832c4ef8144ee7e72fb39219bf",
+      "implementation": "29af85eb5ab6984176f445ecd9b5f801cd87624b48b0c7e21ffb7e3fd550930a",
       "interface": "297a68b3eee3a7674051248e820c4f5a157e60891eef16a8315cbe945ed6bac1",
       "rules": [
         "source.commands",
@@ -460,12 +457,14 @@
       ],
       "source": "cdf5a122577e245ca50c0407768393cea3c21e01f231eaba21518939899ca44e",
       "tests": [],
-      "third_party": [
-        "pypi:pubint"
-      ],
+      "third_party": [],
       "tier": 2,
       "uses": [
-        "archives"
+        "archives",
+        "pubint:calls",
+        "pubint:clients.oss_rebuild",
+        "pubint:clients.public_git",
+        "pubint:clients.registries"
       ]
     },
     "syntax": {
