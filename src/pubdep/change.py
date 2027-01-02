@@ -36,8 +36,9 @@ from pubdep.promises import Promise
 from pubdep.proofs import LANGUAGES
 
 OPTIONAL = {"variadic-positional", "variadic-keyword"}
-# A new one of these changes how every object of the class is made, kept or compared.
-MAKES = {"__init__", "__new__", "__init_subclass__", "__slots__", "__eq__"}
+# A new one of these changes how every object of the class is made, kept or compared, or what `if it:` says of it.
+MAKES = {"__init__", "__new__", "__init_subclass__", "__slots__", "__eq__", "__bool__", "__len__",
+         "__setattr__", "__delattr__", "__getattribute__"}
 
 
 class NoBase(ValueError):
@@ -143,7 +144,8 @@ def _asks(new: dict[str, Any], name: str) -> bool:
     """Whether a member a class didn't have asks something of who uses it: of one
     who implements it, or who makes one of it. A field's share is `_fields`'s to say."""
     abstract = {"abstractmethod", "abstractproperty"} & _names(new["members"][name].get("decorators", []))
-    return bool(name in MAKES or abstract or "Protocol" in _names(new["bases"])
+    unhashed = name == "__hash__" and new["members"][name]["kind"] == "value"  # `__hash__ = None`
+    return bool(name in MAKES or unhashed or abstract or "Protocol" in _names(new["bases"])
                 or _names(new["decorators"]) - {"dataclass", "final"})
 
 

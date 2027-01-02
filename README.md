@@ -374,11 +374,14 @@ who uses the class:
   doesn't say), or one put before another; and any new field of a `NamedTuple`,
   which is taken apart into as many names as it has;
 - a method of a class that lists `Protocol` as a base, or an abstract one;
-- `__init__`, `__new__`, `__init_subclass__`, `__slots__`, or `__eq__`, which ends the hash;
+- `__init__`, `__new__`, `__init_subclass__` or `__slots__`; `__eq__` or
+  `__hash__ = None`, which end the hash; `__bool__` or `__len__`, which change what
+  `if it:` says; `__setattr__`, `__delattr__` or `__getattribute__`;
 - any at all under a decorator other than `dataclass` and `final`, as nobody can say
   what it makes of it.
 
-Any other only gains. What a class inherits isn't read, so three breaks go unseen:
+Any other only gains. Four breaks go unseen. A private abstract method, or a
+protocol's private one, is no part of an interface. And what a class inherits isn't read:
 a new method in the place of an inherited one that took other arguments; a new
 field with a default in a dataclass that another dataclass extends with a field
 that has none; and what another base, such as a protocol of your own, asks. Two

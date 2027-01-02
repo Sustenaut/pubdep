@@ -202,6 +202,7 @@ Feature: The class of a change
         | a private field with a default            | @dataclass ; class C:             | _b: int = 2                    | additive |
         | an annotated name in a plain class        | class C:                          | b: int                         | additive |
         | a member of an enumeration                | class C(Enum):                    | B = 2                          | additive |
+        | a hash of its own                         | class C(Base):                    | def __hash__(self): ...        | additive |
 
       Examples: somebody is
         | what                                      | head                              | new                            | class           |
@@ -215,6 +216,8 @@ Feature: The class of a change
         | a member under a decorator nobody knows   | @registered ; class C:            | def b(self): ...               | interface-break |
         | another way to make one                   | class C:                          | def __init__(self, b): ...     | interface-break |
         | an equality, which ends its hash          | class C(Base):                    | def __eq__(self, other): ...   | interface-break |
+        | no hash                                   | class C:                          | __hash__ = None                | interface-break |
+        | a length, which may be none               | class C(Base):                    | def __len__(self): ...         | interface-break |
 
     Scenario Outline: A dataclass's fields <old> becoming <new> is <class>
       Given the module "src/sample/api.py" of the copy was committed as "@dataclass ; class C: <old>" and is now "@dataclass ; class C: <new>"
