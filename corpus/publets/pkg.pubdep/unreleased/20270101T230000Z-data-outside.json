@@ -1,4 +1,0 @@
-{
-  "category": "fixed",
-  "change": "A `data` pattern that is absolute or has `..` is refused by name, and a data file that git can't look at, as one behind a linked directory, is an error. Before, such a pattern could count a file that no commit has, or end in a traceback"
-}

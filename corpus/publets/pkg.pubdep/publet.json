@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubdep 0.4.2 is released as v0.4.2 from commit 04d2b9c92b1186d4eff4345ede9cce5ef644203a.",
+      "content": "pubdep 0.5.0 is released as v0.5.0 from commit 47b543fd8b6fb8b274c261e1e05397f1bb238f9f.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubdep",
-            "0.4.2",
+            "0.5.0",
             "",
             "",
-            "v0.4.2",
-            "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
+            "v0.5.0",
+            "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
           ]
         ]
       },
-      "scope": "the published release v0.4.2 of pubdep",
+      "scope": "the published release v0.5.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
+          "revision": "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubdep 0.4.2 was released on 2026-12-31 from commit 04d2b9c92b1186d4eff4345ede9cce5ef644203a with these changes.",
+      "content": "pubdep 0.5.0 was released on 2027-01-02 from commit 47b543fd8b6fb8b274c261e1e05397f1bb238f9f with these changes.",
       "data": {
         "columns": [
           {
@@ -57,29 +57,41 @@
         ],
         "rows": [
           [
-            "added",
-            "`pubdep classify` and `pubdep facts` compare a Python package with a commit that has no record, or one of an older format: what each cublet was is worked out from the commit's own files, with the packages installed now. So a package can be compared with a release from before it had a record, and can keep its record out of git"
+            "changed",
+            "A crate's default `tests` leave out a feature under `[workspace.metadata.pubdep] features` when each of its scenarios stands under a Rule with an id, as it counts by its rules. So a crate at the root of its repository needs no `tests = []`, and the behaviour id of one without it moves once"
+          ],
+          [
+            "fixed",
+            "A `data` pattern that is absolute or has `..` is refused by name, and a data file that git can't look at, as one behind a linked directory, is an error. Before, such a pattern could count a file that no commit has, or end in a traceback"
+          ],
+          [
+            "fixed",
+            "A Rust file's layout inside `println!` and the like counts where the crate takes another crate's macros with `#[macro_use]`, passes one on under that name, or writes its own inside another macro such as `cfg_if!`"
           ],
           [
             "added",
-            "`[tool.pubdep.cublets.NAME] data` names the files a Python cublet reads, as patterns: they count in its `source`, so a change in one is a change of the cublet, and the record lists them. `pubdep cublets --check` warns of files in the package's directory that no cublet counts"
+            "`pubdep rules` shows, where coverage/links.json exists, how many of a rule's tests ran its cublet, and the scenarios that didn't"
+          ],
+          [
+            "internal",
+            "Update the locked Python packages"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.4.2 of pubdep",
+      "scope": "the published release v0.5.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
+          "revision": "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
         }
       ]
     },
     "security": {
       "class": "archival",
-      "content": "pubdep 0.4.2 passed these security checks before release on 2026-12-31.",
+      "content": "pubdep 0.5.0 passed these security checks before release on 2027-01-02.",
       "data": {
         "columns": [
           {
@@ -111,44 +123,44 @@
             "approval",
             "",
             "",
-            "https://github.com/Sustenaut/release-controlplane/actions/runs/52918819943"
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/53255385816"
           ],
           [
             "approval",
             "approved_plan",
             "",
             "",
-            "40dc12eb40d7307471bcb17f11779d571e8cc4898bd66db001a330b94dbd62b8"
+            "c0288829b2e7951e0e7b4105cda23c1f3f3ca85027cffba5bd3e06ccec9e4877"
           ],
           [
             "approval",
             "approved_sha",
             "",
             "",
-            "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
+            "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
           ],
           [
             "approval",
             "cut_sha",
             "",
             "",
-            "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
+            "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.4.2 of pubdep",
+      "scope": "the published release v0.5.0 of pubdep",
       "sources": [
         {
           "ref": "pubdep",
-          "revision": "04d2b9c92b1186d4eff4345ede9cce5ef644203a"
+          "revision": "47b543fd8b6fb8b274c261e1e05397f1bb238f9f"
         }
       ]
     }
   },
-  "created": "2026-12-31T00:00:00Z",
+  "created": "2027-01-02T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",

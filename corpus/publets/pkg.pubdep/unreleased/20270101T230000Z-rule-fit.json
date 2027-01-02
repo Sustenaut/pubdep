@@ -1,4 +1,0 @@
-{
-  "category": "added",
-  "change": "`pubdep rules` shows, where coverage/links.json exists, how many of a rule's tests ran its cublet, and the scenarios that didn't"
-}
